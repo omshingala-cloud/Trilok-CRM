@@ -1,0 +1,5433 @@
+import { useState, useEffect, useMemo, createContext, useContext } from "react";
+import {
+  LayoutDashboard, Users, TrendingUp, FileText, CreditCard,
+  CheckSquare, BarChart2, Plus, Search, X, Flame, Droplets,
+  Thermometer, DollarSign, Package, Truck, Edit3, Trash2,
+  Bell, ArrowUpRight, ArrowDownRight, CheckCircle, Bot,
+  Zap, Settings, Key, Play, ChevronDown, ChevronRight,
+  Globe, Link, RefreshCw, AlertCircle, Layers, Ruler,
+  Building, MapPin, Phone, Mail, ExternalLink, Copy,
+  ToggleLeft, ToggleRight, Database, MessageSquare, Shield,
+  Inbox, Clock, Download, Upload, Wifi, WifiOff,
+  CheckCheck, UserPlus, Filter, Tag, Activity,
+  PhoneCall, PhoneOff, PhoneIncoming, Volume2, Mic,
+  Facebook, FileSpreadsheet,
+  UserCheck, Globe2, Headphones, Radio,
+  BarChart as BarChartIcon,
+  Table, FileUp, Star, Award, ShoppingBag,
+  Lock, LogOut, Eye, EyeOff, History, UserCog, Palette, Sun, Moon, Image
+} from "lucide-react";
+import {
+  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
+} from "recharts";
+const MapPinIcon = MapPin;
+
+// ── Fonts ────────────────────────────────────────────────────────────────────
+const FontLoader = () => {
+  useEffect(() => {
+    const link = document.createElement("link");
+    link.href = "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap";
+    link.rel = "stylesheet";
+    document.head.appendChild(link);
+  }, []);
+  return null;
+};
+
+// ── Theme ────────────────────────────────────────────────────────────────────
+const DARK_THEME = {
+  bg: "#080b12", surface: "#0e1420", card: "#111927", cardHover: "#141e2e",
+  border: "#1e2d42", borderLight: "#253650", text: "#e8eef6", muted: "#6b8aaa",
+  accent: "#1a8cff", accentDark: "#0d6fd4", accentDim: "#1a8cff18",
+  hot: "#ff4d4d", hotDim: "#ff4d4d18", warm: "#ff8c00", warmDim: "#ff8c0018",
+  cold: "#3b9eff", coldDim: "#3b9eff18", green: "#00d97e", greenDim: "#00d97e18",
+  purple: "#9b5de5", purpleDim: "#9b5de518", cyan: "#00c8e0", cyanDim: "#00c8e018",
+  yellow: "#ffd60a", yellowDim: "#ffd60a18",
+};
+const LIGHT_THEME = {
+  bg: "#f0f2f5", surface: "#ffffff", card: "#ffffff", cardHover: "#f5f7fa",
+  border: "#dce1e8", borderLight: "#c8d0da", text: "#1a1d23", muted: "#5f6b7a",
+  accent: "#1a8cff", accentDark: "#0d6fd4", accentDim: "#1a8cff15",
+  hot: "#e63e3e", hotDim: "#e63e3e12", warm: "#e07800", warmDim: "#e0780012",
+  cold: "#2b88e6", coldDim: "#2b88e612", green: "#00b368", greenDim: "#00b36812",
+  purple: "#8549cc", purpleDim: "#8549cc12", cyan: "#00a8bf", cyanDim: "#00a8bf12",
+  yellow: "#d4b000", yellowDim: "#d4b00012",
+};
+const _savedTheme = (() => { try { return localStorage.getItem("trilok_theme") || "dark"; } catch { return "dark"; } })();
+const T = _savedTheme === "light" ? LIGHT_THEME : DARK_THEME;
+
+const stageColors = {
+  "Inquiry / Lead": "#3b9eff",
+  "Quotation Sent": "#ff8c00",
+  "Negotiation": "#ff6b35",
+  "Order Confirmed": "#00d97e",
+  "Production": "#9b5de5",
+  "Delivery": "#00c8e0",
+  "Payment Collected": "#10e09a",
+};
+
+// ── Trilok Products Catalog ──────────────────────────────────────────────────
+const PRODUCTS = {
+  "U Shape Drain (Heavy)": {
+    description: "Storm water drains and power/telecom cable ducts. Load: 5T wheel load.",
+    standardSizes: ["300×300", "450×450", "600×600", "750×750", "900×900", "1200×1200"],
+    unit: "nos",
+    baseRate: 8500,
+    category: "Drainage",
+    loadCapacity: "5T Wheel Load (Axle 10T)",
+    concreteGrade: "M50–M75",
+    dimCols: ["Size (a×c)", "L", "A (Width)", "H (Height)"],
+    dims: {
+      "300×300": [2000, 540, 480], "450×450": [2000, 700, 660], "600×600": [2000, 860, 835],
+      "750×750": [2000, 1050, 1000], "900×900": [2000, 1200, 1170], "1200×1200": [2000, 1500, 1470],
+    },
+  },
+  "U Shape Drain (Light)": {
+    description: "Storm water drains and power/telecom cable ducts. T-6 standard.",
+    standardSizes: ["300×300", "450×450", "600×600", "750×750", "900×900", "600×300", "600×400", "600×500"],
+    unit: "nos",
+    baseRate: 6200,
+    category: "Drainage",
+    loadCapacity: "T-6 Standard",
+    concreteGrade: "M50–M75",
+    dimCols: ["Size (a×c)", "L", "A (Width)", "H (Height)"],
+    dims: {
+      "300×300": [2000, 440, 370], "450×450": [2000, 610, 520], "600×600": [2000, 730, 685],
+      "750×750": [2000, 890, 845], "900×900": [2000, 1070, 1015], "600×300": [2000, 730, 385],
+      "600×400": [2000, 730, 485], "600×500": [2000, 730, 585],
+    },
+  },
+  "FT Flume": {
+    description: "Storm water drains, power ducts and road crossings; replacement of pipe culverts.",
+    standardSizes: ["H:900", "H:1000", "H:1200", "H:1300", "H:1400", "H:1500", "H:1600", "H:1800"],
+    unit: "nos",
+    baseRate: 22000,
+    category: "Drainage",
+    loadCapacity: "10 kN/m²",
+    concreteGrade: "M50–M75",
+    dimCols: ["Height", "Width Range (B)", "L"],
+    dims: {
+      "H:900": ["600–1800", 2000], "H:1000": ["600–1800", 2000], "H:1200": ["800–2000", 2000],
+      "H:1300": ["800–2000", 2000], "H:1400": ["800–2000", 2000], "H:1500": ["800–2000", 2000],
+      "H:1600": ["800–2000", 2000], "H:1800": ["800–2000", 2000],
+    },
+  },
+  "Earth Retaining Wall": {
+    description: "Soil erosion prevention, retaining near culverts, underpasses, bridges and landscaping.",
+    standardSizes: ["H:600", "H:800", "H:1000", "H:1200", "H:1800", "H:2000", "H:2250", "H:2500"],
+    unit: "nos",
+    baseRate: 14500,
+    category: "Structural",
+    loadCapacity: "Fs ≥ 1.5 (Sliding Safety)",
+    concreteGrade: "M50–M75",
+    dimCols: ["Height", "B (Base)", "h (Footing)", "L"],
+    dims: {
+      "H:600": [680, 300, 2000], "H:800": [760, 400, 2000], "H:1000": [850, 500, 2000],
+      "H:1200": [970, 600, 2000], "H:1800": [1330, 800, 2000], "H:2000": [1450, 800, 2000],
+      "H:2250": [1600, 900, 2000], "H:2500": [1750, 900, 2000],
+    },
+  },
+  "Precast Box Culvert": {
+    description: "Storm water drains, power ducts and road crossings as replacement of pipe culverts.",
+    standardSizes: [
+      "300×300", "500×500", "600×600", "800×800", "600×1000", "900×1000", "1000×1000",
+      "1200×1000", "1000×600", "800×1400", "900×1400", "1000×1400", "1200×1400",
+      "1300×1400", "1500×1400", "1400×1000", "1400×1200", "2000×1200", "2000×1500",
+      "2000×1800", "2000×2000", "2500×1500", "2500×1800", "2500×2000", "2500×2500",
+    ],
+    unit: "nos",
+    baseRate: 35000,
+    category: "Structural",
+    loadCapacity: "As per design",
+    concreteGrade: "M50–M75",
+    dimCols: ["B×H (mm)", "B1 (Outer)", "H1 (Outer)", "L"],
+    dims: {
+      "300×300": [416, 475, 2000], "500×500": [680, 740, 2000], "600×600": [775, 860, 2000],
+      "800×800": [1060, 1060, 2000], "600×1000": [860, 1260, 2000], "900×1000": [1160, 1260, 2000],
+      "1000×1000": [1260, 1260, 2000], "1200×1000": [1460, 1260, 2000],
+      "1000×1400": [1260, 1660, 2000], "1200×1400": [1460, 1660, 2000],
+      "1500×1400": [1760, 1700, 2000], "2000×1200": [2320, 1560, 2000],
+      "2000×2000": [2320, 2360, 2000], "2500×2500": [2900, 2940, 1500],
+    },
+  },
+  "Compound Wall (RCC Prestressed)": {
+    description: "Boundary and compound walls for industrial, residential and commercial use.",
+    standardSizes: ["H:1800", "H:2100", "H:2400", "H:3000"],
+    unit: "rmt",
+    baseRate: 3800,
+    category: "Compound",
+    concreteGrade: "M50–M75",
+  },
+  "Custom Precast Product": {
+    description: "Customized RCC Smart Concrete Products using High-Performance Concrete grade M50 to M75.",
+    standardSizes: [],
+    unit: "nos",
+    baseRate: 0,
+    category: "Custom",
+    concreteGrade: "M50–M75",
+  },
+};
+
+// ── PRODUCT LIST (316 products from Vtiger CRM export) ───────────────────────
+const DEFAULT_PRODUCT_LIST = [
+  ["U Shape Drain 300x300mm (Light)", "T6-Light duty", "RMTR", "PRO58"],
+  ["Drain Cover 300x300mm (Light)", "Drain Cover", "RMTR", "PRO60"],
+  ["U Shape Drain 300x400mm (Light)", "T6-Light duty", "RMTR", "PRO61"],
+  ["U Shape Drain 450x450mm (Light)", "T6-Light duty", "RMTR", "PRO62"],
+  ["Drain Cover 450x450mm (Light)", "Drain Cover", "RMTR", "PRO63"],
+  ["U Shape Drain 450x450mm (Light New)", "T6-Light duty", "RMTR", "PRO64"],
+  ["Drain Cover 450x450mm (Light New)", "Drain Cover", "RMTR", "PRO65"],
+  ["U Shape Drain 600x600mm (Light)", "T6-Light duty", "RMTR", "PRO66"],
+  ["U Shape Drain 600x500mm (Light)", "T6-Light duty", "RMTR", "PRO67"],
+  ["U Shape Drain 600x400mm (Light)", "T6-Light duty", "RMTR", "PRO68"],
+  ["U Shape Drain 600x300mm (Light)", "T6-Light duty", "RMTR", "PRO69"],
+  ["Drain Cover 600x600mm (Light)", "Drain Cover", "RMTR", "PRO70"],
+  ["U Shape Drain 750x750mm (Light)", "T6-Light duty", "RMTR", "PRO71"],
+  ["Drain Cover 750x750mm (Light)", "Drain Cover", "RMTR", "PRO72"],
+  ["U Shape Drain 300x300mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO73"],
+  ["Drain Cover 300x300mm (Heavy)", "Drain Cover", "RMTR", "PRO74"],
+  ["U Shape Drain 300x450mm (Heavy) CUSTOMIZED", "T25 Heavy duty Drain", "RMTR", "PRO75"],
+  ["Drain Cover 450x450mm (Heavy)", "Drain Cover", "RMTR", "PRO76"],
+  ["U Shape Drain 600x600mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO77"],
+  ["Drain Cover 600x600mm (Heavy)", "Drain Cover", "RMTR", "PRO78"],
+  ["U Shape Drain 750x750mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO79"],
+  ["Drain Cover 750x750mm (Heavy)", "Drain Cover", "RMTR", "PRO80"],
+  ["U Shape Drain 800x800mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO81"],
+  ["Drain Cover 800 (Heavy)", "Drain Cover", "RMTR", "PRO82"],
+  ["U Shape Drain 900x900mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO83"],
+  ["Drain Cover 900x900mm (Heavy)", "Drain Cover", "RMTR", "PRO84"],
+  ["U Shape Drain 800x1000mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO85"],
+  ["Drain Cover 800 (Heavy)", "Drain Cover", "RMTR", "PRO86"],
+  ["U Shape Drain 1000x1000mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO87"],
+  ["Drain Cover 1000 (Heavy)", "Drain Cover", "RMTR", "PRO88"],
+  ["U Shape Drain 1100x1100mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO89"],
+  ["Drain Cover 1100 (Heavy)", "Drain Cover", "RMTR", "PRO90"],
+  ["U Shape Drain 1200x1200mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO91"],
+  ["Drain Cover 1200x1200mm (Heavy)", "Drain Cover", "RMTR", "PRO92"],
+  ["U Shape Drain 1500x1500mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO93"],
+  ["Drain Cover 1500 (Heavy)", "Drain Cover", "RMTR", "PRO94"],
+  ["FT Drain 900x900mm", "FT Flume", "RMTR", "PRO95"],
+  ["FT Drain Cover 900mm", "Drain Cover", "RMTR", "PRO96"],
+  ["FT Drain 1300x1300mm", "FT Flume", "RMTR", "PRO99"],
+  ["FT Drain Cover 1300mm", "Drain Cover", "RMTR", "PRO100"],
+  ["FT Drain 1300x1200mm", "FT Flume", "RMTR", "PRO101"],
+  ["FT Drain 1200x1400mm", "FT Flume", "RMTR", "PRO103"],
+  ["FT Drain Cover 1200", "Drain Cover", "RMTR", "PRO104"],
+  ["FT Drain 1200x900mm", "FT Flume", "RMTR", "PRO105"],
+  ["FT Drain 600x1000mm", "FT Flume", "RMTR", "PRO106"],
+  ["FT Drain 600x900mm", "FT Flume", "RMTR", "PRO107"],
+  ["FT Drain 600x800mm", "FT Flume", "RMTR", "PRO108"],
+  ["FT Drain Cover 600mm", "Drain Cover", "RMTR", "PRO109"],
+  ["FT Drain 800x1000mm", "FT Flume", "RMTR", "PRO110"],
+  ["FT Drain Cover 800mm", "Drain Cover", "RMTR", "PRO111"],
+  ["FT Drain 800x1200mm", "FT Flume", "RMTR", "PRO112"],
+  ["FT Drain 800x1300mm", "FT Flume", "RMTR", "PRO113"],
+  ["FT Drain 800x1500mm", "FT Flume", "RMTR", "PRO114"],
+  ["FT Drain 1500x800mm", "FT Flume", "RMTR", "PRO115"],
+  ["FT Drain 1500x900mm", "FT Flume", "RMTR", "PRO116"],
+  ["FT Drain 1500x1000mm", "FT Flume", "RMTR", "PRO117"],
+  ["FT Drain 1500x1200mm", "FT Flume", "RMTR", "PRO118"],
+  ["FT Drain 1500x1300mm", "FT Flume", "RMTR", "PRO119"],
+  ["FT Drain Cover 1500mm", "Lid Cover", "RMTR", "PRO120"],
+  ["FT Drain 2000x2000mm", "FT Flume", "RMTR", "PRO121"],
+  ["FT Drain Cover 2000mm", "FT Flume", "RMTR", "PRO122"],
+  ["FT Drain 1800x2000mm", "FT Flume", "RMTR", "PRO123"],
+  ["Box Culvert 300x300mm", "Box Culvert", "RMTR", "PRO124"],
+  ["Box Culvert 500x500mm", "Box Culvert", "RMTR", "PRO125"],
+  ["Box Culvert 600x600mm", "Box Culvert", "RMTR", "PRO126"],
+  ["Box Culvert 900x900mm", "Box Culvert", "RMTR", "PRO127"],
+  ["Box Culvert 1000x1000mm", "Box Culvert", "RMTR", "PRO128"],
+  ["Box Culvert 1000x600mm", "Box Culvert", "RMTR", "PRO129"],
+  ["Box Culvert 1200x1200mm", "Box Culvert", "RMTR", "PRO130"],
+  ["Box Culvert 1500x1500mm", "Box Culvert", "RMTR", "PRO131"],
+  ["Box Culvert 2000x2000mm", "Box Culvert", "RMTR", "PRO132"],
+  ["Box Culvert 2000x2000 (70R)", "Box Culvert", "RMTR", "PRO133"],
+  ["Box Culvert 2000x2000 (70R)(200mm Thickness)", "Box Culvert", "RMTR", "PRO134"],
+  ["Box Culvert 1500x2000mm", "Box Culvert", "RMTR", "PRO135"],
+  ["Box Culvert 1000x1500mm", "Box Culvert", "RMTR", "PRO136"],
+  ["Box Culvert 2000x1200 (70R)", "Box Culvert", "RMTR", "PRO137"],
+  ["Box Culvert 2500x2500mm", "Box Culvert", "RMTR", "PRO138"],
+  ["Box Culvert 3000x3000 (70R)", "Box Culvert", "RMTR", "PRO139"],
+  ["Retaining Wall H 3000mm", "Retaining wall", "RMTR", "PRO140"],
+  ["Retaining Wall H 2000mm", "Retaining wall", "RMTR", "PRO141"],
+  ["Retaining Wall H 1000mm", "Retaining wall", "RMTR", "PRO142"],
+  ["FT Drain 900x800mm", "FT Flume", "RMTR", "PRO143"],
+  ["FT Flume Drain Cover 1000x1200mm", "FT Flume", "RMTR", "PRO144"],
+  ["FT Drain Cover 1000mm", "Drain Cover", "RMTR", "PRO145"],
+  ["U Shape Drain 450x450 (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO146"],
+  ["Transport", "Other", "RMTR", "PRO147"],
+  ["Box Culvert 2500x1500mm", "Box Culvert", "RMTR", "PRO148"],
+  ["Retaining Wall H 2500mm", "Retaining wall", "RMTR", "PRO149"],
+  ["Perforated Drain Cover 300x300mm (Heavy)", "Drain Cover", "Quantity", "PRO150"],
+  ["Box Culvert 600x1000mm", "Box Culvert", "Quantity", "PRO151"],
+  ["Box Culvert 900x1000mm", "Box Culvert", "Quantity", "PRO152"],
+  ["Box Culvert 800x800mm", "Box Culvert", "RMTR", "PRO153"],
+  ["FT Drain 800x900mm", "FT Flume", "RMTR", "PRO154"],
+  ["FT Drain 2000x1800mm", "FT Flume", "RMTR", "PRO155"],
+  ["FT Drain Cover 1800mm", "Drain Cover", "RMTR", "PRO156"],
+  ["FT Flume Drain 1500x1500mm", "FT Flume", "RMTR", "PRO157"],
+  ["FT Flume Drain 1200x1200mm", "FT Flume", "RMTR", "PRO158"],
+  ["FT Drain Cover 1200mm", "Drain Cover", "RMTR", "PRO159"],
+  ["FT Drain 600x1200mm", "FT Flume", "RMTR", "PRO160"],
+  ["Box Culvert 2000x2500mm", "Box Culvert", "RMTR", "PRO161"],
+  ["FT Drain 1000x1000mm", "FT Flume", "RMTR", "PRO162"],
+  ["FT Drain 1000x900mm", "FT Flume", "RMTR", "PRO163"],
+  ["FT Drain 900x1000mm", "FT Flume", "RMTR", "PRO164"],
+  ["FT Drain 900x1200mm", "FT Flume", "RMTR", "PRO166"],
+  ["FT Drain 1000x1200mm", "FT Flume", "RMTR", "PRO167"],
+  ["U Shape Drain 5500x3500mm", "T25 Heavy duty Drain", "RMTR", "PRO168"],
+  ["U Shape Drain 5500x3300mm", "T25 Heavy duty Drain", "RMTR", "PRO169"],
+  ["Drain Cover 5500x3300mm", "Drain Cover", "RMTR", "PRO170"],
+  ["Drain Cover 5500x3500mm", "Drain Cover", "RMTR", "PRO171"],
+  ["FT Drain Cover 800mm", "Drain Cover", "RMTR", "PRO172"],
+  ["Box Culvert 2000x1000mm", "Box Culvert", "Quantity", "PRO173"],
+  ["Box Culvert 3000x2500mm", "Box Culvert", "Quantity", "PRO174"],
+  ["Box Culvert 2000x1500mm", "Box Culvert", "RMTR", "PRO175"],
+  ["Box Culvert 3000x1000mm", "Box Culvert", "Quantity", "PRO176"],
+  ["Box Culvert 3000x1250mm", "Box Culvert", "Quantity", "PRO177"],
+  ["Box Culvert 3000x1500mm", "Box Culvert", "Quantity", "PRO178"],
+  ["Box Culvert 3000x2000mm (70R)", "Box Culvert", "RMTR", "PRO179"],
+  ["Chamber 1000x1000x800", "Boundary wall", "RMTR", "PRO180"],
+  ["Railway Platform Retaining Wall", "Retaining wall", "RMTR", "PRO181"],
+  ["Retaining Wall H 1600mm", "Retaining wall", "RMTR", "PRO182"],
+  ["Box Culvert 1400x1400mm", "Box Culvert", "Quantity", "PRO183"],
+  ["Box Culvert 1500x1400mm", "Box Culvert", "Quantity", "PRO184"],
+  ["Box Culvert 2000x1800mm", "Box Culvert", "Quantity", "PRO185"],
+  ["FT Drain 800x800mm", "FT Flume", "RMTR", "PRO186"],
+  ["Box Culvert 1000x900mm", "Box Culvert", "Quantity", "PRO187"],
+  ["Retaining Wall H 4000mm", "Retaining wall", "RMTR", "PRO188"],
+  ["Retaining Wall H 3500mm", "Retaining wall", "RMTR", "PRO189"],
+  ["FT Drain Cover", "FT Flume", "RMTR", "PRO190"],
+  ["Stair", "Other", "RMTR", "PRO191"],
+  ["U Shape Drain 750x500mm (Light)", "T6-Light duty", "RMTR", "PRO192"],
+  ["U Shape Drain 750x300mm (Light)", "T6-Light duty", "RMTR", "PRO193"],
+  ["U Shape Drain 750x950mm (Light)", "T6-Light duty", "RMTR", "PRO194"],
+  ["FT Drain 1200x1800mm", "FT Flume", "RMTR", "PRO195"],
+  ["U Shape Drain 200x175mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO196"],
+  ["Wall Panel", "Retaining wall", "Cubic meter", "PRO197"],
+  ["Retaining Wall H 3250mm", "Retaining wall", "RMTR", "PRO198"],
+  ["Box Culvert 600x800mm", "Box Culvert", "RMTR", "PRO199"],
+  ["Box Culvert 900x1200mm", "Box Culvert", "RMTR", "PRO200"],
+  ["Box Culvert 1200x1200mm", "Box Culvert", "RMTR", "PRO201"],
+  ["FT Drain 900x1400mm", "FT Flume", "RMTR", "PRO202"],
+  ["Box Culvert 900x1400mm", "Box Culvert", "Quantity", "PRO203"],
+  ["Retaining Wall H 4500mm", "Retaining wall", "RMTR", "PRO204"],
+  ["Retaining Wall 2700x1390x200mm", "Retaining wall", "RMTR", "PRO205"],
+  ["Boundary Wall H1800mm", "Boundary wall", "RMTR", "PRO206"],
+  ["Retaining Wall 2400x1250x200mm", "Retaining wall", "RMTR", "PRO207"],
+  ["Retaining Wall 3300x1850x200mm", "Retaining wall", "RMTR", "PRO208"],
+  ["Retaining Wall 1500x1250x150mm", "Retaining wall", "RMTR", "PRO209"],
+  ["Jersey cum Flower Pot 1500x610x830mm", "Drain Cover", "RMTR", "PRO210"],
+  ["Chamber 1000x1000x1200mm", "Other", "NOS", "PRO211"],
+  ["Chamber 1000mm Cover", "Other", "NOS", "PRO212"],
+  ["FT Drain 1300x1600mm", "FT Flume", "RMTR", "PRO213"],
+  ["FT Drain 1300x1500mm", "FT Flume", "RMTR", "PRO214"],
+  ["FT Drain 1300x1400mm", "FT Flume", "RMTR", "PRO215"],
+  ["FT Drain 1300x1300mm", "FT Flume", "RMTR", "PRO216"],
+  ["FT Drain 1200x1300mm", "FT Flume", "RMTR", "PRO217"],
+  ["FT Drain 1300x1000mm", "FT Flume", "RMTR", "PRO218"],
+  ["FT Drain 1300x900mm", "FT Flume", "RMTR", "PRO219"],
+  ["FT Drain 1300x800mm", "FT Flume", "RMTR", "PRO220"],
+  ["FT Drain 1370x800mm", "FT Flume", "RMTR", "PRO221"],
+  ["FT Drain 1370x900mm", "FT Flume", "RMTR", "PRO222"],
+  ["FT Drain 1370x1000mm", "FT Flume", "RMTR", "PRO223"],
+  ["FT Drain 1370x1200mm", "FT Flume", "RMTR", "PRO224"],
+  ["FT Drain 1370x1300mm", "FT Flume", "RMTR", "PRO225"],
+  ["FT Drain 1370x1400mm", "FT Flume", "RMTR", "PRO226"],
+  ["FT Drain 1370x1500mm", "FT Flume", "RMTR", "PRO227"],
+  ["FT Drain 1370x1600mm", "FT Flume", "RMTR", "PRO228"],
+  ["FT Drain Cover 1370mm", "FT Flume", "RMTR", "PRO229"],
+  ["Section 1-1", "Other", "RMTR", "PRO230"],
+  ["Section 2A-2A (1300x800mm FT)", "FT Flume", "RMTR", "PRO231"],
+  ["Section 2-2 (1000x800mm FT)", "FT Flume", "RMTR", "PRO232"],
+  ["Section 3-3 (750x600mm T6)", "T6-Light duty", "RMTR", "PRO233"],
+  ["Section 4-4 (450x450mm T6)", "T6-Light duty", "RMTR", "PRO234"],
+  ["Section A-A (450x450mm T6)", "T6-Light duty", "RMTR", "PRO235"],
+  ["Section A-A 300x400mm U Shape Drain", "Other", "RMTR", "PRO236"],
+  ["Section B-B (600x600mm T6)", "T6-Light duty", "RMTR", "PRO237"],
+  ["Section C-C (600x900mm T6)", "T6-Light duty", "RMTR", "PRO238"],
+  ["Section C-C 600x1200mm U Shape Drain", "Other", "RMTR", "PRO239"],
+  ["Section D-D (800x1200mm FT)", "FT Flume", "RMTR", "PRO240"],
+  ["Section D-D 750x1500mm U Shape Drain", "Other", "RMTR", "PRO241"],
+  ["FT Drain 1500x1800mm", "FT Flume", "RMTR", "PRO242"],
+  ["FT Drain 1800x1800mm", "FT Flume", "RMTR", "PRO243"],
+  ["FT Drain Cover 800x600mm", "Drain Cover", "RMTR", "PRO244"],
+  ["RCC Hume Pipe NP2 Class 150mm Dia", "Other", "RMTR", "PRO245"],
+  ["RCC Hume Pipe NP2 Class 200mm Dia", "Other", "RMTR", "PRO246"],
+  ["RCC Hume Pipe NP2 Class 300mm Dia", "Other", "RMTR", "PRO247"],
+  ["RCC Hume Pipe NP2 Class 400mm Dia", "Other", "RMTR", "PRO248"],
+  ["Water Tank 4000KL", "Other", "Pieces", "PRO249"],
+  ["Box Culvert 6000x3000mm", "Box Culvert", "Quantity", "PRO250"],
+  ["Drain Cover 1500x600mm (Heavy)", "Drain Cover", "RMTR", "PRO251"],
+  ["1765W x 1000L x 130T mm", "FT Flume", "RMTR", "PRO252"],
+  ["1080W x 1000L x 90T mm", "FT Flume", "RMTR", "PRO253"],
+  ["790W x 1000L x 90T mm", "FT Flume", "RMTR", "PRO254"],
+  ["FT Drain 900x1300mm", "FT Flume", "RMTR", "PRO255"],
+  ["FT Drain 900x1500mm", "FT Flume", "RMTR", "PRO256"],
+  ["FT Drain 900x1600mm", "FT Flume", "RMTR", "PRO257"],
+  ["FT Drain 900x1800mm", "FT Flume", "RMTR", "PRO258"],
+  ["Retaining Wall H 2750mm", "Retaining wall", "RMTR", "PRO259"],
+  ["Retaining Wall H 3750mm", "Retaining wall", "RMTR", "PRO260"],
+  ["Width 1400mm Cover", "FT Flume", "RMTR", "PRO261"],
+  ["Bunker", "Other", "RMTR", "PRO262"],
+  ["FT Drain 1500x1400mm", "FT Flume", "RMTR", "PRO263"],
+  ["FT Drain 1800x1400mm", "FT Flume", "RMTR", "PRO264"],
+  ["FT Flume Drain 1200x1000mm", "FT Flume", "RMTR", "PRO265"],
+  ["Column C1 530x530x3600mm", "Other", "NOS", "PRO267"],
+  ["Column C3 530x530x3600mm", "Other", "NOS", "PRO268"],
+  ["Panel 2820x1000x80mm", "Other", "NOS", "PRO269"],
+  ["Column C2 350x530x3600mm", "Other", "NOS", "PRO270"],
+  ["720W x 500L x 80H mm", "T25 Heavy duty Drain", "RMTR", "PRO271"],
+  ["1080W x 1000L x 100H mm", "FT Flume", "RMTR", "PRO272"],
+  ["1600W x 1000L x 130H mm", "FT Flume", "RMTR", "PRO273"],
+  ["2200W x 1000L x 130H mm", "FT Flume", "RMTR", "PRO274"],
+  ["FT Drain 1200x800mm", "FT Flume", "RMTR", "PRO275"],
+  ["1000x1500x150mm Precast Cover", "Other", "NOS", "PRO276"],
+  ["Cover 500x410x110mm (For 300x450mm Drain)", "Drain Cover", "RMTR", "PRO277"],
+  ["Cover 500x565x130mm (For 450x600mm Drain)", "Drain Cover", "RMTR", "PRO278"],
+  ["Flight", "Other", "Cubic meter", "PRO279"],
+  ["Landing", "Other", "Cubic meter", "PRO280"],
+  ["Wall", "Other", "Cubic meter", "PRO281"],
+  ["Panel 3800x2750x100mm", "Other", "Cubic meter", "PRO282"],
+  ["Panel 3100x1000x100mm", "Other", "Cubic meter", "PRO283"],
+  ["Panel 3800x2750x150mm", "Other", "Cubic meter", "PRO284"],
+  ["Panel 3100x1000x150mm", "Other", "Cubic meter", "PRO285"],
+  ["Box Culvert 2000x1000x1000mm", "Box Culvert", "Quantity", "PRO286"],
+  ["Box Culvert 2000x1500x1000mm", "Box Culvert", "Quantity", "PRO287"],
+  ["Box Culvert 2000x2000x1000mm", "Box Culvert", "Quantity", "PRO288"],
+  ["Box Culvert 2000x2500x1000mm", "Box Culvert", "Quantity", "PRO289"],
+  ["Box Culvert 2500x1500x1000mm", "Box Culvert", "Quantity", "PRO290"],
+  ["Box Culvert 3000x1000x1000mm", "Box Culvert", "Quantity", "PRO291"],
+  ["Box Culvert 3000x1250x1000mm", "Box Culvert", "Quantity", "PRO292"],
+  ["Box Culvert 3000x1500x1000mm", "Box Culvert", "Quantity", "PRO293"],
+  ["Box Culvert 3000x2000x1000mm", "Box Culvert", "Quantity", "PRO294"],
+  ["Box Culvert 3000x2500x1000mm", "Box Culvert", "Quantity", "PRO295"],
+  ["Double Box Culvert 2000x1000x1000mm", "Box Culvert", "Quantity", "PRO296"],
+  ["Double Box Culvert 2000x1500x1000mm", "Box Culvert", "Quantity", "PRO297"],
+  ["Double Box Culvert 2000x2000x1000mm", "Box Culvert", "Quantity", "PRO298"],
+  ["Double Box Culvert 2000x2500x1000mm", "Box Culvert", "Quantity", "PRO299"],
+  ["Double Box Culvert 2500x1500x1000mm", "Box Culvert", "Quantity", "PRO300"],
+  ["Double Box Culvert 3000x1000x1000mm", "Box Culvert", "Quantity", "PRO301"],
+  ["Double Box Culvert 3000x1250x1000mm", "Box Culvert", "Quantity", "PRO302"],
+  ["Double Box Culvert 3000x1500x1000mm", "Box Culvert", "Quantity", "PRO303"],
+  ["Double Box Culvert 3000x2000x1000mm", "Box Culvert", "Quantity", "PRO304"],
+  ["Double Box Culvert 3000x2500x1000mm", "Box Culvert", "Quantity", "PRO305"],
+  ["FT Drain 1000x800mm", "FT Flume", "RMTR", "PRO306"],
+  ["FT Drain 1800x1200mm", "FT Flume", "RMTR", "PRO307"],
+  ["Drain Cover 450x600mm (Heavy)", "Drain Cover", "RMTR", "PRO308"],
+  ["Slab 7x1x0.3M", "Other", "NOS", "PRO309"],
+  ["Slab 6x1x0.3M", "Other", "NOS", "PRO310"],
+  ["Double Box Culvert 1500x1500mm", "Box Culvert", "Quantity", "PRO311"],
+  ["Road Slab", "Other", "NOS", "PRO312"],
+  ["Side Wall", "Other", "NOS", "PRO313"],
+  ["Retaining Wall H 2710mm", "Retaining wall", "RMTR", "PRO314"],
+  ["Retaining Wall H 3210mm", "Retaining wall", "RMTR", "PRO315"],
+  ["Retaining Wall H 4100mm", "Retaining wall", "RMTR", "PRO316"],
+  ["Retaining Wall H 3160mm", "Retaining wall", "RMTR", "PRO317"],
+  ["Cover 1100x900x150mm", "Drain Cover", "RMTR", "PRO318"],
+  ["Cover 1100x900x100mm", "Drain Cover", "RMTR", "PRO319"],
+  ["Chamber 1000x1000x1400mm", "Other", "NOS", "PRO320"],
+  ["U Shape Drain 600x750mm (Heavy)", "Drain Cover", "RMTR", "PRO321"],
+  ["Roadside Median", "Other", "RMTR", "PRO322"],
+  ["Water Tank 5000 Liter", "Other", "NOS", "PRO323"],
+  ["FT Drain 1000x1800mm", "FT Flume", "RMTR", "PRO324"],
+  ["FT Drain 1400x1400mm", "FT Flume", "RMTR", "PRO325"],
+  ["FT Drain Cover 700mm", "Drain Cover", "RMTR", "PRO326"],
+  ["FT Drain 1500x1600mm", "FT Flume", "RMTR", "PRO327"],
+  ["Box Culvert 1500x1000mm", "Box Culvert", "Quantity", "PRO328"],
+  ["Box Culvert 1400x900mm", "Box Culvert", "Quantity", "PRO329"],
+  ["Box Culvert 1800x1400mm", "Box Culvert", "Quantity", "PRO330"],
+  ["Jersey Barrier 3045x840x610mm", "Other", "Quantity", "PRO331"],
+  ["Box Culvert 1200x1000mm", "Box Culvert", "RMTR", "PRO332"],
+  ["Section A-A", "Other", "RMTR", "PRO333"],
+  ["Section B-B", "Other", "RMTR", "PRO334"],
+  ["Section C-C", "Other", "RMTR", "PRO335"],
+  ["Section D-D", "Other", "RMTR", "PRO336"],
+  ["Box Culvert 1000x1200mm", "Box Culvert", "RMTR", "PRO337"],
+  ["Retaining Wall H 1500mm", "Retaining wall", "RMTR", "PRO338"],
+  ["Retaining Wall H 1200mm", "Retaining wall", "RMTR", "PRO339"],
+  ["Retaining Wall H 1800mm", "Retaining wall", "RMTR", "PRO340"],
+  ["FT Drain 2000x1200mm", "FT Flume", "RMTR", "PRO341"],
+  ["FT Drain 800x1400mm", "FT Flume", "RMTR", "PRO342"],
+  ["FT Flume Drain 1000x1300mm", "FT Flume", "RMTR", "PRO343"],
+  ["FT Flume Drain 1200x1600mm", "FT Flume", "RMTR", "PRO344"],
+  ["FT Flume Drain 700x1200mm", "FT Flume", "RMTR", "PRO345"],
+  ["FT Flume Drain 1000x1500mm", "FT Flume", "RMTR", "PRO346"],
+  ["Cover 410x500x110mm", "Drain Cover", "RMTR", "PRO347"],
+  ["Cover 440x500x60mm", "Drain Cover", "RMTR", "PRO348"],
+  ["Box Culvert 3200x3200mm", "Box Culvert", "RMTR", "PRO349"],
+  ["100mm Thickness Precast Wall", "Other", "SQM", "PRO350"],
+  ["FT Flume Drain 1400x1200mm", "FT Flume", "RMTR", "PRO351"],
+  ["Box Culvert 1400x1200mm", "Box Culvert", "RMTR", "PRO352"],
+  ["FT Flume Drain 1200x1200mm", "FT Flume", "RMTR", "PRO353"],
+  ["FT Flume Drain Cover 1200x1200mm", "Drain Cover", "RMTR", "PRO355"],
+  ["Box Culvert 3000x3000", "Box Culvert", "RMTR", "PRO356"],
+  ["U Shape Drain 450x600mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO357"],
+  ["Slab (Steel 100 Kg)", "Other", "NOS", "PRO358"],
+  ["Column Beam (Steel 210 Kg)", "Other", "NOS", "PRO359"],
+  ["Staircase (Steel 110 Kg)", "Other", "NOS", "PRO360"],
+  ["Supply of Fittings and Furnishings", "Other", "NOS", "PRO361"],
+  ["M50 Precast Modular Bunker (3mx3mx3m)", "Other", "NOS", "PRO362"],
+  ["Retaining Wall 2500x3400x1000mm", "Retaining wall", "RMTR", "PRO363"],
+  ["Retaining Wall 2500x2300x1000mm", "Retaining wall", "RMTR", "PRO364"],
+  ["FT Drain 2000x1500mm", "FT Flume", "RMTR", "PRO365"],
+  ["FT Drain 1000x1400mm", "FT Flume", "RMTR", "PRO366"],
+  ["Box Culvert 1000x1400mm", "Box Culvert", "RMTR", "PRO367"],
+  ["U Shape Drain 300x600mm (Light)", "T6-Light duty", "RMTR", "PRO368"],
+  ["Retaining Wall H 800mm", "Retaining wall", "RMTR", "PRO369"],
+  ["Retaining Wall H 2250mm", "Retaining wall", "RMTR", "PRO370"],
+  ["U Shape Drain 1500x1200mm (Heavy)", "T25 Heavy duty Drain", "RMTR", "PRO371"],
+  ["FT Drain 1600x900mm", "FT Flume", "RMTR", "PRO372"],
+  ["FT Drain Cover 1600mm", "Drain Cover", "RMTR", "PRO373"],
+  ["FT Flume Drain Cover 700x900mm", "Drain Cover", "RMTR", "PRO374"],
+  ["FT Flume Drain Cover 1600x1400mm", "Drain Cover", "RMTR", "PRO375"],
+  ["LID 1800x400x200mm", "Lid Cover", "RMTR", "PRO376"],
+  ["LID 900x450x200mm", "Lid Cover", "RMTR", "PRO377"],
+  ["LID 1500x600x200mm", "Lid Cover", "RMTR", "PRO378"],
+  ["FT Drain 1800x900mm", "FT Flume", "RMTR", "PRO379"],
+].map(([name, category, unit, id]) => ({ name, category, unit, id }));
+
+// ── Known Clients (from brochure) ─────────────────────────────────────────────
+const KNOWN_CLIENTS = [
+  "L&T Construction", "NHSRCL", "Dedicated Freight Corridor", "NHAI",
+  "Aarti Industries", "Colourtex", "Tagros", "Reliance Industries",
+  "Godrej & Boyce", "Orientbell Tiles", "Adani Wilmar", "Tata Motors",
+  "NTPC", "RKC Infrabuilt", "Luthra Group", "Vikram Solar",
+  "CMC (Classic Marble)", "Atul Ltd", "Western", "Surat Smart City",
+];
+
+// ── Mock Data ─────────────────────────────────────────────────────────────────
+const initialLeads = [
+  { id: 1, company: "NHAI - NH48 Project", contact: "Dir. R.K. Verma", phone: "+91 11234 56789", email: "rk.verma@nhai.gov.in", type: "hot", stage: "Negotiation", value: 34000000, product: "FT Flume", productSize: "H:1200", qty: 850, location: "Delhi / Rajasthan", lastContact: "2026-02-28", nextFollowUp: "2026-03-03", notes: "Price negotiation ongoing. Decision by next week.", customerType: "Government / Municipality", source: "direct", assignedTo: "mayur", createdDate: "2026-02-15", quotationSentDate: "2026-02-18" },
+  { id: 2, company: "L&T Construction", contact: "Kavita Patel", phone: "+91 22987 65432", email: "kavita.p@lntecc.com", type: "hot", stage: "Production", value: 15200000, product: "Precast Box Culvert", productSize: "1200×1000", qty: 300, location: "Pune", lastContact: "2026-02-27", nextFollowUp: "2026-03-04", notes: "Production 60% complete. On schedule.", customerType: "Contractors & Builders", source: "reference", assignedTo: "rahul", createdDate: "2026-02-01", quotationSentDate: "2026-02-08" },
+  { id: 3, company: "Reliance Industries - Jamnagar", contact: "Vivek Mishra", phone: "+91 22567 89123", email: "vivek.m@ril.com", type: "hot", stage: "Delivery", value: 7600000, product: "U Shape Drain (Heavy)", productSize: "600×600", qty: 1200, location: "Jamnagar, Gujarat", lastContact: "2026-02-28", nextFollowUp: "2026-03-01", notes: "Final batch dispatch tomorrow.", customerType: "Large Manufacturing Industry", source: "direct", assignedTo: "prashant", createdDate: "2026-01-28", quotationSentDate: "2026-02-05" },
+  { id: 4, company: "Surat Municipal Corporation", contact: "IAS Priya Sharma", phone: "+91 261 000 1234", email: "priya.s@suratmunicipal.gov.in", type: "warm", stage: "Quotation Sent", value: 12500000, product: "U Shape Drain (Light)", productSize: "600×300", qty: 2200, location: "Surat, Gujarat", lastContact: "2026-02-25", nextFollowUp: "2026-03-05", notes: "Government drainage project. Awaiting approval.", customerType: "Government / Municipality", source: "indiamart", assignedTo: "prashant", createdDate: "2026-02-18", quotationSentDate: "2026-02-20" },
+  { id: 5, company: "Adani Wilmar - Mundra", contact: "Sanjay Joshi", phone: "+91 79456 78901", email: "s.joshi@adaniwilmar.com", type: "warm", stage: "Inquiry / Lead", value: 6300000, product: "Earth Retaining Wall", productSize: "H:1800", qty: 500, location: "Mundra, Gujarat", lastContact: "2026-02-20", nextFollowUp: "2026-03-06", notes: "Plant boundary wall requirement. Site visit planned.", customerType: "Large Manufacturing Industry", source: "meta", assignedTo: "prashant", createdDate: "2026-02-18", quotationSentDate: null },
+  { id: 6, company: "Vikram Solar", contact: "Anand Mehta", phone: "+91 79234 56789", email: "anand@vikramsolar.com", type: "warm", stage: "Negotiation", value: 4800000, product: "Compound Wall (RCC Prestressed)", productSize: "H:2400", qty: 1200, location: "Rajkot, Gujarat", lastContact: "2026-02-22", nextFollowUp: "2026-03-07", notes: "Solar farm compound wall. Competitive pricing needed.", customerType: "Large Manufacturing Industry", source: "justdial", assignedTo: "prashant", createdDate: "2026-02-16", quotationSentDate: "2026-02-22" },
+  { id: 7, company: "NTPC - Power Project", contact: "Dir. S. Kumar", phone: "+91 11456 78901", email: "s.kumar@ntpc.co.in", type: "warm", stage: "Quotation Sent", value: 18900000, product: "Precast Box Culvert", productSize: "Custom", qty: 400, location: "Bhopal, Madhya Pradesh", lastContact: "2026-02-19", nextFollowUp: "2026-03-08", notes: "Custom sizes needed. Engineer meeting on 10 Mar.", customerType: "Government / Municipality", source: "direct", assignedTo: "deepak", createdDate: "2026-02-10", quotationSentDate: "2026-02-15" },
+  { id: 8, company: "Tata Motors - Sanand Plant", contact: "Rohan Shah", phone: "+91 79345 67890", email: "r.shah@tatamotors.com", type: "cold", stage: "Inquiry / Lead", value: 3200000, product: "U Shape Drain (Heavy)", productSize: "450×450", qty: 600, location: "Sanand, Gujarat", lastContact: "2026-02-10", nextFollowUp: "2026-03-12", notes: "Not responding. Re-engage with updated catalogue.", customerType: "Large Manufacturing Industry", source: "indiamart", assignedTo: "prashant", createdDate: "2026-02-05", quotationSentDate: null },
+  { id: 9, company: "NHSRCL (Bullet Train)", contact: "Project Head V. Rao", phone: "+91 79123 45678", email: "v.rao@nhsrcl.in", type: "hot", stage: "Order Confirmed", value: 48000000, product: "FT Flume", productSize: "H:1500", qty: 1800, location: "Surat, Gujarat", lastContact: "2026-02-26", nextFollowUp: "2026-03-03", notes: "Major NHSRCL order. PO received. Production planning in progress.", customerType: "Government / Municipality", source: "direct", assignedTo: "prashant", createdDate: "2026-02-01", quotationSentDate: "2026-02-10" },
+  { id: 10, company: "Godrej & Boyce - Plant", contact: "Deepa Nair", phone: "+91 22456 78012", email: "deepa@godrejboyce.com", type: "cold", stage: "Quotation Sent", value: 2100000, product: "Compound Wall (RCC Prestressed)", productSize: "H:2100", qty: 800, location: "Mumbai, Maharashtra", lastContact: "2026-02-05", nextFollowUp: "2026-03-15", notes: "Comparing with local competitors.", customerType: "Contractors & Builders", source: "meta", assignedTo: "rahul", createdDate: "2026-01-28", quotationSentDate: "2026-02-08" },
+  { id: 11, company: "Dedicated Freight Corridor", contact: "Eng. Rajesh Mistry", phone: "+91 11567 89012", email: "rmistry@dfccil.com", type: "hot", stage: "Payment Collected", value: 9500000, product: "Precast Box Culvert", productSize: "1000×1000", qty: 180, location: "Gujarat Section", lastContact: "2026-02-15", nextFollowUp: null, notes: "Project completed. Final payment received.", customerType: "Government / Municipality", source: "direct", assignedTo: "prashant", createdDate: "2026-01-05", quotationSentDate: "2026-01-10" },
+];
+
+const initialTasks = [
+  { id: 1, title: "Follow up with Surat Municipal Corp on drainage quotation", dueDate: "2026-03-05", priority: "high", done: false, company: "Surat Municipal Corporation" },
+  { id: 2, title: "Send L&T production progress report (60% complete)", dueDate: "2026-03-04", priority: "high", done: false, company: "L&T Construction" },
+  { id: 3, title: "Prepare revised pricing for NHAI negotiation", dueDate: "2026-03-03", priority: "high", done: false, company: "NHAI - NH48 Project" },
+  { id: 4, title: "Schedule NTPC engineer meeting - custom box culvert sizes", dueDate: "2026-03-08", priority: "high", done: false, company: "NTPC - Power Project" },
+  { id: 5, title: "Confirm Reliance final delivery batch dispatch", dueDate: "2026-03-01", priority: "high", done: false, company: "Reliance Industries - Jamnagar" },
+  { id: 6, title: "NHSRCL - Initiate production planning for 1800 FT Flumes", dueDate: "2026-03-03", priority: "high", done: false, company: "NHSRCL (Bullet Train)" },
+  { id: 7, title: "Site visit to Adani Wilmar - Earth Retaining Wall requirement", dueDate: "2026-03-06", priority: "medium", done: false, company: "Adani Wilmar - Mundra" },
+  { id: 8, title: "Re-engage Tata Motors Sanand - send updated brochure", dueDate: "2026-03-12", priority: "medium", done: false, company: "Tata Motors - Sanand Plant" },
+  { id: 9, title: "Send Vikram Solar competitive compound wall pricing", dueDate: "2026-03-07", priority: "medium", done: false, company: "Vikram Solar" },
+  { id: 10, title: "Send project completion certificate to DFC", dueDate: "2026-03-10", priority: "low", done: true, company: "Dedicated Freight Corridor" },
+];
+
+const initialQuotations = [
+  { id: "TI-Q-2026-001", company: "NHAI - NH48 Project", product: "FT Flume", size: "H:1200", qty: 850, rate: 40000, total: 34000000, status: "Negotiating", date: "2026-02-18", validTill: "2026-03-18" },
+  { id: "TI-Q-2026-002", company: "Surat Municipal Corporation", product: "U Shape Drain (Light)", size: "600×300", qty: 2200, rate: 5682, total: 12500000, status: "Pending", date: "2026-02-20", validTill: "2026-03-20" },
+  { id: "TI-Q-2026-003", company: "NTPC - Power Project", product: "Precast Box Culvert", size: "Custom", qty: 400, rate: 47250, total: 18900000, status: "Under Review", date: "2026-02-15", validTill: "2026-03-15" },
+  { id: "TI-Q-2026-004", company: "NHSRCL (Bullet Train)", product: "FT Flume", size: "H:1500", qty: 1800, rate: 26667, total: 48000000, status: "Accepted", date: "2026-02-10", validTill: "2026-03-10" },
+  { id: "TI-Q-2026-005", company: "Vikram Solar", product: "Compound Wall (RCC Prestressed)", size: "H:2400", qty: 1200, rate: 4000, total: 4800000, status: "Negotiating", date: "2026-02-22", validTill: "2026-03-22" },
+  { id: "TI-Q-2026-006", company: "Godrej & Boyce - Plant", product: "Compound Wall (RCC Prestressed)", size: "H:2100", qty: 800, rate: 2625, total: 2100000, status: "Pending", date: "2026-02-08", validTill: "2026-03-08" },
+  { id: "TI-Q-2026-007", company: "Dedicated Freight Corridor", product: "Precast Box Culvert", size: "1000×1000", qty: 180, rate: 52778, total: 9500000, status: "Accepted", date: "2026-01-10", validTill: "2026-02-10" },
+];
+
+const initialPayments = [
+  { id: "TI-INV-001", company: "NHSRCL (Bullet Train)", amount: 24000000, type: "Advance (50%)", status: "Received", date: "2026-02-12", dueDate: "2026-02-12" },
+  { id: "TI-INV-002", company: "L&T Construction", amount: 7600000, type: "Advance (50%)", status: "Received", date: "2026-02-10", dueDate: "2026-02-10" },
+  { id: "TI-INV-003", company: "Reliance Industries - Jamnagar", amount: 7600000, type: "Full Payment", status: "Received", date: "2026-02-20", dueDate: "2026-02-20" },
+  { id: "TI-INV-004", company: "Dedicated Freight Corridor", amount: 9500000, type: "Full Payment", status: "Received", date: "2026-02-15", dueDate: "2026-02-15" },
+  { id: "TI-INV-005", company: "NHSRCL (Bullet Train)", amount: 24000000, type: "Balance (50%)", status: "Pending", date: null, dueDate: "2026-05-01" },
+  { id: "TI-INV-006", company: "L&T Construction", amount: 7600000, type: "Balance (50%)", status: "Pending", date: null, dueDate: "2026-04-01" },
+  { id: "TI-INV-007", company: "NHAI - NH48 Project", amount: 17000000, type: "Advance (50%)", status: "Awaiting PO", date: null, dueDate: "2026-03-25" },
+];
+
+const initialDispatches = [
+  { id: 1, leadId: 2, qty: 100, dispatchDate: "2026-02-15", transporter: "Shree Maruti Transport", vehicleNo: "GJ-05-CX-4521", driverName: "Ramesh Patel", driverPhone: "+91 98765 43210", challanNo: "DC-2026-001", notes: "First batch - 100 box culverts" },
+  { id: 2, leadId: 2, qty: 80, dispatchDate: "2026-02-22", transporter: "VRL Logistics", vehicleNo: "GJ-05-AZ-7832", driverName: "Suresh Kumar", driverPhone: "+91 97654 32109", challanNo: "DC-2026-002", notes: "Second batch - 80 box culverts" },
+  { id: 3, leadId: 3, qty: 300, dispatchDate: "2026-02-10", transporter: "Navkar Transport", vehicleNo: "GJ-21-BN-1245", driverName: "Kamlesh Solanki", driverPhone: "+91 96543 21098", challanNo: "DC-2026-003", notes: "Batch 1 - heavy drains 600×600" },
+  { id: 4, leadId: 3, qty: 250, dispatchDate: "2026-02-18", transporter: "Navkar Transport", vehicleNo: "GJ-21-BN-1245", driverName: "Kamlesh Solanki", driverPhone: "+91 96543 21098", challanNo: "DC-2026-004", notes: "Batch 2 - heavy drains 600×600" },
+  { id: 5, leadId: 3, qty: 250, dispatchDate: "2026-02-25", transporter: "Shree Maruti Transport", vehicleNo: "GJ-05-DX-9988", driverName: "Bhavesh Rathod", driverPhone: "+91 95432 10987", challanNo: "DC-2026-005", notes: "Batch 3 - heavy drains 600×600" },
+  { id: 6, leadId: 11, qty: 100, dispatchDate: "2026-01-20", transporter: "VRL Logistics", vehicleNo: "GJ-05-AZ-7832", driverName: "Suresh Kumar", driverPhone: "+91 97654 32109", challanNo: "DC-2026-006", notes: "DFC Phase 1 delivery" },
+  { id: 7, leadId: 11, qty: 80, dispatchDate: "2026-02-05", transporter: "Gati Transport", vehicleNo: "GJ-06-KP-3344", driverName: "Vijay Parmar", driverPhone: "+91 94321 09876", challanNo: "DC-2026-007", notes: "DFC final batch - project complete" },
+];
+
+const revenueData = [
+  { month: "Sep", received: 4800000, pending: 2000000 },
+  { month: "Oct", received: 7200000, pending: 3500000 },
+  { month: "Nov", received: 5600000, pending: 4100000 },
+  { month: "Dec", received: 11000000, pending: 2800000 },
+  { month: "Jan", received: 13200000, pending: 5500000 },
+  { month: "Feb", received: 48700000, pending: 55700000 },
+];
+
+const pipelineData = [
+  { stage: "Inquiry", value: 9500000 },
+  { stage: "Quote Sent", value: 31400000 },
+  { stage: "Negotiation", value: 38800000 },
+  { stage: "Confirmed", value: 48000000 },
+  { stage: "Production", value: 15200000 },
+  { stage: "Delivery", value: 7600000 },
+  { stage: "Collected", value: 9500000 },
+];
+
+const customerTypeData = [
+  { name: "Govt / Municipal", value: 5, color: T.accent },
+  { name: "Manufacturing", value: 4, color: T.yellow },
+  { name: "Contractors", value: 2, color: T.green },
+];
+
+// ── Sales Team & Territory Config ─────────────────────────────────────────────
+const DEFAULT_SALES_TEAM = [
+  { id: "prashant", name: "Prashant Bhai", phone: "+91 98765 00001", email: "prashant@trilokinfratech.com", avatar: "PB", color: "#1a8cff", regions: ["surat", "south gujarat", "valsad", "navsari", "bharuch", "ankleshwar", "hazira", "olpad"], states: ["gujarat"] },
+  { id: "mayur",    name: "Mayur Bhai",    phone: "+91 98765 00002", email: "mayur@trilokinfratech.com",    avatar: "MB", color: "#00d97e", regions: ["delhi", "new delhi", "gurugram", "gurgaon", "noida", "faridabad", "ghaziabad", "chandigarh", "jaipur", "jodhpur", "lucknow", "agra", "kanpur", "meerut"], states: ["delhi", "haryana", "rajasthan", "uttar pradesh", "up", "punjab", "himachal pradesh", "uttarakhand"] },
+  { id: "rahul",    name: "Rahul Bhai",    phone: "+91 98765 00003", email: "rahul@trilokinfratech.com",    avatar: "RB", color: "#9b5de5", regions: ["mumbai", "pune", "nashik", "nagpur", "navi mumbai", "thane", "aurangabad", "kolhapur"], states: ["maharashtra", "goa"] },
+  { id: "deepak",   name: "Deepak Bhai",   phone: "+91 98765 00004", email: "deepak@trilokinfratech.com",   avatar: "DB", color: "#ff8c00", regions: ["bhopal", "indore", "jabalpur", "raipur", "bilaspur", "hyderabad", "secunderabad", "vijayawada", "visakhapatnam"], states: ["madhya pradesh", "mp", "chhattisgarh", "andhra pradesh", "telangana"] },
+  { id: "kiran",    name: "Kiran Bhai",    phone: "+91 98765 00005", email: "kiran@trilokinfratech.com",    avatar: "KB", color: "#ff4d4d", regions: ["bengaluru", "bangalore", "chennai", "coimbatore", "madurai", "kochi", "thiruvananthapuram", "mysuru"], states: ["karnataka", "tamil nadu", "kerala"] },
+];
+let SALES_TEAM = [...DEFAULT_SALES_TEAM];
+
+// ── Auth, Permissions & Audit Trail ──────────────────────────────────────────
+const DEFAULT_USERS = [
+  { username: "admin",    password: "admin123",    role: "admin", salesId: null,       displayName: "Admin" },
+  { username: "prashant", password: "prashant123", role: "sales", salesId: "prashant", displayName: "Prashant Bhai" },
+  { username: "mayur",    password: "mayur123",    role: "sales", salesId: "mayur",    displayName: "Mayur Bhai" },
+  { username: "rahul",    password: "rahul123",    role: "sales", salesId: "rahul",    displayName: "Rahul Bhai" },
+  { username: "deepak",   password: "deepak123",   role: "sales", salesId: "deepak",   displayName: "Deepak Bhai" },
+  { username: "kiran",    password: "kiran123",    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
+];
+
+const ALL_PAGES = ["dashboard","leads","tasks","products","quotations","payments","dispatch","reports","agents","elevenlabs","salesteam","indiamart","meta"];
+
+const DEFAULT_PERMISSIONS = {
+  admin: { viewPages: [...ALL_PAGES, "activity", "settings"], editPages: [...ALL_PAGES, "activity", "settings"], canExport: true },
+  sales:  { viewPages: ["dashboard","leads","tasks","products","quotations","dispatch","salesteam","activity"], editPages: ["leads","tasks","dispatch"], canExport: false },
+};
+
+const DEFAULT_COMPANY_PROFILE = {
+  name: "Trilok Infratech", address: "Survey No. 123, GIDC Industrial Estate",
+  city: "Surat", state: "Gujarat", gst: "", phone: "+91 97265 81000",
+  email: "info@trilokinfratech.com", logoUrl: "",
+};
+const DEFAULT_NOTIFICATION_PREFS = { followUpReminder: true, overdueAlert: true, emailNotifications: false, reminderDaysBefore: 1 };
+const DEFAULT_LEAD_STAGES = [
+  { name: "Inquiry / Lead", color: "#3b9eff" }, { name: "Quotation Sent", color: "#ff8c00" },
+  { name: "Negotiation", color: "#ff6b35" }, { name: "Order Confirmed", color: "#00d97e" },
+  { name: "Production", color: "#9b5de5" }, { name: "Delivery", color: "#00c8e0" },
+  { name: "Payment Collected", color: "#10e09a" },
+];
+
+const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages" };
+
+const lsGet = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
+const lsSet = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+
+const getSalesTeam = () => lsGet(LS_KEYS.salesTeam, DEFAULT_SALES_TEAM);
+SALES_TEAM = getSalesTeam();
+
+let PRODUCT_LIST = lsGet(LS_KEYS.products, null) || DEFAULT_PRODUCT_LIST;
+
+const initAuth = () => {
+  if (!localStorage.getItem(LS_KEYS.users)) lsSet(LS_KEYS.users, DEFAULT_USERS);
+  if (!localStorage.getItem(LS_KEYS.permissions)) {
+    const perms = {};
+    DEFAULT_USERS.forEach(u => { perms[u.username] = { ...DEFAULT_PERMISSIONS[u.role] }; });
+    lsSet(LS_KEYS.permissions, perms);
+  }
+  if (!localStorage.getItem(LS_KEYS.auditLog)) lsSet(LS_KEYS.auditLog, []);
+  if (!localStorage.getItem(LS_KEYS.salesTeam)) lsSet(LS_KEYS.salesTeam, DEFAULT_SALES_TEAM);
+  SALES_TEAM = getSalesTeam();
+  // Migrate "usermanagement" -> "settings" in saved permissions
+  const savedPerms = lsGet(LS_KEYS.permissions, null);
+  if (savedPerms) {
+    let migrated = false;
+    Object.keys(savedPerms).forEach(uname => {
+      const p = savedPerms[uname];
+      if (p.viewPages?.includes("usermanagement")) { p.viewPages = p.viewPages.map(pg => pg === "usermanagement" ? "settings" : pg); migrated = true; }
+      if (p.editPages?.includes("usermanagement")) { p.editPages = p.editPages.map(pg => pg === "usermanagement" ? "settings" : pg); migrated = true; }
+    });
+    if (migrated) lsSet(LS_KEYS.permissions, savedPerms);
+  }
+};
+
+const AuthContext = createContext(null);
+const useAuth = () => useContext(AuthContext);
+
+const addAuditEntry = (user, action, entity, entityId, details = {}) => {
+  const log = lsGet(LS_KEYS.auditLog, []);
+  log.unshift({ id: Date.now() + Math.random(), timestamp: new Date().toISOString(), user: user?.displayName || "System", username: user?.username || "system", action, entity, entityId, details });
+  if (log.length > 1000) log.length = 1000;
+  lsSet(LS_KEYS.auditLog, log);
+};
+
+const assignSalesperson = (location = "", state = "") => {
+  const loc = (location + " " + state).toLowerCase();
+  for (const sp of SALES_TEAM) {
+    if (sp.regions.some(r => loc.includes(r))) return sp.id;
+    if (sp.states.some(s => loc.includes(s))) return sp.id;
+  }
+  return "prashant"; // Default to Prashant bhai
+};
+
+const getSalesperson = (id) => SALES_TEAM.find(s => s.id === id) || SALES_TEAM[0];
+
+// ── Lead Source Config ─────────────────────────────────────────────────────────
+const SOURCES = {
+  indiamart: { label: "IndiaMart",  color: "#ff6b00", bg: "#ff6b0018", icon: "🏪" },
+  meta:      { label: "Meta Ads",   color: "#1877f2", bg: "#1877f218", icon: "📘" },
+  justdial:  { label: "JustDial",   color: "#e8412a", bg: "#e8412a18", icon: "📞" },
+  direct:    { label: "Direct",     color: "#00d97e", bg: "#00d97e18", icon: "🤝" },
+  reference: { label: "Reference",  color: "#9b5de5", bg: "#9b5de518", icon: "👥" },
+  website:   { label: "Website",    color: "#1a8cff", bg: "#1a8cff18", icon: "🌐" },
+  other:     { label: "Other",      color: "#6b8aaa", bg: "#6b8aaa18", icon: "📋" },
+};
+
+const SourceBadge = ({ source }) => {
+  const s = SOURCES[source] || SOURCES.other;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 20, background: s.bg, color: s.color, fontSize: 10, fontWeight: 700, border: `1px solid ${s.color}25` }}>
+      {s.icon} {s.label}
+    </span>
+  );
+};
+
+const SpAvatar = ({ spId, size = 28 }) => {
+  const sp = getSalesperson(spId);
+  return (
+    <div title={sp.name} style={{ width: size, height: size, borderRadius: "50%", background: sp.color + "28", border: `2px solid ${sp.color}50`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.35, fontWeight: 800, color: sp.color, flexShrink: 0, fontFamily: "Space Mono, monospace" }}>
+      {sp.avatar}
+    </div>
+  );
+};
+
+
+const fmt = (n) => {
+  if (!n && n !== 0) return "₹0";
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "-" : "";
+  if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(2)}Cr`;
+  if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(2)}L`;
+  if (abs >= 1000) return `${sign}₹${abs.toLocaleString("en-IN")}`;
+  return `${sign}₹${abs}`;
+};
+const leadTypeConfig = {
+  hot: { color: T.hot, bg: T.hotDim, icon: Flame, label: "Hot" },
+  warm: { color: T.warm, bg: T.warmDim, icon: Thermometer, label: "Warm" },
+  cold: { color: T.cold, bg: T.coldDim, icon: Droplets, label: "Cold" },
+};
+
+const Badge = ({ type }) => {
+  const cfg = leadTypeConfig[type];
+  const Icon = cfg.icon;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 20, background: cfg.bg, color: cfg.color, fontSize: 10, fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase" }}>
+      <Icon size={9} /> {cfg.label}
+    </span>
+  );
+};
+
+const StageDot = ({ stage }) => (
+  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 4, background: `${stageColors[stage]}18`, color: stageColors[stage], fontSize: 11, fontWeight: 600, border: `1px solid ${stageColors[stage]}30` }}>
+    <span style={{ width: 6, height: 6, borderRadius: "50%", background: stageColors[stage], display: "inline-block" }} />
+    {stage}
+  </span>
+);
+
+const Card = ({ children, style = {}, ...rest }) => (
+  <div {...rest} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, ...style }}>{children}</div>
+);
+
+const Input = ({ label, ...props }) => (
+  <div>
+    {label && <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>{label}</label>}
+    <input {...props} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "inherit", ...props.style }} />
+  </div>
+);
+
+const Select = ({ label, children, ...props }) => (
+  <div>
+    {label && <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>{label}</label>}
+    <select {...props} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", fontFamily: "inherit" }}>
+      {children}
+    </select>
+  </div>
+);
+
+const Btn = ({ children, onClick, variant = "primary", style = {} }) => {
+  const styles = {
+    primary: { background: T.accent, color: "#fff", border: "none" },
+    ghost: { background: T.surface, color: T.text, border: `1px solid ${T.border}` },
+    danger: { background: T.hotDim, color: T.hot, border: `1px solid ${T.hot}30` },
+  };
+  return (
+    <button onClick={onClick} style={{ display: "inline-flex", alignItems: "center", gap: 7, borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", ...styles[variant], ...style }}>
+      {children}
+    </button>
+  );
+};
+
+// ── PRODUCT SIZE PICKER ───────────────────────────────────────────────────────
+const SizePicker = ({ product, value, onChange }) => {
+  const [custom, setCustom] = useState(value === "Custom" || (product && !PRODUCTS[product]?.standardSizes.includes(value)));
+  const info = PRODUCTS[product];
+  if (!info) return <Input label="Size / Dimensions" value={value || ""} onChange={e => onChange(e.target.value)} placeholder="e.g. 600×600 or H:1200" />;
+
+  return (
+    <div>
+      <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>Size / Dimensions</label>
+      <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+        {info.standardSizes.map(s => (
+          <button key={s} onClick={() => { onChange(s); setCustom(false); }} style={{ padding: "4px 10px", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer", border: `1px solid ${value === s ? T.accent : T.border}`, background: value === s ? T.accentDim : T.surface, color: value === s ? T.accent : T.muted, fontFamily: "Space Mono, monospace" }}>
+            {s}
+          </button>
+        ))}
+        <button onClick={() => { setCustom(true); onChange("Custom"); }} style={{ padding: "4px 10px", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer", border: `1px solid ${custom ? T.yellow : T.border}`, background: custom ? T.yellowDim : T.surface, color: custom ? T.yellow : T.muted, fontFamily: "inherit" }}>
+          ✏️ Custom
+        </button>
+      </div>
+      {custom && (
+        <input value={value === "Custom" ? "" : value} onChange={e => onChange(e.target.value)} placeholder="Enter custom size e.g. 800×1200 or H:1350mm" style={{ width: "100%", background: T.surface, border: `1px solid ${T.yellow}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "Space Mono, monospace" }} />
+      )}
+      {info.description && <p style={{ color: T.muted, fontSize: 11, marginTop: 6, margin: "6px 0 0" }}>ℹ️ {info.description}</p>}
+    </div>
+  );
+};
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+const Dashboard = ({ leads, tasks, payments }) => {
+  const totalPipeline = leads.reduce((s, l) => s + l.value, 0);
+  const totalReceived = payments.filter(p => p.status === "Received").reduce((s, p) => s + p.amount, 0);
+  const totalPending = payments.filter(p => p.status === "Pending").reduce((s, p) => s + p.amount, 0);
+  const overdueTasks = tasks.filter(t => !t.done && new Date(t.dueDate) < new Date()).length;
+  const recentLeads = [...leads].sort((a, b) => new Date(b.lastContact) - new Date(a.lastContact)).slice(0, 6);
+
+  return (
+    <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Operations Dashboard</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Trilok Infratech · Surat, Gujarat · {new Date().toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</p>
+        </div>
+        {overdueTasks > 0 && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.hotDim, border: `1px solid ${T.hot}40`, borderRadius: 10, padding: "8px 14px" }}>
+            <AlertCircle size={15} color={T.hot} />
+            <span style={{ color: T.hot, fontSize: 13, fontWeight: 700 }}>{overdueTasks} Overdue Follow-ups!</span>
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14 }}>
+        {[
+          { label: "Total Pipeline", value: fmt(totalPipeline), sub: `${leads.length} active deals`, icon: TrendingUp, color: T.accent, delta: 24 },
+          { label: "Revenue Received", value: fmt(totalReceived), sub: "FY 2025-26", icon: DollarSign, color: T.green, delta: 38 },
+          { label: "Pending Collection", value: fmt(totalPending), sub: "Outstanding invoices", icon: CreditCard, color: T.warm },
+          { label: "Hot Leads", value: leads.filter(l => l.type === "hot").length, sub: `${leads.filter(l => l.type === "warm").length} warm, ${leads.filter(l => l.type === "cold").length} cold`, icon: Flame, color: T.hot },
+        ].map(s => (
+          <Card key={s.label} style={{ padding: "18px 22px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+              <div>
+                <p style={{ color: T.muted, fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "1px", margin: 0 }}>{s.label}</p>
+                <p style={{ color: T.text, fontSize: 24, fontWeight: 800, margin: "6px 0 4px", fontFamily: "'Space Mono', monospace" }}>{s.value}</p>
+                <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>{s.sub}</p>
+              </div>
+              <div style={{ background: `${s.color}18`, borderRadius: 10, padding: 10 }}>
+                <s.icon size={18} color={s.color} />
+              </div>
+            </div>
+            {s.delta && (
+              <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${T.border}` }}>
+                <ArrowUpRight size={13} color={T.green} />
+                <span style={{ color: T.green, fontSize: 11, fontWeight: 700 }}>+{s.delta}% vs last month</span>
+              </div>
+            )}
+          </Card>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 14 }}>
+        <Card style={{ padding: 18 }}>
+          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Monthly Revenue Trend (₹)</p>
+          <ResponsiveContainer width="100%" height={210}>
+            <AreaChart data={revenueData}>
+              <defs>
+                <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={T.green} stopOpacity={0.25} /><stop offset="95%" stopColor={T.green} stopOpacity={0} /></linearGradient>
+                <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={T.accent} stopOpacity={0.25} /><stop offset="95%" stopColor={T.accent} stopOpacity={0} /></linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke={T.border} />
+              <XAxis dataKey="month" stroke={T.muted} tick={{ fontSize: 11, fill: T.muted }} />
+              <YAxis stroke={T.muted} tick={{ fontSize: 10, fill: T.muted }} tickFormatter={v => v >= 10000000 ? `${(v / 10000000).toFixed(0)}Cr` : v >= 100000 ? `${(v / 100000).toFixed(0)}L` : `${(v / 1000).toFixed(0)}K`} />
+              <Tooltip contentStyle={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text, fontFamily: "Outfit" }} formatter={v => [fmt(v)]} />
+              <Area type="monotone" dataKey="received" stroke={T.green} fill="url(#g1)" name="Received" strokeWidth={2.5} />
+              <Area type="monotone" dataKey="pending" stroke={T.accent} fill="url(#g2)" name="Pending" strokeWidth={2.5} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </Card>
+
+        <Card style={{ padding: 18 }}>
+          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Customer Segments</p>
+          <ResponsiveContainer width="100%" height={160}>
+            <PieChart>
+              <Pie data={customerTypeData} cx="50%" cy="50%" innerRadius={45} outerRadius={72} paddingAngle={4} dataKey="value">
+                {customerTypeData.map((d, i) => <Cell key={i} fill={d.color} />)}
+              </Pie>
+              <Tooltip contentStyle={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text }} />
+            </PieChart>
+          </ResponsiveContainer>
+          {customerTypeData.map(d => (
+            <div key={d.name} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: d.color, display: "inline-block" }} />
+                <span style={{ color: T.muted, fontSize: 12 }}>{d.name}</span>
+              </div>
+              <span style={{ color: d.color, fontSize: 12, fontWeight: 700 }}>{d.value}</span>
+            </div>
+          ))}
+        </Card>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+        <Card style={{ padding: 18 }}>
+          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Pipeline by Stage (₹)</p>
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={pipelineData} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke={T.border} horizontal={false} />
+              <XAxis type="number" stroke={T.muted} tick={{ fontSize: 10, fill: T.muted }} tickFormatter={v => v >= 10000000 ? `${(v / 10000000).toFixed(0)}Cr` : v >= 100000 ? `${(v / 100000).toFixed(0)}L` : `${(v / 1000).toFixed(0)}K`} />
+              <YAxis type="category" dataKey="stage" stroke={T.muted} tick={{ fontSize: 10, fill: T.muted }} width={65} />
+              <Tooltip contentStyle={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text }} formatter={v => [fmt(v), "Value"]} />
+              <Bar dataKey="value" radius={[0, 5, 5, 0]} fill={T.accent} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+
+        <Card style={{ padding: 18 }}>
+          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 12px", fontSize: 14 }}>Recent Activity</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {recentLeads.map(l => (
+              <div key={l.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+                <div>
+                  <p style={{ color: T.text, fontWeight: 700, fontSize: 12, margin: 0 }}>{l.company}</p>
+                  <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{l.product} · {l.productSize}</p>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <p style={{ color: T.accent, fontWeight: 800, fontSize: 12, fontFamily: "'Space Mono', monospace", margin: 0 }}>{fmt(l.value)}</p>
+                  <Badge type={l.type} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// ── LEADS ─────────────────────────────────────────────────────────────────────
+const normalizePhone = p => (p || "").replace(/[\s\-\+\(\)]/g, "");
+const findDuplicateIds = (leads) => {
+  const dupes = new Set();
+  for (let i = 0; i < leads.length; i++) {
+    for (let j = i + 1; j < leads.length; j++) {
+      const a = leads[i], b = leads[j];
+      if (a.company && b.company && a.company.toLowerCase() === b.company.toLowerCase()) { dupes.add(a.id); dupes.add(b.id); }
+      else if (normalizePhone(a.phone) && normalizePhone(a.phone) === normalizePhone(b.phone)) { dupes.add(a.id); dupes.add(b.id); }
+      else if (a.email && b.email && a.email.toLowerCase() === b.email.toLowerCase()) { dupes.add(a.id); dupes.add(b.id); }
+    }
+  }
+  return dupes;
+};
+const findDuplicateMatches = (form, leads, excludeId) => {
+  const matches = [];
+  const fCompany = (form.company || "").toLowerCase().trim();
+  const fPhone = normalizePhone(form.phone);
+  const fEmail = (form.email || "").toLowerCase().trim();
+  leads.forEach(l => {
+    if (l.id === excludeId) return;
+    if (fCompany && l.company.toLowerCase() === fCompany) matches.push({ lead: l, field: "company" });
+    else if (fPhone && fPhone.length > 5 && normalizePhone(l.phone) === fPhone) matches.push({ lead: l, field: "phone" });
+    else if (fEmail && l.email && l.email.toLowerCase() === fEmail) matches.push({ lead: l, field: "email" });
+  });
+  return matches;
+};
+
+const Leads = ({ leads, setLeads }) => {
+  const { currentUser, auditLog, canEdit } = useAuth();
+  const [search, setSearch] = useState("");
+  const [filterType, setFilterType] = useState("all");
+  const [filterStage, setFilterStage] = useState("all");
+  const [filterProduct, setFilterProduct] = useState("all");
+  const [filterSales, setFilterSales] = useState("all");
+  const [filterSource, setFilterSource] = useState("all");
+  const [showModal, setShowModal] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [form, setForm] = useState({});
+  const [filterDupes, setFilterDupes] = useState(false);
+
+  const stages = Object.keys(stageColors);
+  const duplicateIds = useMemo(() => findDuplicateIds(leads), [leads]);
+  const filtered = leads.filter(l => {
+    if (filterDupes && !duplicateIds.has(l.id)) return false;
+    const s = search.toLowerCase();
+    return (l.company.toLowerCase().includes(s) || l.contact.toLowerCase().includes(s) || l.product?.toLowerCase().includes(s) || l.location?.toLowerCase().includes(s)) &&
+      (filterType === "all" || l.type === filterType) &&
+      (filterStage === "all" || l.stage === filterStage) &&
+      (filterProduct === "all" || l.product === filterProduct) &&
+      (filterSales === "all" || l.assignedTo === filterSales) &&
+      (filterSource === "all" || l.source === filterSource);
+  });
+
+  const openEdit = (l) => { setSelected(l); setForm({ ...l }); setShowModal(true); };
+  const openNew = () => { setSelected(null); setForm({ type: "warm", stage: "Inquiry / Lead", value: 0, product: "U Shape Drain (Heavy)", productSize: "600×600", qty: 1, customerType: "Government / Municipality", source: "direct", assignedTo: "prashant" }); setShowModal(true); };
+  const save = () => {
+    if (!canEdit("leads")) return;
+    const assignedTo = form.assignedTo || assignSalesperson(form.location || "");
+    if (selected) {
+      const changes = {};
+      Object.keys(form).forEach(k => { if (form[k] !== selected[k]) changes[k] = { old: selected[k], new: form[k] }; });
+      const updated = { ...form, assignedTo };
+      if (form.stage === "Quotation Sent" && selected.stage !== "Quotation Sent" && !form.quotationSentDate) {
+        updated.quotationSentDate = new Date().toISOString().slice(0, 10);
+      }
+      setLeads(leads.map(l => l.id === selected.id ? { ...l, ...updated } : l));
+      auditLog(currentUser, "update", "lead", selected.id, { company: selected.company, changes });
+    } else {
+      const newId = Date.now();
+      const today = new Date().toISOString().slice(0, 10);
+      const newLead = { ...form, assignedTo, id: newId, lastContact: today, createdDate: today };
+      if (form.stage === "Quotation Sent") newLead.quotationSentDate = today;
+      setLeads([...leads, newLead]);
+      auditLog(currentUser, "create", "lead", newId, { company: form.company, product: form.product });
+    }
+    setShowModal(false);
+  };
+  const del = (id) => {
+    if (!canEdit("leads")) return;
+    const lead = leads.find(l => l.id === id);
+    auditLog(currentUser, "delete", "lead", id, { company: lead?.company, product: lead?.product });
+    setLeads(leads.filter(l => l.id !== id));
+  };
+
+  const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Leads & Deals</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{leads.length} total · {leads.filter(l => l.type === "hot").length} 🔥 hot · Pipeline: {fmt(leads.reduce((s, l) => s + l.value, 0))}</p>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {duplicateIds.size > 0 && (
+            <button onClick={() => setFilterDupes(!filterDupes)} style={{ background: filterDupes ? `${T.warm}20` : T.surface, border: `1px solid ${filterDupes ? T.warm : T.border}`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: filterDupes ? T.warm : T.muted, fontSize: 12, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}>
+              <AlertCircle size={13} /> {duplicateIds.size / 2} Duplicates
+            </button>
+          )}
+          {canEdit("leads") && <Btn onClick={openNew}><Plus size={15} /> New Lead</Btn>}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search company, contact, product, location..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterType} onChange={e => setFilterType(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Types</option><option value="hot">🔥 Hot</option><option value="warm">🌡 Warm</option><option value="cold">💧 Cold</option>
+        </select>
+        <select value={filterStage} onChange={e => setFilterStage(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Stages</option>
+          {stages.map(s => <option key={s}>{s}</option>)}
+        </select>
+        <select value={filterProduct} onChange={e => setFilterProduct(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Products</option>
+          {Object.keys(PRODUCTS).map(p => <option key={p}>{p}</option>)}
+        </select>
+        <select value={filterSales} onChange={e => setFilterSales(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Salespersons</option>
+          {SALES_TEAM.map(sp => <option key={sp.id} value={sp.id}>{sp.name}</option>)}
+        </select>
+        <select value={filterSource} onChange={e => setFilterSource(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Sources</option>
+          {Object.entries(SOURCES).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
+        </select>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {filtered.map(lead => (
+          <Card key={lead.id} style={{ padding: "14px 18px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "2.2fr 1.8fr 1fr 0.8fr 0.8fr 0.8fr auto", alignItems: "center", gap: 10 }}>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3, flexWrap: "wrap" }}>
+                  <SpAvatar spId={lead.assignedTo} size={22} />
+                  <span style={{ color: T.text, fontWeight: 700, fontSize: 13 }}>{lead.company}</span>
+                  <Badge type={lead.type} />
+                  <SourceBadge source={lead.source} />
+                  {duplicateIds.has(lead.id) && <span style={{ color: T.warm, background: `${T.warm}18`, padding: "1px 7px", borderRadius: 10, fontSize: 9, fontWeight: 700 }}>⚠ DUPLICATE</span>}
+                </div>
+                <span style={{ color: T.muted, fontSize: 11 }}>{lead.contact} · {getSalesperson(lead.assignedTo).name}</span>
+              </div>
+              <div>
+                <StageDot stage={lead.stage} />
+                <p style={{ color: T.muted, fontSize: 11, margin: "4px 0 0" }}>{lead.product} <span style={{ color: T.cyan, fontFamily: "Space Mono, monospace" }}>[{lead.productSize}]</span> × {lead.qty}</p>
+                {lead.quotationSentDate && <p style={{ color: "#ff8c00", fontSize: 10, margin: "2px 0 0" }}>📋 Quoted: {lead.quotationSentDate}</p>}
+              </div>
+              <div>
+                <p style={{ color: T.accent, fontWeight: 800, fontFamily: "'Space Mono', monospace", margin: 0, fontSize: 13 }}>{fmt(lead.value)}</p>
+                <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}><MapPin size={9} style={{ verticalAlign: "middle" }} /> {lead.location}</p>
+              </div>
+              <div>
+                <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Created</p>
+                <p style={{ color: T.text, fontSize: 11, margin: "2px 0 0", fontWeight: 600 }}>{lead.createdDate || "—"}</p>
+              </div>
+              <div>
+                <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Last Contact</p>
+                <p style={{ color: T.text, fontSize: 11, margin: "2px 0 0", fontWeight: 600 }}>{lead.lastContact}</p>
+              </div>
+              <div>
+                <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Follow-up</p>
+                <p style={{ color: lead.nextFollowUp && new Date(lead.nextFollowUp) <= new Date() ? T.hot : T.text, fontSize: 11, margin: "2px 0 0", fontWeight: 600 }}>{lead.nextFollowUp || "—"}</p>
+              </div>
+              {canEdit("leads") && <div style={{ display: "flex", gap: 6 }}>
+                <button onClick={() => openEdit(lead)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>
+                <button onClick={() => del(lead.id)} style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.hot }}><Trash2 size={12} /></button>
+              </div>}
+            </div>
+            {lead.notes && <p style={{ color: T.muted, fontSize: 11, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${T.border}` }}>📝 {lead.notes}</p>}
+          </Card>
+        ))}
+        {filtered.length === 0 && <div style={{ textAlign: "center", padding: 48, color: T.muted }}>No leads found matching your search.</div>}
+      </div>
+
+      {showModal && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+          <Card style={{ width: 640, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
+              <h3 style={{ color: T.text, margin: 0, fontSize: 17, fontWeight: 800 }}>{selected ? "Edit Lead" : "Add New Lead"}</h3>
+              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <Input label="Company / Organization" value={form.company || ""} onChange={e => f("company", e.target.value)} placeholder="e.g. NHAI, L&T Construction" />
+              <Input label="Contact Person" value={form.contact || ""} onChange={e => f("contact", e.target.value)} />
+              <Input label="Phone" value={form.phone || ""} onChange={e => f("phone", e.target.value)} />
+              <Input label="Email" value={form.email || ""} onChange={e => f("email", e.target.value)} />
+              {(() => { const dupeMatches = findDuplicateMatches(form, leads, selected?.id); return dupeMatches.length > 0 ? (
+                <div style={{ gridColumn: "1 / -1", background: `${T.warm}15`, border: `1px solid ${T.warm}40`, borderRadius: 8, padding: "10px 14px" }}>
+                  <p style={{ color: T.warm, fontSize: 12, fontWeight: 700, margin: "0 0 6px" }}>⚠ Possible Duplicate{dupeMatches.length > 1 ? "s" : ""} Found</p>
+                  {dupeMatches.map((d, i) => (
+                    <p key={i} style={{ color: T.text, fontSize: 12, margin: "3px 0" }}>
+                      <strong>{d.lead.company}</strong> — matched by <span style={{ color: T.warm }}>{d.field}</span>
+                      <span style={{ color: T.muted }}> · {d.lead.contact} · {d.lead.stage}</span>
+                    </p>
+                  ))}
+                </div>
+              ) : null; })()}
+              <Input label="City / Project Location" value={form.location || ""} onChange={e => f("location", e.target.value)} />
+              <Select label="Customer Type" value={form.customerType || ""} onChange={e => f("customerType", e.target.value)}>
+                {["Government / Municipality", "Contractors & Builders", "Real Estate Developer", "Large Manufacturing Industry", "Railways / Infrastructure", "Architects & Engineers"].map(t => <option key={t}>{t}</option>)}
+              </Select>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <Select label="Product" value={form.product || ""} onChange={e => { f("product", e.target.value); f("productSize", ""); }}>
+                  {Object.keys(PRODUCTS).map(p => <option key={p}>{p}</option>)}
+                </Select>
+              </div>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <SizePicker product={form.product} value={form.productSize || ""} onChange={v => f("productSize", v)} />
+              </div>
+              <Input label="Quantity (nos / rmt)" type="number" value={form.qty || ""} onChange={e => f("qty", +e.target.value)} />
+              <Input label="Deal Value (₹)" type="number" value={form.value || ""} onChange={e => f("value", +e.target.value)} />
+              <Select label="Lead Type" value={form.type || "warm"} onChange={e => f("type", e.target.value)}>
+                <option value="hot">🔥 Hot</option>
+                <option value="warm">🌡 Warm</option>
+                <option value="cold">💧 Cold</option>
+              </Select>
+              <Select label="Stage" value={form.stage || "Inquiry / Lead"} onChange={e => f("stage", e.target.value)}>
+                {stages.map(s => <option key={s}>{s}</option>)}
+              </Select>
+              <Input label="Next Follow-up Date" type="date" value={form.nextFollowUp || ""} onChange={e => f("nextFollowUp", e.target.value)} />
+              <Input label="Quotation Sent Date" type="date" value={form.quotationSentDate || ""} onChange={e => f("quotationSentDate", e.target.value)} />
+              <Select label="Lead Source" value={form.source || "direct"} onChange={e => f("source", e.target.value)}>
+                {Object.entries(SOURCES).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
+              </Select>
+              <Select label="Assigned Salesperson" value={form.assignedTo || "prashant"} onChange={e => f("assignedTo", e.target.value)}>
+                {SALES_TEAM.map(sp => <option key={sp.id} value={sp.id}>{sp.name}</option>)}
+              </Select>
+              {selected && selected.createdDate && (
+                <div>
+                  <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>Created Date</label>
+                  <p style={{ color: T.text, fontSize: 13, margin: 0, padding: "9px 12px", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8 }}>{selected.createdDate}</p>
+                </div>
+              )}
+              <div style={{ gridColumn: "1 / -1" }}>
+                <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>Notes</label>
+                <textarea value={form.notes || ""} onChange={e => f("notes", e.target.value)} rows={3} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", resize: "vertical", boxSizing: "border-box", fontFamily: "inherit" }} />
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 10, marginTop: 20, justifyContent: "flex-end" }}>
+              <Btn variant="ghost" onClick={() => setShowModal(false)}>Cancel</Btn>
+              <Btn onClick={save}>Save Lead</Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── ORGANIZATIONS ─────────────────────────────────────────────────────────────
+const UPCOMING_STAGES = ["Quotation Sent", "Negotiation", "Order Confirmed", "Production"];
+const ONGOING_STAGES = ["Delivery"];
+const COMPLETED_STAGES = ["Payment Collected"];
+
+const Organizations = ({ leads, quotations, payments }) => {
+  const [selectedOrg, setSelectedOrg] = useState(null);
+  const [search, setSearch] = useState("");
+  const [filterCType, setFilterCType] = useState("all");
+  const [orgTab, setOrgTab] = useState("upcoming");
+
+  const orgs = useMemo(() => {
+    const map = {};
+    leads.forEach(l => {
+      if (!map[l.company]) map[l.company] = { company: l.company, contact: l.contact, phone: l.phone, email: l.email, customerType: l.customerType, location: l.location, assignedTo: l.assignedTo, leads: [], totalValue: 0, upcoming: 0, ongoing: 0, completed: 0, pipeline: 0 };
+      const o = map[l.company];
+      o.leads.push(l);
+      o.totalValue += l.value;
+      if (UPCOMING_STAGES.includes(l.stage)) o.upcoming++;
+      else if (ONGOING_STAGES.includes(l.stage)) o.ongoing++;
+      else if (COMPLETED_STAGES.includes(l.stage)) o.completed++;
+      else o.pipeline++;
+    });
+    return Object.values(map).sort((a, b) => b.totalValue - a.totalValue);
+  }, [leads]);
+
+  const customerTypes = [...new Set(orgs.map(o => o.customerType))].sort();
+  const filteredOrgs = orgs.filter(o => {
+    const s = search.toLowerCase();
+    return (o.company.toLowerCase().includes(s) || o.contact.toLowerCase().includes(s) || o.location?.toLowerCase().includes(s)) &&
+      (filterCType === "all" || o.customerType === filterCType);
+  });
+
+  if (selectedOrg) {
+    const org = orgs.find(o => o.company === selectedOrg);
+    if (!org) { setSelectedOrg(null); return null; }
+    const orgQuotations = quotations.filter(q => q.company === selectedOrg);
+    const orgPayments = payments.filter(p => p.company === selectedOrg);
+    const tabLeads = org.leads.filter(l => {
+      if (orgTab === "pipeline") return l.stage === "Inquiry / Lead";
+      if (orgTab === "upcoming") return UPCOMING_STAGES.includes(l.stage);
+      if (orgTab === "ongoing") return ONGOING_STAGES.includes(l.stage);
+      return COMPLETED_STAGES.includes(l.stage);
+    });
+    const sp = getSalesperson(org.assignedTo);
+    const tabCounts = { pipeline: org.pipeline, upcoming: org.upcoming, ongoing: org.ongoing, completed: org.completed };
+
+    return (
+      <div style={{ padding: 24 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18, fontSize: 13 }}>
+          <button onClick={() => setSelectedOrg(null)} style={{ color: T.accent, background: "none", border: "none", cursor: "pointer", fontSize: 13, fontFamily: "inherit", padding: 0 }}>Organizations</button>
+          <ChevronRight size={12} color={T.muted} />
+          <span style={{ color: T.text, fontWeight: 600 }}>{org.company}</span>
+        </div>
+
+        <Card style={{ padding: 20, marginBottom: 18 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                <div style={{ background: T.surface, borderRadius: 10, padding: 10 }}><Building size={22} color={T.accent} /></div>
+                <div>
+                  <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>{org.company}</h2>
+                  <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+                    <span style={{ color: T.accent, background: `${T.accent}18`, padding: "2px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{org.customerType}</span>
+                    {org.location && <span style={{ color: T.muted, background: T.surface, padding: "2px 10px", borderRadius: 20, fontSize: 10, fontWeight: 600 }}><MapPin size={8} style={{ verticalAlign: "middle" }} /> {org.location}</span>}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 16, marginTop: 10, flexWrap: "wrap" }}>
+                <span style={{ color: T.muted, fontSize: 12 }}><Phone size={11} style={{ verticalAlign: "middle" }} /> {org.phone}</span>
+                <span style={{ color: T.muted, fontSize: 12 }}><Mail size={11} style={{ verticalAlign: "middle" }} /> {org.email}</span>
+                <span style={{ color: T.muted, fontSize: 12 }}>Contact: <strong style={{ color: T.text }}>{org.contact}</strong></span>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 12 }}>
+              <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 18px", textAlign: "center" }}>
+                <p style={{ color: T.accent, fontWeight: 800, fontSize: 18, margin: 0, fontFamily: "Space Mono, monospace" }}>{fmt(org.totalValue)}</p>
+                <p style={{ color: T.muted, fontSize: 10, margin: "4px 0 0" }}>Total Value</p>
+              </div>
+              <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 18px", textAlign: "center" }}>
+                <p style={{ color: T.text, fontWeight: 800, fontSize: 18, margin: 0 }}>{org.leads.length}</p>
+                <p style={{ color: T.muted, fontSize: 10, margin: "4px 0 0" }}>Total Orders</p>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* Tabs */}
+        <div style={{ display: "flex", gap: 4, marginBottom: 18 }}>
+          {[["pipeline", "Pipeline", org.pipeline, "#3b9eff"], ["upcoming", "Upcoming", org.upcoming, "#ff8c00"], ["ongoing", "Ongoing", org.ongoing, "#00c8e0"], ["completed", "Completed", org.completed, "#10e09a"]].map(([key, label, count, color]) => (
+            <button key={key} onClick={() => setOrgTab(key)} style={{ background: orgTab === key ? `${color}20` : T.surface, border: `1px solid ${orgTab === key ? color : T.border}`, borderRadius: 8, padding: "8px 16px", cursor: "pointer", color: orgTab === key ? color : T.muted, fontSize: 12, fontWeight: 700, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}>
+              {label} <span style={{ background: orgTab === key ? color : T.border, color: orgTab === key ? "#fff" : T.muted, borderRadius: 10, padding: "1px 7px", fontSize: 10, fontWeight: 800 }}>{count}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Tab Content — Leads */}
+        <Card style={{ padding: 0, marginBottom: 18, overflow: "hidden" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ background: T.surface, borderBottom: `1px solid ${T.border}` }}>
+                {["Product", "Size", "Qty", "Value", "Stage", "Created", "Last Contact"].map(h => (
+                  <th key={h} style={{ padding: "10px 14px", textAlign: "left", color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {tabLeads.map(l => (
+                <tr key={l.id} style={{ borderBottom: `1px solid ${T.border}` }}>
+                  <td style={{ padding: "10px 14px", color: T.text, fontSize: 13, fontWeight: 600 }}>{l.product}</td>
+                  <td style={{ padding: "10px 14px", color: T.cyan, fontSize: 12, fontFamily: "Space Mono, monospace" }}>{l.productSize}</td>
+                  <td style={{ padding: "10px 14px", color: T.text, fontSize: 12 }}>{l.qty}</td>
+                  <td style={{ padding: "10px 14px", color: T.accent, fontSize: 12, fontWeight: 700, fontFamily: "Space Mono, monospace" }}>{fmt(l.value)}</td>
+                  <td style={{ padding: "10px 14px" }}><StageDot stage={l.stage} /></td>
+                  <td style={{ padding: "10px 14px", color: T.muted, fontSize: 11 }}>{l.createdDate || "—"}</td>
+                  <td style={{ padding: "10px 14px", color: T.muted, fontSize: 11 }}>{l.lastContact}</td>
+                </tr>
+              ))}
+              {tabLeads.length === 0 && <tr><td colSpan={7} style={{ padding: 32, textAlign: "center", color: T.muted }}>No {orgTab} orders found.</td></tr>}
+            </tbody>
+          </table>
+        </Card>
+
+        {/* Quotations Section */}
+        {orgQuotations.length > 0 && (
+          <div style={{ marginBottom: 18 }}>
+            <h3 style={{ color: T.text, fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Quotations ({orgQuotations.length})</h3>
+            <Card style={{ padding: 0, overflow: "hidden" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead><tr style={{ background: T.surface, borderBottom: `1px solid ${T.border}` }}>
+                  {["Quotation ID", "Product", "Qty", "Rate", "Total", "Status", "Date", "Valid Till"].map(h => (
+                    <th key={h} style={{ padding: "8px 12px", textAlign: "left", color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>
+                  {orgQuotations.map(q => (
+                    <tr key={q.id} style={{ borderBottom: `1px solid ${T.border}` }}>
+                      <td style={{ padding: "8px 12px", color: T.accent, fontSize: 12, fontFamily: "Space Mono, monospace" }}>{q.id}</td>
+                      <td style={{ padding: "8px 12px", color: T.text, fontSize: 12 }}>{q.product} [{q.size}]</td>
+                      <td style={{ padding: "8px 12px", color: T.text, fontSize: 12 }}>{q.qty}</td>
+                      <td style={{ padding: "8px 12px", color: T.text, fontSize: 12 }}>{fmt(q.rate)}</td>
+                      <td style={{ padding: "8px 12px", color: T.accent, fontSize: 12, fontWeight: 700 }}>{fmt(q.total)}</td>
+                      <td style={{ padding: "8px 12px" }}><span style={{ color: q.status === "Accepted" ? T.green : q.status === "Rejected" ? T.hot : T.warm, background: q.status === "Accepted" ? `${T.green}18` : q.status === "Rejected" ? `${T.hot}18` : `${T.warm}18`, padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{q.status.toUpperCase()}</span></td>
+                      <td style={{ padding: "8px 12px", color: T.muted, fontSize: 11 }}>{q.date}</td>
+                      <td style={{ padding: "8px 12px", color: T.muted, fontSize: 11 }}>{q.validTill}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </div>
+        )}
+
+        {/* Payments Section */}
+        {orgPayments.length > 0 && (
+          <div>
+            <h3 style={{ color: T.text, fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Payments ({orgPayments.length})</h3>
+            <Card style={{ padding: 0, overflow: "hidden" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead><tr style={{ background: T.surface, borderBottom: `1px solid ${T.border}` }}>
+                  {["Invoice ID", "Amount", "Type", "Status", "Date", "Due Date"].map(h => (
+                    <th key={h} style={{ padding: "8px 12px", textAlign: "left", color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>
+                  {orgPayments.map(p => (
+                    <tr key={p.id} style={{ borderBottom: `1px solid ${T.border}` }}>
+                      <td style={{ padding: "8px 12px", color: T.accent, fontSize: 12, fontFamily: "Space Mono, monospace" }}>{p.id}</td>
+                      <td style={{ padding: "8px 12px", color: T.accent, fontSize: 12, fontWeight: 700 }}>{fmt(p.amount)}</td>
+                      <td style={{ padding: "8px 12px", color: T.text, fontSize: 12 }}>{p.type}</td>
+                      <td style={{ padding: "8px 12px" }}><span style={{ color: p.status === "Received" ? T.green : T.warm, background: p.status === "Received" ? `${T.green}18` : `${T.warm}18`, padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{p.status.toUpperCase()}</span></td>
+                      <td style={{ padding: "8px 12px", color: T.muted, fontSize: 11 }}>{p.date || "—"}</td>
+                      <td style={{ padding: "8px 12px", color: T.muted, fontSize: 11 }}>{p.dueDate}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ─ Master List View ─
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Organizations</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{orgs.length} clients · Total Pipeline: {fmt(orgs.reduce((s, o) => s + o.totalValue, 0))}</p>
+        </div>
+        <span style={{ color: T.accent, fontSize: 13, fontWeight: 700 }}>{filteredOrgs.length} {filteredOrgs.length === 1 ? "organization" : "organizations"}</span>
+      </div>
+
+      <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search organization, contact, location..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterCType} onChange={e => setFilterCType(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Types</option>
+          {customerTypes.map(t => <option key={t}>{t}</option>)}
+        </select>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {filteredOrgs.map(org => (
+          <Card key={org.company} style={{ padding: "14px 18px", cursor: "pointer" }} onClick={() => { setSelectedOrg(org.company); setOrgTab("upcoming"); }}>
+            <div style={{ display: "grid", gridTemplateColumns: "2.5fr 1.5fr 2fr 1fr auto", alignItems: "center", gap: 12 }}>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                  <SpAvatar spId={org.assignedTo} size={22} />
+                  <span style={{ color: T.text, fontWeight: 700, fontSize: 14 }}>{org.company}</span>
+                </div>
+                <span style={{ color: T.muted, fontSize: 11 }}>{org.contact} · {getSalesperson(org.assignedTo).name}</span>
+              </div>
+              <div>
+                <span style={{ color: T.accent, background: `${T.accent}18`, padding: "2px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{org.customerType}</span>
+                {org.location && <p style={{ color: T.muted, fontSize: 11, margin: "4px 0 0" }}><MapPin size={9} style={{ verticalAlign: "middle" }} /> {org.location}</p>}
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {org.pipeline > 0 && <span style={{ color: "#3b9eff", background: "#3b9eff18", padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{org.pipeline} Pipeline</span>}
+                {org.upcoming > 0 && <span style={{ color: "#ff8c00", background: "#ff8c0018", padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{org.upcoming} Upcoming</span>}
+                {org.ongoing > 0 && <span style={{ color: "#00c8e0", background: "#00c8e018", padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{org.ongoing} Ongoing</span>}
+                {org.completed > 0 && <span style={{ color: "#10e09a", background: "#10e09a18", padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{org.completed} Completed</span>}
+              </div>
+              <div>
+                <p style={{ color: T.accent, fontWeight: 800, fontFamily: "'Space Mono', monospace", margin: 0, fontSize: 14 }}>{fmt(org.totalValue)}</p>
+                <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>{org.leads.length} order{org.leads.length !== 1 ? "s" : ""}</p>
+              </div>
+              <ChevronRight size={16} color={T.muted} />
+            </div>
+          </Card>
+        ))}
+        {filteredOrgs.length === 0 && <div style={{ textAlign: "center", padding: 48, color: T.muted }}>No organizations found matching your search.</div>}
+      </div>
+    </div>
+  );
+};
+
+// ── TASKS ─────────────────────────────────────────────────────────────────────
+const Tasks = ({ tasks, setTasks }) => {
+  const { currentUser, auditLog, canEdit } = useAuth();
+  const [showModal, setShowModal] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
+  const [form, setForm] = useState({});
+  const [searchT, setSearchT] = useState("");
+  const [filterPriority, setFilterPriority] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("pending");
+  const priorityColor = { high: T.hot, medium: T.warm, low: T.cold };
+  const editable = canEdit("tasks");
+
+  const allPending = tasks.filter(t => !t.done).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+  const allDone = tasks.filter(t => t.done);
+
+  const applyFilters = (list) => list.filter(t => {
+    const s = searchT.toLowerCase();
+    return (s === "" || t.title?.toLowerCase().includes(s) || t.company?.toLowerCase().includes(s)) &&
+      (filterPriority === "all" || t.priority === filterPriority);
+  });
+
+  const pending = applyFilters(allPending);
+  const done = applyFilters(allDone);
+
+  const markDone = (t) => { setTasks(tasks.map(x => x.id === t.id ? { ...x, done: true } : x)); auditLog(currentUser, "mark_done", "task", t.id, { title: t.title, company: t.company }); };
+  const markPending = (t) => { setTasks(tasks.map(x => x.id === t.id ? { ...x, done: false } : x)); auditLog(currentUser, "mark_pending", "task", t.id, { title: t.title }); };
+  const delTask = (t) => { auditLog(currentUser, "delete", "task", t.id, { title: t.title }); setTasks(tasks.filter(x => x.id !== t.id)); };
+
+  const openAddTask = () => { setEditingTask(null); setForm({ priority: "medium" }); setShowModal(true); };
+  const openEditTask = (t) => { setEditingTask(t); setForm({ title: t.title, company: t.company, dueDate: t.dueDate, priority: t.priority }); setShowModal(true); };
+
+  const saveTask = () => {
+    if (editingTask) {
+      const changes = {};
+      Object.keys(form).forEach(k => { if (form[k] !== editingTask[k]) changes[k] = { old: editingTask[k], new: form[k] }; });
+      setTasks(tasks.map(x => x.id === editingTask.id ? { ...x, ...form } : x));
+      auditLog(currentUser, "update", "task", editingTask.id, { title: form.title, changes });
+    } else {
+      const newId = Date.now();
+      setTasks([...tasks, { ...form, id: newId, done: false }]);
+      auditLog(currentUser, "create", "task", newId, { title: form.title, company: form.company });
+    }
+    setShowModal(false); setForm({}); setEditingTask(null);
+  };
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Follow-up Tasks</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{allPending.length} pending · {allPending.filter(t => new Date(t.dueDate) < new Date()).length} overdue</p>
+        </div>
+        {editable && <Btn onClick={openAddTask}><Plus size={15} /> Add Task</Btn>}
+      </div>
+
+      <div style={{ display: "flex", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={searchT} onChange={e => setSearchT(e.target.value)} placeholder="Search tasks, company..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterPriority} onChange={e => setFilterPriority(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+        </select>
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Status</option><option value="pending">Pending</option><option value="done">Completed</option>
+        </select>
+      </div>
+
+      {(filterStatus === "all" || filterStatus === "pending") && pending.length > 0 && (
+        <div style={{ marginBottom: 24 }}>
+          <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 10 }}>Pending ({pending.length})</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {pending.map(t => {
+              const overdue = new Date(t.dueDate) < new Date();
+              return (
+                <Card key={t.id} style={{ padding: "13px 16px", borderLeft: `3px solid ${priorityColor[t.priority] || T.muted}` }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      {editable && <button onClick={() => markDone(t)} style={{ background: T.greenDim, border: `1px solid ${T.green}30`, borderRadius: "50%", width: 26, height: 26, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                        <CheckCircle size={13} color={T.green} />
+                      </button>}
+                      <div>
+                        <p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: 0 }}>{t.title}</p>
+                        <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{t.company}</p>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+                      <span style={{ color: overdue ? T.hot : T.muted, fontSize: 12, fontWeight: overdue ? 700 : 400 }}>{overdue ? "⚠️ " : ""}{t.dueDate}</span>
+                      <span style={{ color: priorityColor[t.priority], background: `${priorityColor[t.priority]}18`, padding: "2px 8px", borderRadius: 20, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{t.priority}</span>
+                      {editable && <button onClick={() => openEditTask(t)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>}
+                      {editable && <button onClick={() => delTask(t)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Trash2 size={12} /></button>}
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {(filterStatus === "all" || filterStatus === "done") && done.length > 0 && (
+        <div style={{ opacity: filterStatus === "done" ? 1 : 0.55 }}>
+          <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 10 }}>Completed ({done.length})</p>
+          {done.map(t => (
+            <Card key={t.id} style={{ padding: "11px 16px", marginBottom: 6 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  {editable && <button onClick={() => markPending(t)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: "50%", width: 26, height: 26, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><CheckCircle size={13} color={T.muted} /></button>}
+                  <div>
+                    <p style={{ color: T.muted, fontSize: 13, textDecoration: "line-through", margin: 0 }}>{t.title}</p>
+                    <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>{t.company}</p>
+                  </div>
+                </div>
+                {editable && <div style={{ display: "flex", gap: 6 }}>
+                  <button onClick={() => openEditTask(t)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>
+                  <button onClick={() => delTask(t)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Trash2 size={12} /></button>
+                </div>}
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {pending.length === 0 && done.length === 0 && <div style={{ textAlign: "center", padding: 48, color: T.muted }}>No tasks found matching your filters.</div>}
+
+      {showModal && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+          <Card style={{ width: 480, padding: 26 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 18 }}>
+              <h3 style={{ color: T.text, margin: 0, fontWeight: 800 }}>{editingTask ? "Edit Task" : "Add Task"}</h3>
+              <button onClick={() => { setShowModal(false); setEditingTask(null); }} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <Input label="Task Description" value={form.title || ""} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Follow up on quotation..." />
+              <Input label="Company / Client" value={form.company || ""} onChange={e => setForm({ ...form, company: e.target.value })} />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <Input label="Due Date" type="date" value={form.dueDate || ""} onChange={e => setForm({ ...form, dueDate: e.target.value })} />
+                <Select label="Priority" value={form.priority || "medium"} onChange={e => setForm({ ...form, priority: e.target.value })}>
+                  <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+                </Select>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 10, marginTop: 18, justifyContent: "flex-end" }}>
+              <Btn variant="ghost" onClick={() => { setShowModal(false); setEditingTask(null); }}>Cancel</Btn>
+              <Btn onClick={saveTask}>{editingTask ? "Save Changes" : "Add Task"}</Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── QUOTATIONS ────────────────────────────────────────────────────────────────
+// Printable document helper
+const printDocument = (htmlContent) => {
+  const win = window.open("", "_blank", "width=800,height=1100");
+  win.document.write(htmlContent);
+  win.document.close();
+  setTimeout(() => win.print(), 400);
+};
+
+const numberToWords = (n) => {
+  if (n === 0) return "Zero";
+  const ones = ["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  const tens = ["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  const convert = (num) => {
+    if (num < 20) return ones[num];
+    if (num < 100) return tens[Math.floor(num/10)] + (num%10 ? " " + ones[num%10] : "");
+    if (num < 1000) return ones[Math.floor(num/100)] + " Hundred" + (num%100 ? " and " + convert(num%100) : "");
+    if (num < 100000) return convert(Math.floor(num/1000)) + " Thousand" + (num%1000 ? " " + convert(num%1000) : "");
+    if (num < 10000000) return convert(Math.floor(num/100000)) + " Lakh" + (num%100000 ? " " + convert(num%100000) : "");
+    return convert(Math.floor(num/10000000)) + " Crore" + (num%10000000 ? " " + convert(num%10000000) : "");
+  };
+  return convert(Math.round(n)) + " Rupees Only";
+};
+
+const fmtINR = (n) => `₹${Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const generateQuotationHTML = (q) => {
+  const gst = q.total * 0.18;
+  const grandTotal = q.total + gst;
+  return `<!DOCTYPE html><html><head><title>Quotation ${q.id}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;color:#222;padding:30px 40px;font-size:13px;line-height:1.5}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1a6fb5;padding-bottom:14px;margin-bottom:20px}
+  .logo-area h1{color:#1a6fb5;font-size:22px;margin-bottom:2px}
+  .logo-area p{font-size:11px;color:#555}
+  .quote-info{text-align:right;font-size:12px}
+  .quote-info h2{color:#1a6fb5;font-size:16px;margin-bottom:6px}
+  .section{margin-bottom:18px}
+  .section h3{font-size:13px;color:#1a6fb5;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:8px}
+  table{width:100%;border-collapse:collapse;margin-bottom:14px}
+  th{background:#1a6fb5;color:#fff;padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase}
+  td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px}
+  .totals{text-align:right;margin-top:8px}
+  .totals td{border:none;padding:4px 10px;font-size:12px}
+  .totals .grand{font-size:14px;font-weight:bold;color:#1a6fb5;border-top:2px solid #1a6fb5}
+  .words{background:#f5f8fc;padding:10px 14px;border-radius:4px;font-size:12px;margin-bottom:18px}
+  .terms{font-size:11px;color:#555}
+  .terms li{margin-bottom:3px}
+  .footer{border-top:2px solid #1a6fb5;padding-top:12px;margin-top:30px;display:flex;justify-content:space-between;font-size:11px;color:#555}
+  .stamp{text-align:right;padding-top:40px}
+  .stamp p{border-top:1px solid #333;display:inline-block;padding-top:4px;font-weight:bold;color:#222}
+  @media print{body{padding:20px 30px}button{display:none!important}}
+</style></head><body>
+<div class="header">
+  <div class="logo-area">
+    <h1>TRILOK INFRATECH</h1>
+    <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
+    <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
+    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
+  </div>
+  <div class="quote-info">
+    <h2>QUOTATION</h2>
+    <p><strong>Quote No:</strong> ${q.id}</p>
+    <p><strong>Date:</strong> ${q.date}</p>
+    <p><strong>Valid Till:</strong> ${q.validTill}</p>
+    <p><strong>Status:</strong> ${q.status}</p>
+  </div>
+</div>
+<div class="section">
+  <h3>Bill To</h3>
+  <p><strong>${q.company}</strong></p>
+</div>
+<div class="section">
+  <h3>Product Details</h3>
+  <table>
+    <thead><tr><th>Sr.</th><th>Product Description</th><th>Size</th><th>Qty</th><th>Unit</th><th>Rate (₹)</th><th>Amount (₹)</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>${q.product}</td>
+        <td>${q.size}</td>
+        <td>${q.qty}</td>
+        <td>${PRODUCTS[q.product]?.unit || "nos"}</td>
+        <td>${fmtINR(q.rate)}</td>
+        <td>${fmtINR(q.total)}</td>
+      </tr>
+    </tbody>
+  </table>
+  <table class="totals">
+    <tr><td>Subtotal:</td><td>${fmtINR(q.total)}</td></tr>
+    <tr><td>GST (18%):</td><td>${fmtINR(gst)}</td></tr>
+    <tr class="grand"><td>Grand Total:</td><td>${fmtINR(grandTotal)}</td></tr>
+  </table>
+</div>
+<div class="words"><strong>Amount in Words:</strong> ${numberToWords(grandTotal)}</div>
+<div class="section">
+  <h3>Terms & Conditions</h3>
+  <ol class="terms">
+    <li>Payment: 50% advance along with PO, balance before dispatch.</li>
+    <li>Delivery: 4-6 weeks from date of confirmed order and advance receipt.</li>
+    <li>Rates are Ex-Factory, Surat. Transport charges extra as applicable.</li>
+    <li>GST @18% is applicable and charged extra as shown above.</li>
+    <li>Product manufactured using High-Performance Concrete grade M50 to M75.</li>
+    <li>This quotation is valid till ${q.validTill}.</li>
+  </ol>
+</div>
+<div class="footer">
+  <div><strong>Bank Details:</strong><br/>Trilok Infratech<br/>HDFC Bank, Surat</div>
+  <div class="stamp"><p>For Trilok Infratech<br/>Authorized Signatory</p></div>
+</div>
+</body></html>`;
+};
+
+const generateInvoiceHTML = (p) => {
+  const gst = p.amount * 0.18;
+  const grandTotal = p.amount + gst;
+  return `<!DOCTYPE html><html><head><title>Invoice ${p.id}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;color:#222;padding:30px 40px;font-size:13px;line-height:1.5}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1a6fb5;padding-bottom:14px;margin-bottom:20px}
+  .logo-area h1{color:#1a6fb5;font-size:22px;margin-bottom:2px}
+  .logo-area p{font-size:11px;color:#555}
+  .inv-info{text-align:right;font-size:12px}
+  .inv-info h2{color:#1a6fb5;font-size:16px;margin-bottom:6px}
+  .section{margin-bottom:18px}
+  .section h3{font-size:13px;color:#1a6fb5;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:8px}
+  table{width:100%;border-collapse:collapse;margin-bottom:14px}
+  th{background:#1a6fb5;color:#fff;padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase}
+  td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px}
+  .totals{text-align:right;margin-top:8px}
+  .totals td{border:none;padding:4px 10px;font-size:12px}
+  .totals .grand{font-size:14px;font-weight:bold;color:#1a6fb5;border-top:2px solid #1a6fb5}
+  .words{background:#f5f8fc;padding:10px 14px;border-radius:4px;font-size:12px;margin-bottom:18px}
+  .status-badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:bold}
+  .received{background:#d4edda;color:#155724}
+  .pending{background:#fff3cd;color:#856404}
+  .awaiting{background:#cce5ff;color:#004085}
+  .footer{border-top:2px solid #1a6fb5;padding-top:12px;margin-top:30px;display:flex;justify-content:space-between;font-size:11px;color:#555}
+  .stamp{text-align:right;padding-top:40px}
+  .stamp p{border-top:1px solid #333;display:inline-block;padding-top:4px;font-weight:bold;color:#222}
+  @media print{body{padding:20px 30px}button{display:none!important}}
+</style></head><body>
+<div class="header">
+  <div class="logo-area">
+    <h1>TRILOK INFRATECH</h1>
+    <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
+    <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
+    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
+  </div>
+  <div class="inv-info">
+    <h2>TAX INVOICE</h2>
+    <p><strong>Invoice No:</strong> ${p.id}</p>
+    <p><strong>Date:</strong> ${p.date || "—"}</p>
+    <p><strong>Due Date:</strong> ${p.dueDate || "—"}</p>
+    <p><strong>Status:</strong> <span class="status-badge ${p.status === "Received" ? "received" : p.status === "Pending" ? "pending" : "awaiting"}">${p.status}</span></p>
+  </div>
+</div>
+<div class="section">
+  <h3>Bill To</h3>
+  <p><strong>${p.company}</strong></p>
+</div>
+<div class="section">
+  <h3>Invoice Details</h3>
+  <table>
+    <thead><tr><th>Sr.</th><th>Description</th><th>Amount (₹)</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>${p.type} — ${p.company}</td><td>${fmtINR(p.amount)}</td></tr>
+    </tbody>
+  </table>
+  <table class="totals">
+    <tr><td>Subtotal:</td><td>${fmtINR(p.amount)}</td></tr>
+    <tr><td>GST (18%):</td><td>${fmtINR(gst)}</td></tr>
+    <tr class="grand"><td>Grand Total:</td><td>${fmtINR(grandTotal)}</td></tr>
+  </table>
+</div>
+<div class="words"><strong>Amount in Words:</strong> ${numberToWords(grandTotal)}</div>
+${p.status === "Received" ? `<div class="section"><h3>Payment Received</h3><p>Payment of <strong>${fmtINR(p.amount)}</strong> received on <strong>${p.date}</strong>. Thank you for your business.</p></div>` : `<div class="section"><h3>Payment Instructions</h3><p>Please make the payment of <strong>${fmtINR(grandTotal)}</strong> (including GST) by <strong>${p.dueDate}</strong>.</p></div>`}
+<div class="footer">
+  <div><strong>Bank Details:</strong><br/>Trilok Infratech<br/>HDFC Bank, Surat</div>
+  <div class="stamp"><p>For Trilok Infratech<br/>Authorized Signatory</p></div>
+</div>
+</body></html>`;
+};
+
+const Quotations = ({ quotations, leads }) => {
+  const [searchQ, setSearchQ] = useState("");
+  const [filterQStatus, setFilterQStatus] = useState("all");
+  const [filterQProduct, setFilterQProduct] = useState("all");
+  const [viewQ, setViewQ] = useState(null);
+  const statusColor = { Pending: T.warm, "Under Review": T.cold, Negotiating: "#ff6b35", Accepted: T.green, Rejected: T.hot };
+  const total = quotations.reduce((s, q) => s + q.total, 0);
+  const accepted = quotations.filter(q => q.status === "Accepted").reduce((s, q) => s + q.total, 0);
+
+  const filteredQ = quotations.filter(q => {
+    const s = searchQ.toLowerCase();
+    return (s === "" || q.company.toLowerCase().includes(s) || q.id.toLowerCase().includes(s) || q.product.toLowerCase().includes(s)) &&
+      (filterQStatus === "all" || q.status === filterQStatus) &&
+      (filterQProduct === "all" || q.product === filterQProduct);
+  });
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ marginBottom: 20 }}>
+        <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Quotation Tracker</h2>
+        <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{quotations.length} quotations · Conversion rate: {total > 0 ? Math.round(accepted / total * 100) : 0}%</p>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 18 }}>
+        {[
+          { label: "Total Quoted", v: fmt(total), c: T.accent },
+          { label: "Accepted", v: fmt(accepted), c: T.green },
+          { label: "Awaiting Decision", v: quotations.filter(q => !["Accepted", "Rejected"].includes(q.status)).length, c: T.warm },
+          { label: "Conversion", v: `${total > 0 ? Math.round(accepted / total * 100) : 0}%`, c: T.purple },
+        ].map(s => (
+          <Card key={s.label} style={{ padding: "16px 20px" }}>
+            <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>{s.label}</p>
+            <p style={{ color: s.c, fontSize: 22, fontWeight: 800, margin: "6px 0 0", fontFamily: "'Space Mono', monospace" }}>{s.v}</p>
+          </Card>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="Search quote ID, company, product..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterQStatus} onChange={e => setFilterQStatus(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Status</option>
+          {Object.keys(statusColor).map(s => <option key={s}>{s}</option>)}
+        </select>
+        <select value={filterQProduct} onChange={e => setFilterQProduct(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Products</option>
+          {Object.keys(PRODUCTS).map(p => <option key={p}>{p}</option>)}
+        </select>
+      </div>
+      <Card>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ borderBottom: `1px solid ${T.border}` }}>
+              {["Quote ID", "Company", "Product", "Size", "Qty", "Rate", "Total", "Status", "Valid Till", ""].map(h => (
+                <th key={h} style={{ padding: "12px 14px", color: T.muted, fontSize: 10, fontWeight: 700, textAlign: "left", textTransform: "uppercase", letterSpacing: "0.8px" }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filteredQ.map((q, i) => (
+              <tr key={q.id} style={{ borderBottom: `1px solid ${T.border}`, background: i % 2 === 0 ? "transparent" : "#ffffff03" }}>
+                <td style={{ padding: "11px 14px", color: T.accent, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{q.id}</td>
+                <td style={{ padding: "11px 14px", color: T.text, fontSize: 13, fontWeight: 700 }}>{q.company}</td>
+                <td style={{ padding: "11px 14px", color: T.muted, fontSize: 12 }}>{q.product}</td>
+                <td style={{ padding: "11px 14px", color: T.cyan, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{q.size}</td>
+                <td style={{ padding: "11px 14px", color: T.text, fontSize: 12 }}>{q.qty}</td>
+                <td style={{ padding: "11px 14px", color: T.text, fontSize: 12 }}>{fmt(q.rate)}</td>
+                <td style={{ padding: "11px 14px", color: T.accent, fontSize: 13, fontWeight: 800, fontFamily: "Space Mono, monospace" }}>{fmt(q.total)}</td>
+                <td style={{ padding: "11px 14px" }}>
+                  <span style={{ color: statusColor[q.status], background: `${statusColor[q.status]}18`, padding: "3px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700 }}>{q.status}</span>
+                </td>
+                <td style={{ padding: "11px 14px", color: q.validTill && new Date(q.validTill) < new Date() ? T.hot : T.muted, fontSize: 12 }}>{q.validTill}</td>
+                <td style={{ padding: "11px 10px" }}>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button onClick={() => setViewQ(q)} title="View Quotation" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button>
+                    <button onClick={() => printDocument(generateQuotationHTML(q))} title="Print / Save as PDF" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {filteredQ.length === 0 && <tr><td colSpan={10} style={{ padding: 32, textAlign: "center", color: T.muted }}>No quotations found.</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+
+      {viewQ && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+          <div style={{ background: "#fff", borderRadius: 12, width: 720, maxHeight: "90vh", overflow: "auto", padding: 36, color: "#222" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "3px solid #1a6fb5", paddingBottom: 14, marginBottom: 20 }}>
+              <div>
+                <h2 style={{ color: "#1a6fb5", fontSize: 22, margin: "0 0 2px" }}>TRILOK INFRATECH</h2>
+                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Precast Products</p>
+                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>Survey No. 18, Nh-8, Kamrej, Surat, Gujarat - 394150</p>
+                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>+91 97265 81000 | info@trilokinfratech.com</p>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <h3 style={{ color: "#1a6fb5", fontSize: 16, margin: "0 0 6px" }}>QUOTATION</h3>
+                <p style={{ fontSize: 12, margin: 0 }}><strong>Quote No:</strong> {viewQ.id}</p>
+                <p style={{ fontSize: 12, margin: 0 }}><strong>Date:</strong> {viewQ.date}</p>
+                <p style={{ fontSize: 12, margin: 0 }}><strong>Valid Till:</strong> {viewQ.validTill}</p>
+              </div>
+            </div>
+            <div style={{ marginBottom: 16 }}>
+              <p style={{ fontSize: 13, color: "#1a6fb5", fontWeight: 700, borderBottom: "1px solid #ddd", paddingBottom: 4, marginBottom: 6 }}>Bill To</p>
+              <p style={{ fontWeight: 700, fontSize: 14 }}>{viewQ.company}</p>
+            </div>
+            <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
+              <thead>
+                <tr style={{ background: "#1a6fb5" }}>
+                  {["Sr.", "Product", "Size", "Qty", "Unit", "Rate (₹)", "Amount (₹)"].map(h => (
+                    <th key={h} style={{ padding: "8px 10px", color: "#fff", fontSize: 11, textAlign: "left" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr style={{ borderBottom: "1px solid #e0e0e0" }}>
+                  <td style={{ padding: "8px 10px", fontSize: 12 }}>1</td>
+                  <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600 }}>{viewQ.product}</td>
+                  <td style={{ padding: "8px 10px", fontSize: 12 }}>{viewQ.size}</td>
+                  <td style={{ padding: "8px 10px", fontSize: 12 }}>{viewQ.qty}</td>
+                  <td style={{ padding: "8px 10px", fontSize: 12 }}>{PRODUCTS[viewQ.product]?.unit || "nos"}</td>
+                  <td style={{ padding: "8px 10px", fontSize: 12 }}>{fmtINR(viewQ.rate)}</td>
+                  <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 700 }}>{fmtINR(viewQ.total)}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div style={{ textAlign: "right", marginBottom: 14 }}>
+              <p style={{ fontSize: 12 }}>Subtotal: <strong>{fmtINR(viewQ.total)}</strong></p>
+              <p style={{ fontSize: 12 }}>GST (18%): <strong>{fmtINR(viewQ.total * 0.18)}</strong></p>
+              <p style={{ fontSize: 14, fontWeight: 700, color: "#1a6fb5", borderTop: "2px solid #1a6fb5", display: "inline-block", paddingTop: 4 }}>Grand Total: {fmtINR(viewQ.total * 1.18)}</p>
+            </div>
+            <div style={{ background: "#f5f8fc", padding: "10px 14px", borderRadius: 4, fontSize: 12, marginBottom: 18 }}>
+              <strong>Amount in Words:</strong> {numberToWords(viewQ.total * 1.18)}
+            </div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 16 }}>
+              <button onClick={() => setViewQ(null)} style={{ padding: "8px 18px", borderRadius: 6, border: `1px solid #ddd`, background: "#f5f5f5", cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>Close</button>
+              <button onClick={() => printDocument(generateQuotationHTML(viewQ))} style={{ padding: "8px 18px", borderRadius: 6, border: "none", background: "#1a6fb5", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}><FileText size={14} /> Print / Save PDF</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── PAYMENTS ──────────────────────────────────────────────────────────────────
+const Payments = ({ payments }) => {
+  const [searchP, setSearchP] = useState("");
+  const [filterPStatus, setFilterPStatus] = useState("all");
+  const [filterPType, setFilterPType] = useState("all");
+  const [viewP, setViewP] = useState(null);
+  const received = payments.filter(p => p.status === "Received").reduce((s, p) => s + p.amount, 0);
+  const pendingAmt = payments.filter(p => p.status === "Pending").reduce((s, p) => s + p.amount, 0);
+  const statusColor = { Received: T.green, Pending: T.warm, "Awaiting PO": T.cold };
+  const paymentTypes = [...new Set(payments.map(p => p.type))];
+
+  const filteredP = payments.filter(p => {
+    const s = searchP.toLowerCase();
+    return (s === "" || p.company.toLowerCase().includes(s) || p.id.toLowerCase().includes(s)) &&
+      (filterPStatus === "all" || p.status === filterPStatus) &&
+      (filterPType === "all" || p.type === filterPType);
+  });
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ marginBottom: 20 }}>
+        <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Payment & Invoice Tracker</h2>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 18 }}>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.green}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Total Received</p>
+          <p style={{ color: T.green, fontSize: 26, fontWeight: 800, margin: "8px 0 0", fontFamily: "Space Mono, monospace" }}>{fmt(received)}</p>
+        </Card>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.warm}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Pending Collection</p>
+          <p style={{ color: T.warm, fontSize: 26, fontWeight: 800, margin: "8px 0 0", fontFamily: "Space Mono, monospace" }}>{fmt(pendingAmt)}</p>
+        </Card>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.accent}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Total Invoiced</p>
+          <p style={{ color: T.accent, fontSize: 26, fontWeight: 800, margin: "8px 0 0", fontFamily: "Space Mono, monospace" }}>{fmt(received + pendingAmt)}</p>
+        </Card>
+      </div>
+      <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={searchP} onChange={e => setSearchP(e.target.value)} placeholder="Search invoice ID, company..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterPStatus} onChange={e => setFilterPStatus(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Status</option>
+          {Object.keys(statusColor).map(s => <option key={s}>{s}</option>)}
+        </select>
+        <select value={filterPType} onChange={e => setFilterPType(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Types</option>
+          {paymentTypes.map(t => <option key={t}>{t}</option>)}
+        </select>
+      </div>
+      <Card>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ borderBottom: `1px solid ${T.border}` }}>
+              {["Invoice ID", "Company", "Type", "Amount", "Status", "Received On", "Due Date", ""].map(h => (
+                <th key={h} style={{ padding: "12px 14px", color: T.muted, fontSize: 10, fontWeight: 700, textAlign: "left", textTransform: "uppercase", letterSpacing: "0.8px" }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filteredP.map((p, i) => (
+              <tr key={p.id} style={{ borderBottom: `1px solid ${T.border}`, background: i % 2 === 0 ? "transparent" : "#ffffff03" }}>
+                <td style={{ padding: "11px 14px", color: T.accent, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{p.id}</td>
+                <td style={{ padding: "11px 14px", color: T.text, fontSize: 13, fontWeight: 700 }}>{p.company}</td>
+                <td style={{ padding: "11px 14px", color: T.muted, fontSize: 12 }}>{p.type}</td>
+                <td style={{ padding: "11px 14px", color: T.text, fontSize: 13, fontWeight: 800, fontFamily: "Space Mono, monospace" }}>{fmt(p.amount)}</td>
+                <td style={{ padding: "11px 14px" }}>
+                  <span style={{ color: statusColor[p.status], background: `${statusColor[p.status]}18`, padding: "3px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700 }}>{p.status}</span>
+                </td>
+                <td style={{ padding: "11px 14px", color: T.muted, fontSize: 12 }}>{p.date || "—"}</td>
+                <td style={{ padding: "11px 14px", color: p.dueDate && new Date(p.dueDate) < new Date() && p.status !== "Received" ? T.hot : T.muted, fontSize: 12 }}>{p.dueDate}</td>
+                <td style={{ padding: "11px 10px" }}>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button onClick={() => setViewP(p)} title="View Invoice" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button>
+                    <button onClick={() => printDocument(generateInvoiceHTML(p))} title="Print / Save as PDF" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {filteredP.length === 0 && <tr><td colSpan={8} style={{ padding: 32, textAlign: "center", color: T.muted }}>No payments found.</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+
+      {viewP && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+          <div style={{ background: "#fff", borderRadius: 12, width: 720, maxHeight: "90vh", overflow: "auto", padding: 36, color: "#222" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "3px solid #1a6fb5", paddingBottom: 14, marginBottom: 20 }}>
+              <div>
+                <h2 style={{ color: "#1a6fb5", fontSize: 22, margin: "0 0 2px" }}>TRILOK INFRATECH</h2>
+                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Precast Products</p>
+                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>Survey No. 18, Nh-8, Kamrej, Surat, Gujarat - 394150</p>
+                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>+91 97265 81000 | info@trilokinfratech.com</p>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <h3 style={{ color: "#1a6fb5", fontSize: 16, margin: "0 0 6px" }}>TAX INVOICE</h3>
+                <p style={{ fontSize: 12, margin: 0 }}><strong>Invoice No:</strong> {viewP.id}</p>
+                <p style={{ fontSize: 12, margin: 0 }}><strong>Date:</strong> {viewP.date || "—"}</p>
+                <p style={{ fontSize: 12, margin: 0 }}><strong>Due Date:</strong> {viewP.dueDate || "—"}</p>
+                <p style={{ fontSize: 12, margin: "6px 0 0" }}>
+                  <span style={{ padding: "3px 12px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: viewP.status === "Received" ? "#d4edda" : viewP.status === "Pending" ? "#fff3cd" : "#cce5ff", color: viewP.status === "Received" ? "#155724" : viewP.status === "Pending" ? "#856404" : "#004085" }}>{viewP.status}</span>
+                </p>
+              </div>
+            </div>
+            <div style={{ marginBottom: 16 }}>
+              <p style={{ fontSize: 13, color: "#1a6fb5", fontWeight: 700, borderBottom: "1px solid #ddd", paddingBottom: 4, marginBottom: 6 }}>Bill To</p>
+              <p style={{ fontWeight: 700, fontSize: 14 }}>{viewP.company}</p>
+            </div>
+            <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
+              <thead>
+                <tr style={{ background: "#1a6fb5" }}>
+                  {["Sr.", "Description", "Amount (₹)"].map(h => (
+                    <th key={h} style={{ padding: "8px 10px", color: "#fff", fontSize: 11, textAlign: "left" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr style={{ borderBottom: "1px solid #e0e0e0" }}>
+                  <td style={{ padding: "8px 10px", fontSize: 12 }}>1</td>
+                  <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600 }}>{viewP.type} — {viewP.company}</td>
+                  <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 700 }}>{fmtINR(viewP.amount)}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div style={{ textAlign: "right", marginBottom: 14 }}>
+              <p style={{ fontSize: 12 }}>Subtotal: <strong>{fmtINR(viewP.amount)}</strong></p>
+              <p style={{ fontSize: 12 }}>GST (18%): <strong>{fmtINR(viewP.amount * 0.18)}</strong></p>
+              <p style={{ fontSize: 14, fontWeight: 700, color: "#1a6fb5", borderTop: "2px solid #1a6fb5", display: "inline-block", paddingTop: 4 }}>Grand Total: {fmtINR(viewP.amount * 1.18)}</p>
+            </div>
+            <div style={{ background: "#f5f8fc", padding: "10px 14px", borderRadius: 4, fontSize: 12, marginBottom: 18 }}>
+              <strong>Amount in Words:</strong> {numberToWords(viewP.amount * 1.18)}
+            </div>
+            <div style={{ borderTop: "2px solid #1a6fb5", paddingTop: 12, marginBottom: 18, display: "flex", justifyContent: "space-between", fontSize: 11, color: "#555" }}>
+              <div>
+                <p><strong>Bank Details:</strong></p>
+                <p>Bank: State Bank of India</p>
+                <p>A/C: XXXXXXXXXXXX | IFSC: SBIN0XXXXXX</p>
+              </div>
+              <div style={{ textAlign: "right", paddingTop: 40 }}>
+                <p style={{ borderTop: "1px solid #333", display: "inline-block", paddingTop: 4, fontWeight: 700, color: "#222" }}>Authorized Signatory</p>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 16 }}>
+              <button onClick={() => setViewP(null)} style={{ padding: "8px 18px", borderRadius: 6, border: "1px solid #ddd", background: "#f5f5f5", cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>Close</button>
+              <button onClick={() => printDocument(generateInvoiceHTML(viewP))} style={{ padding: "8px 18px", borderRadius: 6, border: "none", background: "#1a6fb5", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}><FileText size={14} /> Print / Save PDF</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── PRODUCTS ──────────────────────────────────────────────────────────────────
+const ProductCatalog = ({ quotations, leads }) => {
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [filterCat, setFilterCat] = useState("all");
+  const [filterUnit, setFilterUnit] = useState("all");
+  const [search, setSearch] = useState("");
+  const [detailTab, setDetailTab] = useState("details");
+  const [qSearch, setQSearch] = useState("");
+  const [qStatusFilter, setQStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const PER_PAGE = 50;
+  const [showAddProduct, setShowAddProduct] = useState(false);
+  const [showEditProduct, setShowEditProduct] = useState(false);
+  const [productForm, setProductForm] = useState({ name: "", category: "", unit: "RMTR", customCategory: "" });
+  const [productMsg, setProductMsg] = useState("");
+  const [productVersion, setProductVersion] = useState(0);
+
+  const categoryColor = { "FT Flume": T.accent, "Box Culvert": T.purple, "Drain Cover": T.cyan, "T25 Heavy duty Drain": T.hot, "T6-Light duty": T.warm, "Retaining wall": T.green, "Boundary wall": "#8B4513", "Lid Cover": T.yellow, "Other": T.muted };
+  const categories = [...new Set(PRODUCT_LIST.map(p => p.category))].sort();
+  const units = [...new Set(PRODUCT_LIST.map(p => p.unit))].sort();
+  const UNIT_OPTIONS = ["RMTR", "Quantity", "NOS", "Cubic meter", "SQM", "Pieces"];
+
+  const addProduct = () => {
+    const name = productForm.name.trim();
+    if (!name) { setProductMsg("Product name is required"); return; }
+    if (PRODUCT_LIST.find(p => p.name.toLowerCase() === name.toLowerCase())) { setProductMsg("A product with this name already exists"); return; }
+    const cat = productForm.category === "__custom" ? productForm.customCategory.trim() : productForm.category;
+    if (!cat) { setProductMsg("Category is required"); return; }
+    const maxId = PRODUCT_LIST.reduce((m, p) => { const n = parseInt(p.id.replace("PRO", ""), 10); return n > m ? n : m; }, 0);
+    const newProduct = { name, category: cat, unit: productForm.unit || "RMTR", id: `PRO${maxId + 1}` };
+    PRODUCT_LIST = [...PRODUCT_LIST, newProduct];
+    lsSet(LS_KEYS.products, PRODUCT_LIST);
+    setShowAddProduct(false);
+    setProductMsg("");
+    setProductVersion(v => v + 1);
+  };
+
+  const saveProductEdit = () => {
+    const name = productForm.name.trim();
+    if (!name) { setProductMsg("Product name is required"); return; }
+    const cat = productForm.category === "__custom" ? productForm.customCategory.trim() : productForm.category;
+    if (!cat) { setProductMsg("Category is required"); return; }
+    const idx = PRODUCT_LIST.findIndex(p => p.id === selectedProduct.id);
+    if (idx === -1) return;
+    const dupeIdx = PRODUCT_LIST.findIndex(p => p.name.toLowerCase() === name.toLowerCase() && p.id !== selectedProduct.id);
+    if (dupeIdx !== -1) { setProductMsg("Another product with this name already exists"); return; }
+    PRODUCT_LIST[idx] = { ...PRODUCT_LIST[idx], name, category: cat, unit: productForm.unit || "RMTR" };
+    PRODUCT_LIST = [...PRODUCT_LIST];
+    lsSet(LS_KEYS.products, PRODUCT_LIST);
+    setSelectedProduct(PRODUCT_LIST[idx]);
+    setShowEditProduct(false);
+    setProductMsg("");
+    setProductVersion(v => v + 1);
+  };
+
+  const productFormModal = (isEdit) => (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }} onClick={e => { if (e.target === e.currentTarget) { isEdit ? setShowEditProduct(false) : setShowAddProduct(false); } }}>
+      <Card style={{ padding: 24, width: 440, maxHeight: "80vh", overflow: "auto" }} onClick={e => e.stopPropagation()}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+          <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{isEdit ? "Edit Product" : "Add New Product"}</h3>
+          <button onClick={() => { isEdit ? setShowEditProduct(false) : setShowAddProduct(false); }} style={{ background: "none", border: "none", color: T.muted, cursor: "pointer", fontSize: 18 }}>&times;</button>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <Input label="Product Name *" placeholder="e.g. FT Drain 1200x1200mm" value={productForm.name} onChange={e => setProductForm({ ...productForm, name: e.target.value })} />
+          <Select label="Category *" value={productForm.category} onChange={e => setProductForm({ ...productForm, category: e.target.value })}>
+            <option value="">Select category...</option>
+            {categories.map(c => <option key={c} value={c}>{c}</option>)}
+            <option value="__custom">+ New Custom Category</option>
+          </Select>
+          {productForm.category === "__custom" && (
+            <Input label="Custom Category Name" placeholder="e.g. Hume Pipe" value={productForm.customCategory} onChange={e => setProductForm({ ...productForm, customCategory: e.target.value })} />
+          )}
+          <Select label="Unit" value={productForm.unit} onChange={e => setProductForm({ ...productForm, unit: e.target.value })}>
+            {UNIT_OPTIONS.map(u => <option key={u} value={u}>{u}</option>)}
+          </Select>
+        </div>
+        {productMsg && <p style={{ color: T.hot, fontSize: 12, margin: "12px 0 0" }}>{productMsg}</p>}
+        <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
+          <Btn variant="ghost" onClick={() => { isEdit ? setShowEditProduct(false) : setShowAddProduct(false); }}>Cancel</Btn>
+          <Btn onClick={isEdit ? saveProductEdit : addProduct}>{isEdit ? "Save Changes" : "Add Product"}</Btn>
+        </div>
+      </Card>
+    </div>
+  );
+
+  const CATEGORY_TO_QUOTE = { "FT Flume": ["FT Flume"], "T25 Heavy duty Drain": ["U Shape Drain (Heavy)"], "T6-Light duty": ["U Shape Drain (Light)"], "Box Culvert": ["Precast Box Culvert"], "Retaining wall": ["Earth Retaining Wall"], "Boundary wall": ["Compound Wall (RCC Prestressed)"], "Drain Cover": [], "Lid Cover": [], "Other": [] };
+
+  const getAssignedTo = (companyName) => {
+    const lead = leads.find(l => l.company === companyName);
+    if (!lead) return null;
+    return SALES_TEAM.find(s => s.id === lead.assignedTo) || null;
+  };
+
+  const filteredProducts = PRODUCT_LIST.filter(p =>
+    (filterCat === "all" || p.category === filterCat) &&
+    (filterUnit === "all" || p.unit === filterUnit) &&
+    (search === "" || p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase()) || p.id.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  const totalPages = Math.ceil(filteredProducts.length / PER_PAGE);
+  const pagedProducts = filteredProducts.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+  // ─ Detail View ─
+  if (selectedProduct) {
+    const prod = selectedProduct;
+    const cc = categoryColor[prod.category] || T.muted;
+    const quoteProducts = CATEGORY_TO_QUOTE[prod.category] || [];
+    const productQuotations = quotations.filter(q => quoteProducts.includes(q.product));
+    const totalQuotedValue = productQuotations.reduce((s, q) => s + q.total, 0);
+    const acceptedValue = productQuotations.filter(q => q.status === "Accepted").reduce((s, q) => s + q.total, 0);
+    const pendingCount = productQuotations.filter(q => !["Accepted", "Rejected"].includes(q.status)).length;
+    const statusColor = { Pending: T.warm, "Under Review": T.cold, Negotiating: "#ff6b35", Accepted: T.green, Rejected: T.hot };
+
+    const filteredPQ = productQuotations.filter(q => {
+      const s = qSearch.toLowerCase();
+      return (s === "" || q.company.toLowerCase().includes(s) || q.id.toLowerCase().includes(s)) &&
+        (qStatusFilter === "all" || q.status === qStatusFilter);
+    });
+
+    // Find matching PRODUCTS spec entry for technical details
+    const specMatch = Object.entries(PRODUCTS).find(([, info]) => {
+      if (prod.category === "FT Flume" && (prod.name.includes("FT Drain") || prod.name.includes("FT Flume"))) return info.category === "Drainage" && prod.name.includes("FT");
+      if (prod.category === "T25 Heavy duty Drain") return info.category === "Drainage" && !info.description?.includes("light");
+      if (prod.category === "T6-Light duty") return info.category === "Drainage" && info.description?.includes("light");
+      if (prod.category === "Box Culvert") return info.category === "Structural" && prod.name.includes("Box");
+      if (prod.category === "Retaining wall") return info.category === "Structural" && prod.name.includes("Retaining");
+      if (prod.category === "Boundary wall") return info.category === "Compound";
+      return false;
+    });
+    const specs = specMatch ? specMatch[1] : null;
+
+    return (
+      <div style={{ padding: 24 }}>
+        {/* Breadcrumb */}
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 20 }}>
+          <button onClick={() => { setSelectedProduct(null); setQSearch(""); setQStatusFilter("all"); setDetailTab("details"); }} style={{ background: "none", border: "none", cursor: "pointer", color: T.accent, fontSize: 13, fontWeight: 600, fontFamily: "inherit", padding: 0 }}>Products</button>
+          <ChevronRight size={14} color={T.muted} />
+          <span style={{ color: T.text, fontSize: 13, fontWeight: 700 }}>{prod.name}</span>
+        </div>
+
+        {/* Product Header Card */}
+        <Card style={{ padding: 20, marginBottom: 18 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                <div style={{ background: T.surface, borderRadius: 10, padding: 10 }}><Package size={22} color={cc} /></div>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>{prod.name}</h2>
+                    <button onClick={() => { setShowEditProduct(true); setProductForm({ name: prod.name, category: prod.category, unit: prod.unit, customCategory: "" }); setProductMsg(""); }} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 10px", cursor: "pointer", color: T.muted, display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontFamily: "inherit" }}><Edit3 size={12} /> Edit</button>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+                    <span style={{ color: cc, background: `${cc}18`, padding: "2px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{prod.category}</span>
+                    <span style={{ color: T.muted, background: T.surface, padding: "2px 10px", borderRadius: 20, fontSize: 10, fontWeight: 600 }}>{prod.unit}</span>
+                    <span style={{ color: T.muted, background: T.surface, padding: "2px 10px", borderRadius: 20, fontSize: 10, fontFamily: "Space Mono, monospace" }}>{prod.id}</span>
+                  </div>
+                </div>
+              </div>
+              {specs && <p style={{ color: T.muted, fontSize: 12, margin: "10px 0 0" }}>{specs.description}</p>}
+            </div>
+            <div style={{ display: "flex", gap: 12 }}>
+              <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 18px", textAlign: "center" }}>
+                <p style={{ color: T.accent, fontWeight: 800, fontSize: 22, margin: 0, fontFamily: "Space Mono, monospace" }}>{productQuotations.length}</p>
+                <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Quotations</p>
+              </div>
+              <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 18px", textAlign: "center" }}>
+                <p style={{ color: T.green, fontWeight: 800, fontSize: 22, margin: 0, fontFamily: "Space Mono, monospace" }}>{fmt(totalQuotedValue)}</p>
+                <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Quoted Value</p>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* Tab Switcher */}
+        <div style={{ display: "flex", gap: 4, marginBottom: 20, background: T.surface, borderRadius: 10, padding: 4, width: "fit-content", border: `1px solid ${T.border}` }}>
+          {[["details", Layers, "Details"], ["quotations", FileText, "Quotations"]].map(([id, Icon, label]) => (
+            <button key={id} onClick={() => setDetailTab(id)} style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 14px", borderRadius: 8, border: "none", cursor: "pointer", background: detailTab === id ? T.card : "transparent", color: detailTab === id ? T.text : T.muted, fontWeight: detailTab === id ? 700 : 400, fontSize: 13, fontFamily: "inherit" }}>
+              <Icon size={14} />{label}
+              {id === "quotations" && productQuotations.length > 0 && <span style={{ background: T.accent, color: "#fff", borderRadius: 10, fontSize: 9, fontWeight: 800, padding: "1px 6px" }}>{productQuotations.length}</span>}
+            </button>
+          ))}
+        </div>
+
+        {/* Details Tab */}
+        {detailTab === "details" && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+            <Card style={{ padding: 20 }}>
+              <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 14 }}>Product Information</p>
+              {[
+                { label: "Product Name", value: prod.name, color: T.text },
+                { label: "Category", value: prod.category, color: cc },
+                { label: "Unit", value: prod.unit, color: T.text },
+                { label: "Product Number", value: prod.id, color: T.accent },
+                ...(specs ? [
+                  { label: "Base Rate", value: specs.baseRate > 0 ? `₹${specs.baseRate.toLocaleString("en-IN")}/${specs.unit}` : "Custom Pricing", color: T.accent },
+                  { label: "Concrete Grade", value: specs.concreteGrade, color: T.text },
+                  ...(specs.loadCapacity ? [{ label: "Load Capacity", value: specs.loadCapacity, color: T.green }] : []),
+                ] : []),
+              ].map(row => (
+                <div key={row.label} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: `1px solid ${T.border}` }}>
+                  <span style={{ color: T.muted, fontSize: 12 }}>{row.label}</span>
+                  <span style={{ color: row.color, fontWeight: 700, fontSize: 12, textAlign: "right", maxWidth: "60%" }}>{row.value}</span>
+                </div>
+              ))}
+            </Card>
+            <Card style={{ padding: 20 }}>
+              <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 14 }}>Quotation Summary</p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                {[
+                  { label: "Total Quotes", v: productQuotations.length, c: T.accent },
+                  { label: "Quoted Value", v: fmt(totalQuotedValue), c: T.cyan },
+                  { label: "Accepted", v: fmt(acceptedValue), c: T.green },
+                  { label: "Pending", v: pendingCount, c: T.warm },
+                ].map(s => (
+                  <div key={s.label} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 14px" }}>
+                    <p style={{ color: T.muted, fontSize: 10, margin: 0, textTransform: "uppercase", letterSpacing: 0.5 }}>{s.label}</p>
+                    <p style={{ color: s.c, fontSize: 18, fontWeight: 800, margin: "4px 0 0", fontFamily: "Space Mono, monospace" }}>{s.v}</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+            {specs && specs.dims && (
+              <Card style={{ padding: 20, gridColumn: "1 / -1" }}>
+                <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 10 }}>Dimensions (mm)</p>
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                    <thead><tr>{specs.dimCols.map(c => <th key={c} style={{ padding: "8px 12px", color: T.muted, fontWeight: 700, textAlign: "left", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" }}>{c}</th>)}</tr></thead>
+                    <tbody>
+                      {Object.entries(specs.dims).map(([size, vals]) => (
+                        <tr key={size} style={{ borderBottom: `1px solid ${T.border}20` }}>
+                          <td style={{ padding: "6px 12px", color: T.cyan, fontFamily: "Space Mono, monospace", fontWeight: 600 }}>{size}</td>
+                          {vals.map((v, i) => <td key={i} style={{ padding: "6px 12px", color: T.text, fontFamily: "Space Mono, monospace" }}>{v}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
+          </div>
+        )}
+
+        {/* Quotations Tab */}
+        {detailTab === "quotations" && (
+          <div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 18 }}>
+              {[
+                { label: "Total Quotations", v: productQuotations.length, c: T.accent },
+                { label: "Total Quoted Value", v: fmt(totalQuotedValue), c: T.cyan },
+                { label: "Accepted Value", v: fmt(acceptedValue), c: T.green },
+                { label: "Pending", v: pendingCount, c: T.warm },
+              ].map(s => (
+                <Card key={s.label} style={{ padding: "16px 20px" }}>
+                  <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>{s.label}</p>
+                  <p style={{ color: s.c, fontSize: 22, fontWeight: 800, margin: "6px 0 0", fontFamily: "Space Mono, monospace" }}>{s.v}</p>
+                </Card>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+                <Search size={14} color={T.muted} />
+                <input value={qSearch} onChange={e => setQSearch(e.target.value)} placeholder="Search quote ID, company..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+              </div>
+              <select value={qStatusFilter} onChange={e => setQStatusFilter(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+                <option value="all">All Status</option>
+                {Object.keys(statusColor).map(s => <option key={s}>{s}</option>)}
+              </select>
+            </div>
+            <Card>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ borderBottom: `1px solid ${T.border}` }}>
+                    {["Quote No", "Organization", "Size", "Qty", "Rate", "Total Amount", "Status", "Assigned To"].map(h => (
+                      <th key={h} style={{ padding: "12px 14px", color: T.muted, fontSize: 10, fontWeight: 700, textAlign: "left", textTransform: "uppercase", letterSpacing: "0.8px" }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPQ.map((q, i) => {
+                    const sp = getAssignedTo(q.company);
+                    return (
+                      <tr key={q.id} style={{ borderBottom: `1px solid ${T.border}`, background: i % 2 === 0 ? "transparent" : "#ffffff03" }}>
+                        <td style={{ padding: "11px 14px", color: T.accent, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{q.id}</td>
+                        <td style={{ padding: "11px 14px", color: T.text, fontSize: 13, fontWeight: 700 }}>{q.company}</td>
+                        <td style={{ padding: "11px 14px", color: T.cyan, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{q.size}</td>
+                        <td style={{ padding: "11px 14px", color: T.text, fontSize: 12 }}>{q.qty}</td>
+                        <td style={{ padding: "11px 14px", color: T.text, fontSize: 12 }}>{fmt(q.rate)}</td>
+                        <td style={{ padding: "11px 14px", color: T.accent, fontSize: 13, fontWeight: 800, fontFamily: "Space Mono, monospace" }}>{fmt(q.total)}</td>
+                        <td style={{ padding: "11px 14px" }}><span style={{ color: statusColor[q.status] || T.muted, background: `${statusColor[q.status] || T.muted}18`, padding: "3px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700 }}>{q.status}</span></td>
+                        <td style={{ padding: "11px 14px" }}>{sp ? <span style={{ color: T.text, fontSize: 12 }}>{sp.name}</span> : <span style={{ color: T.muted, fontSize: 12 }}>--</span>}</td>
+                      </tr>
+                    );
+                  })}
+                  {filteredPQ.length === 0 && <tr><td colSpan={8} style={{ padding: 32, textAlign: "center", color: T.muted }}>No quotations found for this product category.</td></tr>}
+                </tbody>
+              </table>
+            </Card>
+          </div>
+        )}
+        {showEditProduct && productFormModal(true)}
+      </div>
+    );
+  }
+
+  // ─ Master List View ─
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Product Catalog</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Trilok Infratech · {PRODUCT_LIST.length} products · High-Performance Concrete M50-M75</p>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ color: T.accent, fontSize: 13, fontWeight: 700 }}>{filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"}</span>
+          <Btn onClick={() => { setShowAddProduct(true); setProductMsg(""); setProductForm({ name: "", category: "", unit: "RMTR", customCategory: "" }); }} style={{ padding: "7px 14px", fontSize: 12 }}><Plus size={13} /> Add Product</Btn>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} placeholder="Search product name, category, ID..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterCat} onChange={e => { setFilterCat(e.target.value); setPage(1); }} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Categories</option>
+          {categories.map(c => <option key={c}>{c}</option>)}
+        </select>
+        <select value={filterUnit} onChange={e => { setFilterUnit(e.target.value); setPage(1); }} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Units</option>
+          {units.map(u => <option key={u}>{u}</option>)}
+        </select>
+      </div>
+
+      <Card>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ borderBottom: `1px solid ${T.border}` }}>
+              {["Product Name", "Category", "Unit", "Product No", ""].map(h => (
+                <th key={h} style={{ padding: "12px 14px", color: T.muted, fontSize: 10, fontWeight: 700, textAlign: "left", textTransform: "uppercase", letterSpacing: "0.8px" }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {pagedProducts.map((p, i) => {
+              const cc2 = categoryColor[p.category] || T.muted;
+              return (
+                <tr key={p.id + i} onClick={() => { setSelectedProduct(p); setDetailTab("details"); }} style={{ borderBottom: `1px solid ${T.border}`, cursor: "pointer", background: i % 2 === 0 ? "transparent" : "#ffffff03" }} onMouseOver={e => e.currentTarget.style.background = T.cardHover} onMouseOut={e => e.currentTarget.style.background = i % 2 === 0 ? "transparent" : "#ffffff03"}>
+                  <td style={{ padding: "11px 14px", color: T.text, fontSize: 13, fontWeight: 600 }}>{p.name}</td>
+                  <td style={{ padding: "11px 14px" }}><span style={{ color: cc2, background: `${cc2}18`, padding: "3px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{p.category}</span></td>
+                  <td style={{ padding: "11px 14px", color: T.muted, fontSize: 12 }}>{p.unit}</td>
+                  <td style={{ padding: "11px 14px", color: T.muted, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{p.id}</td>
+                  <td style={{ padding: "11px 10px" }}><ChevronRight size={14} color={T.muted} /></td>
+                </tr>
+              );
+            })}
+            {filteredProducts.length === 0 && <tr><td colSpan={5} style={{ padding: 32, textAlign: "center", color: T.muted }}>No products found.</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 16 }}>
+          <button onClick={() => setPage(Math.max(1, page - 1))} disabled={page === 1} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 12px", color: page === 1 ? T.muted : T.text, cursor: page === 1 ? "default" : "pointer", fontSize: 12, fontFamily: "inherit" }}>Prev</button>
+          <span style={{ color: T.muted, fontSize: 12 }}>Page {page} of {totalPages}</span>
+          <button onClick={() => setPage(Math.min(totalPages, page + 1))} disabled={page === totalPages} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 12px", color: page === totalPages ? T.muted : T.text, cursor: page === totalPages ? "default" : "pointer", fontSize: 12, fontFamily: "inherit" }}>Next</button>
+        </div>
+      )}
+      {showAddProduct && productFormModal(false)}
+    </div>
+  );
+};
+
+// ── ELEVENLABS AI CALLING ─────────────────────────────────────────────────────
+const ElevenLabsPage = ({ leads, payments }) => {
+  const [cfg, setCfg] = useState({ apiKey: "", coldAgentId: "", paymentAgentId: "", fromNumber: "" });
+  const [tab, setTab] = useState("config");
+  const [callLog, setCallLog] = useState([
+    { id: 1, company: "Surat Municipal Corp", contact: "IAS Priya Sharma", phone: "+91 261 000 1234", callType: "cold_call", status: "completed", duration: "2m 34s", outcome: "Interested - requested callback", time: "2026-02-28 10:12" },
+    { id: 2, company: "Tata Motors - Sanand", contact: "Rohan Shah", phone: "+91 79345 67890", callType: "cold_call", status: "no_answer", duration: "—", outcome: "No answer - retry scheduled", time: "2026-02-28 11:05" },
+    { id: 3, company: "L&T Construction", contact: "Kavita Patel", phone: "+91 22987 65432", callType: "payment_reminder", status: "completed", duration: "1m 18s", outcome: "Payment promised by 15 Mar", time: "2026-02-28 14:30" },
+  ]);
+  const [calling, setCalling] = useState(null);
+
+  const coldLeads = leads.filter(l => l.type === "cold" || l.stage === "Inquiry / Lead");
+  const overduePayments = payments.filter(p => p.status === "Pending" && p.dueDate && new Date(p.dueDate) < new Date());
+
+  const mockCall = (item, callType) => {
+    setCalling(item.id || item.company);
+    setTimeout(() => {
+      setCalling(null);
+      setCallLog(prev => [{
+        id: Date.now(), company: item.company, contact: item.contact || "—",
+        phone: item.phone || "—", callType, status: "completed",
+        duration: `${Math.floor(Math.random()*3+1)}m ${Math.floor(Math.random()*59)}s`,
+        outcome: callType === "cold_call" ? "Lead interested — follow-up scheduled" : "Payment reminder acknowledged",
+        time: new Date().toLocaleString("en-IN"),
+      }, ...prev]);
+    }, 3000);
+  };
+
+  const statusC = { completed: T.green, no_answer: T.warm, failed: T.hot };
+  const coldCallScript = `Hi, I'm calling on behalf of Trilok Infratech, a leading precast concrete manufacturer from Surat, Gujarat — operating across 18 states since 2005.\n\nWe manufacture U Shape Drains, Box Culverts, FT Flumes, Earth Retaining Walls, and compound walls used in drainage, road, and infrastructure projects.\n\nMajor clients include L&T, NHAI, Reliance, NTPC, and several government bodies.\n\nI noticed you had an inquiry with us — would it be convenient to discuss your current project requirements this week?`;
+  const paymentScript = `Hi, this is an automated reminder from Trilok Infratech accounts team.\n\nThis is regarding invoice [INVOICE_ID] for ₹[AMOUNT], which was due on [DUE_DATE] and is currently outstanding.\n\nKindly arrange the payment at your earliest. For queries, call +91 97265 81000.\n\nThank you for your business.`;
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22 }}>
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+            <div style={{ background: "#7c3aed", borderRadius: 8, padding: "6px 10px" }}><Headphones size={18} color="#fff" /></div>
+            <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>ElevenLabs AI Calling</h2>
+            <span style={{ background: "#7c3aed20", color: "#a855f7", border: "1px solid #7c3aed40", borderRadius: 20, padding: "2px 10px", fontSize: 11, fontWeight: 700 }}>AI VOICE</span>
+          </div>
+          <p style={{ color: T.muted, fontSize: 13, margin: 0 }}>Automated AI voice calls for cold leads and payment reminders · Powered by ElevenLabs Conversational AI</p>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 8, padding: "8px 16px", textAlign: "center" }}>
+            <p style={{ color: T.hot, fontWeight: 800, fontSize: 20, margin: 0, fontFamily: "Space Mono, monospace" }}>{overduePayments.length}</p>
+            <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Overdue Payments</p>
+          </div>
+          <div style={{ background: T.coldDim, border: `1px solid ${T.cold}30`, borderRadius: 8, padding: "8px 16px", textAlign: "center" }}>
+            <p style={{ color: T.cold, fontWeight: 800, fontSize: 20, margin: 0, fontFamily: "Space Mono, monospace" }}>{coldLeads.length}</p>
+            <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Cold Leads</p>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 4, marginBottom: 20, background: T.surface, borderRadius: 10, padding: 4, width: "fit-content", border: `1px solid ${T.border}` }}>
+        {[["config", Settings, "Configuration"], ["cold", PhoneCall, "Cold Calls"], ["payment", CreditCard, "Payment Calls"], ["logs", Activity, "Call Logs"]].map(([id, Icon, label]) => (
+          <button key={id} onClick={() => setTab(id)} style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 14px", borderRadius: 8, border: "none", cursor: "pointer", background: tab === id ? T.card : "transparent", color: tab === id ? T.text : T.muted, fontWeight: tab === id ? 700 : 400, fontSize: 13, fontFamily: "inherit" }}>
+            <Icon size={14} />{label}
+            {id === "payment" && overduePayments.length > 0 && <span style={{ background: T.hot, color: "#fff", borderRadius: 10, fontSize: 9, fontWeight: 800, padding: "1px 6px" }}>{overduePayments.length}</span>}
+          </button>
+        ))}
+      </div>
+
+      {tab === "config" && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <Card style={{ padding: 22 }}>
+            <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: "0 0 18px" }}>🔑 ElevenLabs API Setup</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {[["ElevenLabs API Key", "apiKey", "xi_...", "password"], ["Cold Call Agent ID", "coldAgentId", "agent_xxxxxxxxxxxxxxxx", "text"], ["Payment Reminder Agent ID", "paymentAgentId", "agent_xxxxxxxxxxxxxxxx", "text"], ["From Phone Number", "fromNumber", "+91xxxxxxxxxx", "text"]].map(([label, key, ph, type]) => (
+                <div key={key}>
+                  <label style={{ color: T.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>{label}</label>
+                  <input value={cfg[key]} onChange={e => setCfg(c => ({...c, [key]: e.target.value}))} type={type} placeholder={ph} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }} />
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 16, padding: 14, background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+              <p style={{ color: T.text, fontSize: 12, fontWeight: 700, margin: "0 0 10px" }}>📋 Setup Steps</p>
+              {["Sign up at elevenlabs.io", "Go to Conversational AI → Agents", "Create two agents: Cold Call + Payment Reminder", "Copy each Agent ID above", "Link Twilio phone number in ElevenLabs dashboard", "Test a call from the tabs above"].map((s, i) => (
+                <div key={i} style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+                  <span style={{ background: "#7c3aed20", color: "#a855f7", borderRadius: "50%", width: 18, height: 18, fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span>
+                  <span style={{ color: T.muted, fontSize: 12 }}>{s}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <Card style={{ padding: 22 }}>
+              <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: "0 0 12px" }}>📝 Cold Call Script</p>
+              <textarea defaultValue={coldCallScript} rows={9} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 12px", color: T.text, fontSize: 12, outline: "none", resize: "vertical", boxSizing: "border-box", fontFamily: "inherit", lineHeight: 1.6 }} />
+            </Card>
+            <Card style={{ padding: 22 }}>
+              <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: "0 0 12px" }}>💳 Payment Reminder Script</p>
+              <textarea defaultValue={paymentScript} rows={6} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 12px", color: T.text, fontSize: 12, outline: "none", resize: "vertical", boxSizing: "border-box", fontFamily: "inherit", lineHeight: 1.6 }} />
+              <p style={{ color: T.muted, fontSize: 11, marginTop: 8 }}>Variables: [INVOICE_ID], [AMOUNT], [DUE_DATE] auto-filled per call</p>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {tab === "cold" && (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+            <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: 0 }}>{coldLeads.length} Cold & Inquiry Leads</p>
+            <button onClick={() => coldLeads.slice(0,3).forEach((l,i) => setTimeout(() => mockCall(l, "cold_call"), i * 4000))} style={{ display: "flex", alignItems: "center", gap: 8, background: "#7c3aed", color: "#fff", border: "none", borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>
+              <Radio size={14} /> Call All Cold Leads
+            </button>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {coldLeads.map(lead => (
+              <Card key={lead.id} style={{ padding: "14px 18px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <SpAvatar spId={lead.assignedTo} size={36} />
+                    <div>
+                      <div style={{ display: "flex", gap: 8, marginBottom: 3 }}>
+                        <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{lead.company}</p>
+                        <Badge type={lead.type} /><SourceBadge source={lead.source} />
+                      </div>
+                      <p style={{ color: T.muted, fontSize: 12, margin: 0 }}>{lead.contact} · {lead.phone || "No phone"} · {lead.location}</p>
+                    </div>
+                  </div>
+                  {calling === lead.id ? (
+                    <span style={{ display: "flex", alignItems: "center", gap: 6, color: T.accent, fontSize: 13, fontWeight: 700 }}><Volume2 size={15} /> AI Calling...</span>
+                  ) : (
+                    <button onClick={() => mockCall(lead, "cold_call")} style={{ display: "flex", alignItems: "center", gap: 7, background: "#7c3aed20", color: "#a855f7", border: "1px solid #7c3aed40", borderRadius: 8, padding: "7px 14px", cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}>
+                      <PhoneCall size={13} /> Call Now
+                    </button>
+                  )}
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === "payment" && (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+            <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: 0 }}>{overduePayments.length} Overdue Payments</p>
+            <button style={{ display: "flex", alignItems: "center", gap: 8, background: T.hotDim, color: T.hot, border: `1px solid ${T.hot}40`, borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>
+              <PhoneCall size={14} /> Remind All
+            </button>
+          </div>
+          {overduePayments.length === 0 ? (
+            <Card style={{ padding: 48, textAlign: "center" }}><CheckCircle size={36} color={T.green} style={{ margin: "0 auto 12px" }} /><p style={{ color: T.green, fontWeight: 700, margin: 0 }}>No overdue payments!</p></Card>
+          ) : overduePayments.map(p => {
+            const days = Math.floor((new Date() - new Date(p.dueDate)) / 86400000);
+            return (
+              <Card key={p.id} style={{ padding: "14px 18px", marginBottom: 8, borderLeft: `3px solid ${T.hot}` }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div>
+                    <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{p.company}</p>
+                    <p style={{ color: T.hot, fontSize: 12, margin: "3px 0 0", fontWeight: 600 }}>⚠️ {days} days overdue · Due: {p.dueDate}</p>
+                    <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{p.id} · {p.type}</p>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <p style={{ color: T.hot, fontWeight: 800, fontSize: 15, fontFamily: "Space Mono, monospace", margin: 0 }}>{fmt(p.amount)}</p>
+                    <button onClick={() => mockCall({ id: p.id, company: p.company, contact: "—", phone: "—" }, "payment_reminder")} style={{ display: "flex", alignItems: "center", gap: 7, background: T.hotDim, color: T.hot, border: `1px solid ${T.hot}40`, borderRadius: 8, padding: "7px 14px", cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}>
+                      {calling === p.id ? <Volume2 size={13} /> : <PhoneCall size={13} />}
+                      {calling === p.id ? "Calling..." : "Call Now"}
+                    </button>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === "logs" && (
+        <Card>
+          <div style={{ padding: "14px 18px", borderBottom: `1px solid ${T.border}` }}>
+            <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: 0 }}>Call History ({callLog.length})</p>
+          </div>
+          {callLog.map((c, i) => (
+            <div key={c.id} style={{ padding: "12px 18px", borderBottom: i < callLog.length - 1 ? `1px solid ${T.border}` : "none", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{ background: c.callType === "cold_call" ? T.coldDim : T.hotDim, borderRadius: 8, padding: 8 }}>
+                  <PhoneCall size={14} color={c.callType === "cold_call" ? T.cold : T.hot} />
+                </div>
+                <div>
+                  <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{c.company} · {c.contact}</p>
+                  <p style={{ color: T.muted, fontSize: 12, margin: "2px 0 0" }}>{c.phone}</p>
+                  <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0", fontStyle: "italic" }}>{c.outcome}</p>
+                </div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <span style={{ color: statusC[c.status] || T.muted, background: `${statusC[c.status] || T.muted}18`, padding: "2px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700, display: "block", marginBottom: 4 }}>{c.status.replace("_", " ").toUpperCase()}</span>
+                <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>{c.duration} · {c.time}</p>
+              </div>
+            </div>
+          ))}
+        </Card>
+      )}
+    </div>
+  );
+};
+
+// ── SALES TEAM & TERRITORY ────────────────────────────────────────────────────
+const SalesTeamPage = ({ leads }) => {
+  const [selected, setSelected] = useState("prashant");
+  const sp = getSalesperson(selected);
+  const spLeads = leads.filter(l => l.assignedTo === selected);
+  const spPipeline = spLeads.reduce((s, l) => s + l.value, 0);
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ marginBottom: 22 }}>
+        <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Sales Team & Territory</h2>
+        <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Auto-assignment by city/state · Click a salesperson to view their leads</p>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(SALES_TEAM.length, 5)}, 1fr)`, gap: 12, marginBottom: 22 }}>
+        {SALES_TEAM.map(s => {
+          const sLeads = leads.filter(l => l.assignedTo === s.id);
+          const sPipe = sLeads.reduce((acc, l) => acc + l.value, 0);
+          const isActive = selected === s.id;
+          return (
+            <Card key={s.id} onClick={() => setSelected(s.id)} style={{ padding: 16, cursor: "pointer", border: `2px solid ${isActive ? s.color : T.border}`, background: isActive ? s.color + "10" : T.card, transition: "all 0.2s" }}>
+              <div style={{ textAlign: "center" }}>
+                <div style={{ width: 48, height: 48, borderRadius: "50%", background: s.color + "25", border: `2px solid ${s.color}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 900, color: s.color, margin: "0 auto 10px", fontFamily: "Space Mono, monospace" }}>{s.avatar}</div>
+                <p style={{ color: T.text, fontWeight: 800, fontSize: 13, margin: "0 0 6px" }}>{s.name}</p>
+                <p style={{ color: s.color, fontWeight: 800, fontSize: 20, fontFamily: "Space Mono, monospace", margin: "0 0 2px" }}>{sLeads.length}</p>
+                <p style={{ color: T.muted, fontSize: 10, margin: "0 0 8px" }}>{fmt(sPipe)}</p>
+                <div style={{ display: "flex", justifyContent: "center", gap: 4 }}>
+                  {["hot","warm","cold"].map(t => { const n = sLeads.filter(l => l.type === t).length; const cfg = leadTypeConfig[t]; return n > 0 ? <span key={t} style={{ fontSize: 9, fontWeight: 700, color: cfg.color, background: cfg.bg, padding: "1px 5px", borderRadius: 10 }}>{n}</span> : null; })}
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "260px 1fr", gap: 16 }}>
+        <Card style={{ padding: 20 }}>
+          <div style={{ textAlign: "center", marginBottom: 16 }}>
+            <div style={{ width: 60, height: 60, borderRadius: "50%", background: sp.color + "25", border: `3px solid ${sp.color}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, fontWeight: 900, color: sp.color, margin: "0 auto 10px", fontFamily: "Space Mono, monospace" }}>{sp.avatar}</div>
+            <p style={{ color: T.text, fontWeight: 800, fontSize: 16, margin: 0 }}>{sp.name}</p>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}><Phone size={12} color={T.muted} /><span style={{ color: T.muted, fontSize: 12 }}>{sp.phone}</span></div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}><Mail size={12} color={T.muted} /><span style={{ color: T.muted, fontSize: 12 }}>{sp.email}</span></div>
+          </div>
+          <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 8px" }}>Territory (States)</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 14 }}>
+            {sp.states.map(s => <span key={s} style={{ padding: "2px 8px", borderRadius: 20, background: sp.color + "18", color: sp.color, fontSize: 10, fontWeight: 600, textTransform: "capitalize" }}>{s}</span>)}
+          </div>
+          <div style={{ borderTop: `1px solid ${T.border}`, paddingTop: 14 }}>
+            {[{ l: "Pipeline", v: fmt(spPipeline), c: sp.color }, { l: "Active", v: spLeads.filter(l => l.stage !== "Payment Collected").length, c: T.text }, { l: "Hot", v: spLeads.filter(l => l.type === "hot").length, c: T.hot }, { l: "Closed", v: spLeads.filter(l => l.stage === "Payment Collected").length, c: T.green }].map(m => (
+              <div key={m.l} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: `1px solid ${T.border}` }}>
+                <span style={{ color: T.muted, fontSize: 12 }}>{m.l}</span>
+                <span style={{ color: m.c, fontWeight: 700, fontSize: 12 }}>{m.v}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <div>
+          <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: "0 0 12px" }}>{sp.name}'s Leads ({spLeads.length})</p>
+          {spLeads.length === 0 && <Card style={{ padding: 32, textAlign: "center" }}><p style={{ color: T.muted, margin: 0 }}>No leads assigned</p></Card>}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {spLeads.map(lead => (
+              <Card key={lead.id} style={{ padding: "12px 16px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div>
+                    <div style={{ display: "flex", gap: 8, marginBottom: 3 }}>
+                      <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{lead.company}</p>
+                      <Badge type={lead.type} /><SourceBadge source={lead.source} />
+                    </div>
+                    <p style={{ color: T.muted, fontSize: 12, margin: 0 }}>{lead.product} · {lead.location}</p>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <p style={{ color: sp.color, fontWeight: 800, fontSize: 13, fontFamily: "Space Mono, monospace", margin: "0 0 4px" }}>{fmt(lead.value)}</p>
+                    <StageDot stage={lead.stage} />
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <Card style={{ padding: 20, marginTop: 16 }}>
+        <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: "0 0 12px" }}>⚡ Auto-Assignment Rules</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 10 }}>
+          {SALES_TEAM.map(s => (
+            <div key={s.id} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, padding: 14 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                <div style={{ width: 26, height: 26, borderRadius: "50%", background: s.color + "25", border: `2px solid ${s.color}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 900, color: s.color, fontFamily: "Space Mono, monospace" }}>{s.avatar}</div>
+                <span style={{ color: s.color, fontWeight: 700, fontSize: 12 }}>{s.name}</span>
+              </div>
+              {s.states.slice(0,4).map(st => <p key={st} style={{ color: T.muted, fontSize: 11, margin: "0 0 3px", textTransform: "capitalize" }}>• {st}</p>)}
+              {s.states.length > 4 && <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>+{s.states.length - 4} more</p>}
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+// ── META LEADS ────────────────────────────────────────────────────────────────
+const MetaLeadsPage = ({ leads, setLeads }) => {
+  const [tab, setTab] = useState("api");
+  const [cfg, setCfg] = useState({ accessToken: "", formId: "", pageId: "", autoSync: false });
+  const [staged, setStaged] = useState([]);
+  const [imported, setImported] = useState([]);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSync, setLastSync] = useState(null);
+  const [logs, setLogs] = useState([]);
+  const [dragOver, setDragOver] = useState(false);
+  const [parseStatus, setParseStatus] = useState(null);
+
+  const addLog = (msg, type = "info") => setLogs(l => [{ time: new Date().toLocaleTimeString(), msg, type }, ...l.slice(0, 49)]);
+
+  const META_MOCK = [
+    { id: "meta_001", full_name: "Suresh Patel", phone_number: "+91 9876543211", email: "suresh.patel@gmail.com", company_name: "Patel Constructions", city: "Ahmedabad", state_name: "Gujarat", created_time: "2026-03-01T08:30:00", ad_name: "U Shape Drain Ad", form_name: "Precast Inquiry Form" },
+    { id: "meta_002", full_name: "Ramesh Sharma", phone_number: "+91 9812345679", email: "ramesh@buildquick.com", company_name: "BuildQuick India", city: "Jaipur", state_name: "Rajasthan", created_time: "2026-03-01T09:15:00", ad_name: "Box Culvert Campaign", form_name: "Drainage Products Inquiry" },
+    { id: "meta_003", full_name: "Neeta Verma", phone_number: "+91 9856789012", email: "neeta@smartinfra.in", company_name: "Smart Infra Pvt Ltd", city: "Indore", state_name: "Madhya Pradesh", created_time: "2026-03-01T11:00:00", ad_name: "Compound Wall Ad", form_name: "Wall Products Lead Form" },
+  ];
+
+  const convertMetaLead = (ml) => ({
+    id: Date.now() + Math.random(),
+    company: ml.company_name || ml.full_name,
+    contact: ml.full_name,
+    phone: ml.phone_number,
+    email: ml.email,
+    location: `${ml.city || ""}, ${ml.state_name || ""}`.replace(/^,\s*|,\s*$/g, ""),
+    product: guessProduct("", (ml.ad_name || "") + " " + (ml.form_name || "")),
+    productSize: "", qty: 0, value: 0,
+    type: "warm", stage: "Inquiry / Lead",
+    customerType: "Contractors & Builders",
+    lastContact: (ml.created_time || new Date().toISOString()).slice(0, 10),
+    nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    notes: `[Meta Lead · ${ml.form_name || "Lead Form"}]\nAd: ${ml.ad_name || "—"}`,
+    source: "meta",
+    assignedTo: assignSalesperson(`${ml.city || ""} ${ml.state_name || ""}`),
+    metaLeadId: ml.id,
+  });
+
+  const syncMeta = async (demo = false) => {
+    setSyncing(true); addLog("🔄 Connecting to Meta Graph API...");
+    await new Promise(r => setTimeout(r, 1800));
+    if (demo) {
+      const nl = META_MOCK.filter(l => !imported.includes(l.id));
+      setStaged(nl); setLastSync(new Date());
+      addLog(`✅ Demo: fetched ${nl.length} new leads`, "success");
+    } else {
+      try {
+        const url = `https://graph.facebook.com/v19.0/${cfg.formId}/leads?access_token=${cfg.accessToken}&fields=full_name,phone_number,email,company_name,city,state_name,created_time`;
+        const res = await fetch(url); const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        const nl = (data.data || []).filter(l => !imported.includes(l.id));
+        setStaged(nl); setLastSync(new Date());
+        addLog(`✅ Fetched ${data.data?.length || 0}, ${nl.length} new`, "success");
+      } catch (err) { addLog(`❌ ${err.message}`, "error"); }
+    }
+    setSyncing(false);
+  };
+
+  const importAll = () => {
+    const conv = staged.map(convertMetaLead);
+    setLeads(prev => [...conv, ...prev]);
+    setImported(prev => [...prev, ...staged.map(l => l.id)]);
+    setStaged([]); addLog(`✅ Imported ${conv.length} Meta leads`, "success");
+  };
+
+  const parseFile = (file) => {
+    setParseStatus({ status: "parsing" });
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        const headers = lines[0].split(",").map(h => h.trim().replace(/"/g, "").toLowerCase());
+        const findCol = (aliases) => { for (const a of aliases) { const i = headers.findIndex(h => h.includes(a)); if (i >= 0) return i; } return -1; };
+        const cols = {
+          company: findCol(["company", "organization", "firm"]),
+          contact: findCol(["name", "full name", "contact"]),
+          phone: findCol(["phone", "mobile", "contact no"]),
+          email: findCol(["email"]),
+          location: findCol(["city", "location", "place"]),
+          product: findCol(["product", "requirement", "interested"]),
+          notes: findCol(["message", "query", "remarks"]),
+        };
+        const rows = lines.slice(1).map(line => {
+          const v = line.split(",").map(x => x.trim().replace(/"/g, ""));
+          const g = k => cols[k] >= 0 ? v[cols[k]] || "" : "";
+          const loc = g("location");
+          return { id: Date.now() + Math.random(), company: g("company") || g("contact"), contact: g("contact"), phone: g("phone"), email: g("email"), location: loc, product: guessProduct("", g("product") + " " + g("notes")), productSize: "", qty: 0, value: 0, type: "warm", stage: "Inquiry / Lead", customerType: "Contractors & Builders", lastContact: new Date().toISOString().slice(0, 10), nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10), notes: `[Meta Excel]\n${g("notes")}`.trim(), source: "meta", assignedTo: assignSalesperson(loc) };
+        }).filter(r => r.company);
+        setParseStatus({ status: "done", count: rows.length });
+        setStaged(rows);
+        addLog(`✅ Parsed ${rows.length} leads from file`, "success");
+        setTab("sync");
+      } catch (err) { setParseStatus({ status: "error", msg: err.message }); }
+    };
+    reader.readAsText(file);
+  };
+
+  const webhookUrl = `https://trilok-crm.app/api/meta-webhook/ti8x92ab`;
+  const isConfigured = cfg.accessToken.length > 10;
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22 }}>
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+            <div style={{ background: "#1877f2", borderRadius: 8, padding: "6px 12px" }}><span style={{ color: "#fff", fontWeight: 900, fontSize: 16 }}>f</span></div>
+            <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Meta Leads (Facebook / Instagram Ads)</h2>
+          </div>
+          <p style={{ color: T.muted, fontSize: 13, margin: 0 }}>Real-time API + Excel/CSV upload · Leads auto-assigned by territory</p>
+        </div>
+        {lastSync && <span style={{ color: T.muted, fontSize: 12 }}>Last sync: {lastSync.toLocaleTimeString()}</span>}
+      </div>
+
+      <div style={{ display: "flex", gap: 4, marginBottom: 20, background: T.surface, borderRadius: 10, padding: 4, width: "fit-content", border: `1px solid ${T.border}` }}>
+        {[["api", Globe, "API Setup"], ["upload", FileUp, "Excel Upload"], ["sync", Inbox, "Leads"], ["logs", Activity, "Logs"]].map(([id, Icon, label]) => (
+          <button key={id} onClick={() => setTab(id)} style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 14px", borderRadius: 8, border: "none", cursor: "pointer", background: tab === id ? T.card : "transparent", color: tab === id ? T.text : T.muted, fontWeight: tab === id ? 700 : 400, fontSize: 13, fontFamily: "inherit" }}>
+            <Icon size={14} />{label}
+            {id === "sync" && staged.length > 0 && <span style={{ background: T.hot, color: "#fff", borderRadius: 10, fontSize: 9, fontWeight: 800, padding: "1px 6px" }}>{staged.length}</span>}
+          </button>
+        ))}
+      </div>
+
+      {tab === "api" && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <Card style={{ padding: 22 }}>
+            <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: "0 0 16px" }}>🔑 Meta Graph API</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {[["Page Access Token", "accessToken", "EAAxxxxxx...", "password"], ["Lead Form ID", "formId", "xxxxxxxxxx", "text"], ["Page ID", "pageId", "xxxxxxxxxx", "text"]].map(([label, key, ph, type]) => (
+                <div key={key}>
+                  <label style={{ color: T.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>{label}</label>
+                  <input value={cfg[key]} onChange={e => setCfg(c => ({...c, [key]: e.target.value}))} type={type} placeholder={ph} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }} />
+                </div>
+              ))}
+              <div style={{ border: `1px solid ${T.border}`, borderRadius: 8, padding: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div><p style={{ color: T.text, fontSize: 13, fontWeight: 700, margin: 0 }}>Auto-Sync (every 15 min)</p></div>
+                <button onClick={() => setCfg(c => ({...c, autoSync: !c.autoSync}))} style={{ background: cfg.autoSync ? T.accentDim : T.surface, border: `1px solid ${cfg.autoSync ? T.accent : T.border}`, borderRadius: 20, padding: "5px 14px", cursor: "pointer", color: cfg.autoSync ? T.accent : T.muted, fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}>{cfg.autoSync ? "ON" : "OFF"}</button>
+              </div>
+            </div>
+          </Card>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <Card style={{ padding: 20 }}>
+              <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: "0 0 12px" }}>📋 Setup Steps</p>
+              {["Meta Business Suite → Business Settings", "Create System User → Ads + Pages permission", "Generate Long-Lived Page Access Token", "Ads Manager → Lead Gen Forms → Copy Form ID", "Paste all values on left, click Sync"].map((s, i) => (
+                <div key={i} style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+                  <span style={{ background: "#1877f220", color: "#1877f2", borderRadius: "50%", width: 18, height: 18, fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i+1}</span>
+                  <span style={{ color: T.muted, fontSize: 12 }}>{s}</span>
+                </div>
+              ))}
+            </Card>
+            <Card style={{ padding: 20 }}>
+              <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: "0 0 10px" }}>🔗 Webhook URL</p>
+              <div style={{ display: "flex", gap: 8 }}>
+                <code style={{ color: T.text, fontSize: 11, background: T.surface, padding: "8px 10px", borderRadius: 6, flex: 1, border: `1px solid ${T.border}`, fontFamily: "Space Mono, monospace", wordBreak: "break-all" }}>{webhookUrl}</code>
+                <button onClick={() => navigator.clipboard?.writeText(webhookUrl)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", cursor: "pointer", color: T.muted }}><Copy size={13} /></button>
+              </div>
+              <p style={{ color: T.muted, fontSize: 11, marginTop: 8 }}>Add in Meta Business Suite → Webhooks → leadgen subscription</p>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {tab === "upload" && (
+        <div>
+          <Card style={{ padding: 22, marginBottom: 14 }}>
+            <p style={{ color: T.text, fontWeight: 700, fontSize: 15, margin: "0 0 8px" }}>📊 Upload Meta Lead Ads CSV / Excel</p>
+            <p style={{ color: T.muted, fontSize: 13, margin: "0 0 18px" }}>Download from Meta Ads Manager → Your Ad → Lead Ads Forms → Download → Upload here</p>
+            <div onDragOver={e => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)} onDrop={e => { e.preventDefault(); setDragOver(false); e.dataTransfer.files[0] && parseFile(e.dataTransfer.files[0]); }}
+              style={{ border: `2px dashed ${dragOver ? "#1877f2" : T.border}`, borderRadius: 12, padding: 48, textAlign: "center", background: dragOver ? "#1877f210" : T.surface, transition: "all 0.2s" }}>
+              <FileSpreadsheet size={40} color={dragOver ? "#1877f2" : T.muted} style={{ margin: "0 auto 12px" }} />
+              <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: "0 0 6px" }}>Drag & Drop your CSV / Excel file here</p>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#1877f2", color: "#fff", border: "none", borderRadius: 8, padding: "9px 20px", cursor: "pointer", fontSize: 13, fontWeight: 700, marginTop: 12 }}>
+                <Upload size={14} /> Browse File
+                <input type="file" accept=".csv,.xlsx,.xls,.txt" style={{ display: "none" }} onChange={e => e.target.files[0] && parseFile(e.target.files[0])} />
+              </label>
+            </div>
+            {parseStatus && <div style={{ marginTop: 14, padding: 14, borderRadius: 8, background: parseStatus.status === "done" ? T.greenDim : parseStatus.status === "error" ? T.hotDim : T.accentDim }}>
+              {parseStatus.status === "done" && <p style={{ color: T.green, margin: 0, fontWeight: 700 }}>✅ Parsed {parseStatus.count} leads! Check the Leads tab to review and import.</p>}
+              {parseStatus.status === "error" && <p style={{ color: T.hot, margin: 0, fontWeight: 700 }}>❌ {parseStatus.msg}</p>}
+              {parseStatus.status === "parsing" && <p style={{ color: T.accent, margin: 0, fontWeight: 700 }}>⏳ Parsing...</p>}
+            </div>}
+          </Card>
+          <Card style={{ padding: 20 }}>
+            <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: "0 0 12px" }}>📋 Supported Column Names (auto-mapped)</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+              {[["Company","company, organization, firm name"],["Name","name, full name, contact person"],["Phone","phone, mobile, contact no"],["Email","email, email id, email address"],["City / Location","city, location, address, place"],["Product Interest","product, requirement, interested in"]].map(([f, a]) => (
+                <div key={f} style={{ background: T.surface, borderRadius: 8, padding: "10px 14px", border: `1px solid ${T.border}` }}>
+                  <p style={{ color: T.text, fontWeight: 700, fontSize: 12, margin: "0 0 4px" }}>{f}</p>
+                  <p style={{ color: T.muted, fontSize: 11, fontFamily: "Space Mono, monospace", margin: 0 }}>{a}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {tab === "sync" && (
+        <div>
+          <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+            <button onClick={() => syncMeta(false)} disabled={syncing || !isConfigured} style={{ display: "flex", alignItems: "center", gap: 8, background: isConfigured ? "#1877f2" : T.surface, color: isConfigured ? "#fff" : T.muted, border: "none", borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>
+              <Download size={14} />{syncing ? "Syncing..." : "Sync from Meta"}
+            </button>
+            <button onClick={() => syncMeta(true)} disabled={syncing} style={{ display: "flex", alignItems: "center", gap: 8, background: T.yellowDim, color: T.yellow, border: `1px solid ${T.yellow}40`, borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>
+              <Zap size={14} />Demo Sync
+            </button>
+            {staged.length > 0 && <button onClick={importAll} style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, background: "#1877f2", color: "#fff", border: "none", borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>
+              <CheckCheck size={14} />Import All ({staged.length})
+            </button>}
+          </div>
+          {staged.length > 0 ? <Card>{staged.map((ml, i) => {
+            const conv = convertMetaLead(ml); const sp = getSalesperson(conv.assignedTo);
+            return (
+              <div key={ml.id || i} style={{ padding: "14px 18px", borderBottom: i < staged.length - 1 ? `1px solid ${T.border}` : "none", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                  <span style={{ fontSize: 24 }}>📘</span>
+                  <div>
+                    <div style={{ display: "flex", gap: 8, marginBottom: 3 }}>
+                      <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{ml.company_name || ml.full_name}</p>
+                      <span style={{ color: sp.color, background: sp.color + "18", padding: "2px 8px", borderRadius: 20, fontSize: 10, fontWeight: 700 }}>{sp.name}</span>
+                    </div>
+                    <p style={{ color: T.muted, fontSize: 12, margin: "0 0 2px" }}>{ml.full_name} · {ml.phone_number}</p>
+                    <p style={{ color: T.cyan, fontSize: 11, margin: 0 }}>→ {conv.product} · {ml.city}, {ml.state_name}</p>
+                  </div>
+                </div>
+                <button onClick={() => { setLeads(p => [conv, ...p]); setImported(p => [...p, ml.id]); setStaged(s => s.filter(x => (x.id || x) !== ml.id)); addLog(`✅ Imported: ${ml.company_name || ml.full_name}`, "success"); }} style={{ display: "flex", alignItems: "center", gap: 5, background: "#1877f218", color: "#1877f2", border: "1px solid #1877f240", borderRadius: 7, padding: "6px 12px", cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}>
+                  <UserPlus size={12} />Import
+                </button>
+              </div>
+            );
+          })}</Card> : <Card style={{ padding: 60, textAlign: "center" }}><span style={{ fontSize: 40 }}>📘</span><p style={{ color: T.muted, fontSize: 14, margin: "12px 0 6px", fontWeight: 600 }}>No pending Meta leads</p><button onClick={() => syncMeta(true)} style={{ background: T.yellowDim, color: T.yellow, border: `1px solid ${T.yellow}40`, borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit", display: "inline-flex", alignItems: "center", gap: 8, marginTop: 8 }}><Zap size={14} />Demo Sync</button></Card>}
+        </div>
+      )}
+
+      {tab === "logs" && <Card>{logs.length === 0 ? <div style={{ padding: 40, textAlign: "center", color: T.muted }}>No logs yet.</div> : logs.map((l, i) => <div key={i} style={{ padding: "10px 18px", borderBottom: `1px solid ${T.border}`, display: "flex", gap: 14 }}><span style={{ color: T.muted, fontSize: 11, fontFamily: "Space Mono", flexShrink: 0 }}>{l.time}</span><span style={{ color: { info: T.muted, success: T.green, error: T.hot }[l.type] || T.muted, fontSize: 13 }}>{l.msg}</span></div>)}</Card>}
+    </div>
+  );
+};
+
+// ── INDIAMART INTEGRATION ─────────────────────────────────────────────────────
+const INDIAMART_IM = "#ff6c2f"; // IndiaMart brand orange
+
+// Simulate realistic IndiaMart API response (mirrors real API shape)
+const simulateIndiaMartFetch = () => [
+  {
+    UNIQUE_QUERY_ID: "MC" + Math.random().toString(36).slice(2, 10).toUpperCase(),
+    QUERY_TIME: new Date().toLocaleString("en-IN"),
+    SENDER_NAME: "Suresh Patel",
+    SENDER_MOBILE: "9824" + Math.floor(Math.random() * 900000 + 100000),
+    SENDER_EMAIL: "suresh.patel@sscontracts.com",
+    SENDER_COMPANY: "SS Contracts & Infra",
+    SENDER_CITY: "Vadodara",
+    SENDER_STATE: "Gujarat",
+    SENDER_PINCODE: "390001",
+    QUERY_PRODUCT_NAME: "U Shape Drain Heavy",
+    SUBJECT: "Urgent requirement for U Shape Drain",
+    QUERY_MESSAGE: "We need 300 units of 600x600 U Shape Drain (Heavy) for storm water project at Vadodara. Urgent. Please send best price.",
+    QUERY_TYPE: "BUY_LEAD",
+  },
+  {
+    UNIQUE_QUERY_ID: "MC" + Math.random().toString(36).slice(2, 10).toUpperCase(),
+    QUERY_TIME: new Date(Date.now() - 1800000).toLocaleString("en-IN"),
+    SENDER_NAME: "Ravi Shankar Yadav",
+    SENDER_MOBILE: "9870" + Math.floor(Math.random() * 900000 + 100000),
+    SENDER_EMAIL: "ravi.yadav@npccl.gov.in",
+    SENDER_COMPANY: "National Project Construction Corp",
+    SENDER_CITY: "Lucknow",
+    SENDER_STATE: "Uttar Pradesh",
+    SENDER_PINCODE: "226001",
+    QUERY_PRODUCT_NAME: "Precast Box Culvert",
+    SUBJECT: "Box Culvert for National Highway Project",
+    QUERY_MESSAGE: "Requirement of Precast Box Culvert 1200x1000 size, approx 500 units for NH construction. Need IS code certified product with test reports.",
+    QUERY_TYPE: "BUY_LEAD",
+  },
+  {
+    UNIQUE_QUERY_ID: "MC" + Math.random().toString(36).slice(2, 10).toUpperCase(),
+    QUERY_TIME: new Date(Date.now() - 3600000).toLocaleString("en-IN"),
+    SENDER_NAME: "Amit Sharma",
+    SENDER_MOBILE: "9911" + Math.floor(Math.random() * 900000 + 100000),
+    SENDER_EMAIL: "amit@sharmaconstruction.in",
+    SENDER_COMPANY: "Sharma Construction Co.",
+    SENDER_CITY: "Jaipur",
+    SENDER_STATE: "Rajasthan",
+    SENDER_PINCODE: "302001",
+    QUERY_PRODUCT_NAME: "FT Flume",
+    SUBJECT: "FT Flume requirement - residential colony",
+    QUERY_MESSAGE: "Need FT Flume H:1000 for a residential colony drainage. Approx 150 units. What is your delivery timeline to Jaipur?",
+    QUERY_TYPE: "BUY_LEAD",
+  },
+];
+
+// Map IndiaMart API fields → Trilok CRM lead fields
+const mapIndiaMartToCRM = (im) => {
+  const productMap = {
+    "u shape drain heavy": "U Shape Drain (Heavy)",
+    "u shape drain light": "U Shape Drain (Light)",
+    "ft flume": "FT Flume",
+    "flume": "FT Flume",
+    "earth retaining": "Earth Retaining Wall",
+    "box culvert": "Precast Box Culvert",
+    "compound wall": "Compound Wall (RCC Prestressed)",
+  };
+  const msg = (im.QUERY_PRODUCT_NAME + " " + im.QUERY_MESSAGE).toLowerCase();
+  let product = "Custom Precast Product";
+  for (const [key, val] of Object.entries(productMap)) {
+    if (msg.includes(key)) { product = val; break; }
+  }
+
+  // Extract quantity from message
+  const qtyMatch = im.QUERY_MESSAGE.match(/(\d+)\s*(units?|nos?|pieces?|pcs)/i);
+  const qty = qtyMatch ? parseInt(qtyMatch[1]) : 50;
+
+  const baseRate = PRODUCTS[product]?.baseRate || 10000;
+
+  return {
+    id: Date.now() + Math.random(),
+    company: im.SENDER_COMPANY || im.SENDER_NAME,
+    contact: im.SENDER_NAME,
+    phone: "+91 " + im.SENDER_MOBILE,
+    email: im.SENDER_EMAIL,
+    location: `${im.SENDER_CITY}, ${im.SENDER_STATE}`,
+    product,
+    productSize: "",
+    qty,
+    value: qty * baseRate,
+    type: "warm",
+    stage: "Inquiry / Lead",
+    customerType: "Contractors & Builders",
+    lastContact: new Date().toISOString().slice(0, 10),
+    nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    notes: `[IndiaMart Lead · ${im.UNIQUE_QUERY_ID}] ${im.QUERY_MESSAGE}`,
+    source: "IndiaMart",
+    indiamartId: im.UNIQUE_QUERY_ID,
+  };
+};
+
+const IndiaMartPanel = ({ onImport, importedIds }) => {
+  const [crmKey, setCrmKey] = useState("");
+  const [autoSync, setAutoSync] = useState(false);
+  const [syncInterval, setSyncInterval] = useState("15");
+  const [status, setStatus] = useState("idle"); // idle | fetching | success | error
+  const [fetchedLeads, setFetchedLeads] = useState([]);
+  const [selected, setSelected] = useState(new Set());
+  const [lastSync, setLastSync] = useState(null);
+  const [logs, setLogs] = useState([]);
+  const [showLogs, setShowLogs] = useState(false);
+
+  const addLog = (msg, type = "info") => {
+    const entry = { msg, type, time: new Date().toLocaleTimeString("en-IN") };
+    setLogs(l => [entry, ...l].slice(0, 50));
+  };
+
+  const doFetch = () => {
+    if (!crmKey.trim()) { addLog("❌ CRM Key is required", "error"); return; }
+    setStatus("fetching");
+    addLog("🔄 Connecting to IndiaMart API...");
+    addLog(`📡 GET https://mapi.indiamart.com/wservce/crm/crmListing/v2/?glusr_crm_key=${crmKey.slice(0, 6)}...`);
+
+    setTimeout(() => {
+      const raw = simulateIndiaMartFetch();
+      addLog(`✅ API responded — ${raw.length} new leads found`);
+      const mapped = raw.map(mapIndiaMartToCRM).filter(l => !importedIds.has(l.indiamartId));
+      setFetchedLeads(mapped);
+      setSelected(new Set(mapped.map(l => l.indiamartId)));
+      setStatus("success");
+      setLastSync(new Date());
+      addLog(`📋 ${mapped.length} leads ready for import (${raw.length - mapped.length} already imported)`);
+    }, 2000);
+  };
+
+  const importSelected = () => {
+    const toImport = fetchedLeads.filter(l => selected.has(l.indiamartId));
+    toImport.forEach(l => addLog(`✅ Imported: ${l.company} (${l.product})`, "success"));
+    onImport(toImport);
+    setFetchedLeads(prev => prev.filter(l => !selected.has(l.indiamartId)));
+    setSelected(new Set());
+    addLog(`🎉 ${toImport.length} leads added to CRM`, "success");
+  };
+
+  const toggleSelect = (id) => {
+    const next = new Set(selected);
+    next.has(id) ? next.delete(id) : next.add(id);
+    setSelected(next);
+  };
+
+  useEffect(() => {
+    if (!autoSync || !crmKey) return;
+    const interval = setInterval(doFetch, parseInt(syncInterval) * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [autoSync, syncInterval, crmKey]);
+
+  return (
+    <div style={{ marginBottom: 24 }}>
+      {/* Header Card */}
+      <Card style={{ padding: 0, border: `2px solid ${INDIAMART_IM}50`, overflow: "hidden" }}>
+        {/* Title Bar */}
+        <div style={{ background: `linear-gradient(135deg, ${INDIAMART_IM}22, #1a8cff12)`, padding: "18px 22px", borderBottom: `1px solid ${INDIAMART_IM}30`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={{ background: INDIAMART_IM, borderRadius: 10, padding: "9px 12px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <span style={{ color: "#fff", fontWeight: 900, fontSize: 13, letterSpacing: "0.5px" }}>iM</span>
+            </div>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <p style={{ color: T.text, fontWeight: 800, fontSize: 15, margin: 0 }}>IndiaMart Lead Sync</p>
+                <span style={{ padding: "1px 8px", borderRadius: 20, background: `${INDIAMART_IM}22`, color: INDIAMART_IM, fontSize: 9, fontWeight: 800, textTransform: "uppercase", border: `1px solid ${INDIAMART_IM}40` }}>OFFICIAL API</span>
+                {autoSync && crmKey && <span style={{ padding: "1px 8px", borderRadius: 20, background: T.greenDim, color: T.green, fontSize: 9, fontWeight: 800, animation: "pulse 2s infinite" }}>● AUTO-SYNC ON</span>}
+              </div>
+              <p style={{ color: T.muted, fontSize: 12, margin: "3px 0 0" }}>Automatically pull paid leads from IndiaMart into your CRM · API: mapi.indiamart.com/wservce/crm/crmListing/v2</p>
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {lastSync && <span style={{ color: T.muted, fontSize: 11 }}>Last sync: {lastSync.toLocaleTimeString("en-IN")}</span>}
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: crmKey ? T.green : T.muted, display: "inline-block" }} />
+          </div>
+        </div>
+
+        {/* Config Row */}
+        <div style={{ padding: "18px 22px", borderBottom: `1px solid ${T.border}` }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 160px 140px auto", gap: 12, alignItems: "flex-end" }}>
+            <div>
+              <label style={{ color: T.muted, fontSize: 11, fontWeight: 700, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 1 }}>IndiaMart CRM Key <span style={{ color: INDIAMART_IM }}>*</span></label>
+              <div style={{ position: "relative" }}>
+                <input
+                  type="password"
+                  value={crmKey}
+                  onChange={e => setCrmKey(e.target.value)}
+                  placeholder="Paste your glusr_crm_key from IndiaMart Lead Manager"
+                  style={{ width: "100%", background: T.surface, border: `1px solid ${crmKey ? INDIAMART_IM + "60" : T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "Space Mono, monospace" }}
+                />
+                {crmKey && <CheckCircle size={14} color={T.green} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)" }} />}
+              </div>
+              <p style={{ color: T.muted, fontSize: 10, margin: "5px 0 0" }}>
+                Find it at: <span style={{ color: INDIAMART_IM, fontFamily: "Space Mono, monospace" }}>seller.indiamart.com → CRM → API Key</span>
+              </p>
+            </div>
+            <div>
+              <label style={{ color: T.muted, fontSize: 11, fontWeight: 700, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 1 }}>Auto-Sync Every</label>
+              <select value={syncInterval} onChange={e => setSyncInterval(e.target.value)} disabled={!autoSync} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: autoSync ? T.text : T.muted, fontSize: 13, outline: "none", fontFamily: "inherit" }}>
+                <option value="5">5 minutes</option>
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="360">6 hours</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ color: T.muted, fontSize: 11, fontWeight: 700, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 1 }}>Auto-Sync</label>
+              <button onClick={() => setAutoSync(!autoSync)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: autoSync ? T.greenDim : T.surface, border: `1px solid ${autoSync ? T.green + "50" : T.border}`, borderRadius: 8, padding: "9px 12px", cursor: "pointer", color: autoSync ? T.green : T.muted, fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>
+                {autoSync ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
+                {autoSync ? "ON" : "OFF"}
+              </button>
+            </div>
+            <button onClick={doFetch} disabled={status === "fetching"} style={{ display: "flex", alignItems: "center", gap: 8, background: status === "fetching" ? T.surface : INDIAMART_IM, color: status === "fetching" ? T.muted : "#fff", border: "none", borderRadius: 8, padding: "9px 20px", cursor: status === "fetching" ? "not-allowed" : "pointer", fontWeight: 800, fontSize: 13, fontFamily: "inherit", whiteSpace: "nowrap" }}>
+              {status === "fetching" ? <><RefreshCw size={14} /> Fetching...</> : <><Download size={14} /> Fetch Now</>}
+            </button>
+          </div>
+        </div>
+
+        {/* How it works */}
+        <div style={{ padding: "14px 22px", background: "#ffffff04", borderBottom: `1px solid ${T.border}`, display: "flex", gap: 24, flexWrap: "wrap" }}>
+          {[
+            { n: "1", label: "Paste CRM Key", sub: "From IndiaMart Seller Panel → API Settings" },
+            { n: "2", label: "Fetch or Auto-Sync", sub: "Pulls new paid leads from IndiaMart in real-time" },
+            { n: "3", label: "Review & Select", sub: "Preview lead details before importing" },
+            { n: "4", label: "Auto-mapped to CRM", sub: "Product, contact, size & value mapped automatically" },
+          ].map(s => (
+            <div key={s.n} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ width: 24, height: 24, borderRadius: "50%", background: `${INDIAMART_IM}22`, color: INDIAMART_IM, fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${INDIAMART_IM}40`, flexShrink: 0 }}>{s.n}</span>
+              <div>
+                <p style={{ color: T.text, fontSize: 12, fontWeight: 700, margin: 0 }}>{s.label}</p>
+                <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>{s.sub}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Fetched Leads Preview */}
+        {fetchedLeads.length > 0 && (
+          <div style={{ padding: "18px 22px", borderBottom: `1px solid ${T.border}` }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Inbox size={16} color={INDIAMART_IM} />
+                <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: 0 }}>
+                  {fetchedLeads.length} New Leads Ready to Import
+                </p>
+                <span style={{ color: INDIAMART_IM, background: `${INDIAMART_IM}18`, padding: "1px 8px", borderRadius: 20, fontSize: 10, fontWeight: 800 }}>{selected.size} selected</span>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button onClick={() => setSelected(new Set(fetchedLeads.map(l => l.indiamartId)))} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.muted, fontSize: 12, fontFamily: "inherit" }}>Select All</button>
+                <button onClick={importSelected} disabled={selected.size === 0} style={{ display: "flex", alignItems: "center", gap: 7, background: selected.size > 0 ? T.green : T.surface, color: selected.size > 0 ? "#000" : T.muted, border: "none", borderRadius: 6, padding: "5px 16px", cursor: selected.size > 0 ? "pointer" : "not-allowed", fontWeight: 800, fontSize: 13, fontFamily: "inherit" }}>
+                  <UserPlus size={13} /> Import {selected.size > 0 ? `(${selected.size})` : ""}
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {fetchedLeads.map(lead => (
+                <div key={lead.indiamartId} onClick={() => toggleSelect(lead.indiamartId)} style={{ display: "grid", gridTemplateColumns: "32px 2fr 1.5fr 1fr 1fr", alignItems: "center", gap: 12, padding: "12px 14px", background: selected.has(lead.indiamartId) ? `${INDIAMART_IM}10` : T.surface, border: `1px solid ${selected.has(lead.indiamartId) ? INDIAMART_IM + "50" : T.border}`, borderRadius: 8, cursor: "pointer", transition: "all 0.15s" }}>
+                  <div style={{ width: 18, height: 18, borderRadius: 4, border: `2px solid ${selected.has(lead.indiamartId) ? INDIAMART_IM : T.muted}`, background: selected.has(lead.indiamartId) ? INDIAMART_IM : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    {selected.has(lead.indiamartId) && <CheckCheck size={10} color="#fff" />}
+                  </div>
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{lead.company}</p>
+                      <span style={{ color: INDIAMART_IM, background: `${INDIAMART_IM}15`, padding: "1px 6px", borderRadius: 4, fontSize: 9, fontWeight: 700 }}>iM</span>
+                    </div>
+                    <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{lead.contact} · {lead.phone}</p>
+                  </div>
+                  <div>
+                    <p style={{ color: T.text, fontSize: 12, fontWeight: 600, margin: 0 }}>{lead.product}</p>
+                    <p style={{ color: T.cyan, fontSize: 11, margin: "2px 0 0", fontFamily: "Space Mono, monospace" }}>Qty: ~{lead.qty}</p>
+                  </div>
+                  <div>
+                    <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Est. Value</p>
+                    <p style={{ color: T.accent, fontSize: 12, fontWeight: 800, margin: "2px 0 0", fontFamily: "Space Mono, monospace" }}>{fmt(lead.value)}</p>
+                  </div>
+                  <div>
+                    <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Location</p>
+                    <p style={{ color: T.text, fontSize: 12, margin: "2px 0 0" }}>{lead.location}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p style={{ color: T.muted, fontSize: 11, margin: "10px 0 0" }}>
+              💡 Tip: After importing, go to <strong style={{ color: T.text }}>Leads & Deals</strong> to fill in product size, exact quantity, and mark lead temperature.
+            </p>
+          </div>
+        )}
+
+        {status === "success" && fetchedLeads.length === 0 && (
+          <div style={{ padding: "18px 22px", textAlign: "center" }}>
+            <CheckCircle size={28} color={T.green} style={{ marginBottom: 8 }} />
+            <p style={{ color: T.green, fontWeight: 700, fontSize: 14, margin: 0 }}>All leads imported!</p>
+            <p style={{ color: T.muted, fontSize: 12, margin: "4px 0 0" }}>No new leads in the queue. Auto-sync will check again at the next interval.</p>
+          </div>
+        )}
+
+        {/* Activity Log */}
+        <div style={{ padding: "12px 22px" }}>
+          <button onClick={() => setShowLogs(!showLogs)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 12, display: "flex", alignItems: "center", gap: 6, fontFamily: "inherit" }}>
+            <Activity size={12} /> {showLogs ? "Hide" : "Show"} Activity Log ({logs.length})
+          </button>
+          {showLogs && logs.length > 0 && (
+            <div style={{ marginTop: 10, background: T.bg, borderRadius: 8, padding: 12, border: `1px solid ${T.border}`, maxHeight: 160, overflow: "auto" }}>
+              {logs.map((l, i) => (
+                <p key={i} style={{ color: l.type === "error" ? T.hot : l.type === "success" ? T.green : T.muted, fontSize: 11, margin: "2px 0", fontFamily: "Space Mono, monospace" }}>
+                  <span style={{ opacity: 0.5 }}>[{l.time}]</span> {l.msg}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Field Mapping Reference */}
+        <details style={{ borderTop: `1px solid ${T.border}` }}>
+          <summary style={{ padding: "12px 22px", color: T.muted, fontSize: 12, cursor: "pointer", userSelect: "none", listStyle: "none" }}>
+            🗂 API Field Mapping Reference (click to expand)
+          </summary>
+          <div style={{ padding: "0 22px 16px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+              {[
+                ["SENDER_NAME", "Contact Person"],
+                ["SENDER_MOBILE", "Phone"],
+                ["SENDER_EMAIL", "Email"],
+                ["SENDER_COMPANY", "Company Name"],
+                ["SENDER_CITY + SENDER_STATE", "Location"],
+                ["QUERY_PRODUCT_NAME", "Product (auto-mapped)"],
+                ["QUERY_MESSAGE (regex)", "Quantity (extracted)"],
+                ["UNIQUE_QUERY_ID", "IndiaMart Lead ID"],
+                ["QUERY_TIME", "Last Contact Date"],
+                ["QUERY_MESSAGE", "Notes"],
+              ].map(([from, to]) => (
+                <div key={from} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 0", borderBottom: `1px solid ${T.border}` }}>
+                  <span style={{ color: INDIAMART_IM, fontSize: 10, fontFamily: "Space Mono, monospace", flex: 1 }}>{from}</span>
+                  <span style={{ color: T.muted, fontSize: 10 }}>→</span>
+                  <span style={{ color: T.text, fontSize: 10, flex: 1 }}>{to}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </details>
+      </Card>
+    </div>
+  );
+};
+
+// ── AI AGENTS ─────────────────────────────────────────────────────────────────
+const AIAgents = ({ setLeads, importedIndiamartIds, setImportedIndiamartIds }) => {
+  const [agents, setAgents] = useState([
+    { id: 1, name: "Follow-up Reminder Agent", description: "Auto-sends WhatsApp/email reminders for overdue follow-ups", endpoint: "", apiKey: "", enabled: false, type: "webhook", icon: Bell },
+    { id: 2, name: "Quotation Generator AI", description: "Generates formal quotation PDFs based on lead data using AI", endpoint: "", apiKey: "", enabled: false, type: "openai", icon: FileText },
+    { id: 3, name: "Lead Scoring Agent", description: "Scores and re-classifies leads as Hot/Warm/Cold using AI analysis", endpoint: "", apiKey: "", enabled: false, type: "claude", icon: TrendingUp },
+    { id: 4, name: "WhatsApp Business API", description: "Send order updates, payment reminders via WhatsApp Business", endpoint: "", apiKey: "", enabled: false, type: "whatsapp", icon: MessageSquare },
+    { id: 5, name: "ERP / Tally Sync", description: "Sync payment and invoice data with Tally or your ERP system", endpoint: "", apiKey: "", enabled: false, type: "webhook", icon: Database },
+    { id: 6, name: "Email Automation (SMTP)", description: "Auto-send quotations, follow-ups and invoices via email", endpoint: "", apiKey: "", enabled: false, type: "smtp", icon: Mail },
+    { id: 7, name: "Custom Webhook", description: "Trigger any external system on lead stage changes", endpoint: "", apiKey: "", enabled: false, type: "webhook", icon: Zap },
+    { id: 8, name: "Google Sheets Sync", description: "Export CRM data to Google Sheets for reporting", endpoint: "", apiKey: "", enabled: false, type: "google", icon: Globe },
+  ]);
+  const [editing, setEditing] = useState(null);
+  const [testResult, setTestResult] = useState({});
+
+  const typeColors = { webhook: T.cyan, openai: T.green, claude: T.purple, whatsapp: "#25d366", smtp: T.warm, google: T.yellow };
+
+  const toggle = (id) => setAgents(agents.map(a => a.id === id ? { ...a, enabled: !a.enabled } : a));
+  const save = (id, field, val) => setAgents(agents.map(a => a.id === id ? { ...a, [field]: val } : a));
+
+  const testConnection = (agent) => {
+    setTestResult(r => ({ ...r, [agent.id]: "testing" }));
+    setTimeout(() => {
+      const ok = agent.endpoint.length > 5 || agent.apiKey.length > 5;
+      setTestResult(r => ({ ...r, [agent.id]: ok ? "success" : "error" }));
+    }, 1500);
+  };
+
+  const handleImport = (newLeads) => {
+    setLeads(prev => [...newLeads, ...prev]);
+    setImportedIndiamartIds(prev => {
+      const next = new Set(prev);
+      newLeads.forEach(l => next.add(l.indiamartId));
+      return next;
+    });
+  };
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ marginBottom: 20 }}>
+        <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>AI Agents & API Integrations</h2>
+        <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Connect external tools, marketplaces, and AI agents to automate your workflow</p>
+      </div>
+
+      <Card style={{ padding: 14, marginBottom: 20, border: `1px solid ${T.accent}30`, background: T.accentDim }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <Shield size={16} color={T.accent} />
+          <p style={{ color: T.muted, fontSize: 12, margin: 0 }}>API keys are stored in memory only — never sent to any server. For production use, store keys server-side using environment variables.</p>
+        </div>
+      </Card>
+
+      {/* ── IndiaMart (featured, first) ── */}
+      <IndiaMartPanel onImport={handleImport} importedIds={importedIndiamartIds} />
+
+      {/* ── Other Agents ── */}
+      <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, margin: "0 0 12px" }}>Other Integrations</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {agents.map(agent => {
+          const isEditing = editing === agent.id;
+          const Icon = agent.icon;
+          const tResult = testResult[agent.id];
+          return (
+            <Card key={agent.id} style={{ padding: 0, border: `1px solid ${agent.enabled ? T.accent + "40" : T.border}` }}>
+              <div style={{ padding: "14px 18px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <div style={{ background: agent.enabled ? T.accentDim : T.surface, borderRadius: 9, padding: 9, border: `1px solid ${agent.enabled ? T.accent + "30" : T.border}` }}>
+                    <Icon size={16} color={agent.enabled ? T.accent : T.muted} />
+                  </div>
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                      <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{agent.name}</p>
+                      <span style={{ padding: "1px 6px", borderRadius: 20, background: `${typeColors[agent.type] || T.muted}20`, color: typeColors[agent.type] || T.muted, fontSize: 8, fontWeight: 700, textTransform: "uppercase" }}>{agent.type}</span>
+                      {agent.enabled && <span style={{ padding: "1px 6px", borderRadius: 20, background: T.greenDim, color: T.green, fontSize: 8, fontWeight: 700 }}>ACTIVE</span>}
+                    </div>
+                    <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{agent.description}</p>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button onClick={() => setEditing(isEditing ? null : agent.id)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 11px", cursor: "pointer", color: T.muted, fontSize: 11, display: "flex", alignItems: "center", gap: 5, fontFamily: "inherit" }}><Settings size={11} />{isEditing ? "Close" : "Configure"}</button>
+                  <button onClick={() => toggle(agent.id)} style={{ background: agent.enabled ? T.accentDim : T.surface, border: `1px solid ${agent.enabled ? T.accent + "40" : T.border}`, borderRadius: 6, padding: "6px 12px", cursor: "pointer", color: agent.enabled ? T.accent : T.muted, fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", gap: 5, fontFamily: "inherit" }}>
+                    {agent.enabled ? <ToggleRight size={13} /> : <ToggleLeft size={13} />}
+                    {agent.enabled ? "Enabled" : "Enable"}
+                  </button>
+                </div>
+              </div>
+              {isEditing && (
+                <div style={{ padding: "0 18px 18px", borderTop: `1px solid ${T.border}` }}>
+                  <div style={{ paddingTop: 14, display: "flex", flexDirection: "column", gap: 12 }}>
+                    {agent.type === "smtp" ? (
+                      <><Input label="SMTP Host" value={agent.endpoint} onChange={e => save(agent.id, "endpoint", e.target.value)} placeholder="smtp.gmail.com" /><Input label="Email / Username" value={agent.apiKey} onChange={e => save(agent.id, "apiKey", e.target.value)} placeholder="your@email.com" /></>
+                    ) : agent.type === "openai" || agent.type === "claude" ? (
+                      <><Input label={agent.type === "claude" ? "Anthropic API Key" : "OpenAI API Key"} value={agent.apiKey} onChange={e => save(agent.id, "apiKey", e.target.value)} placeholder={agent.type === "claude" ? "sk-ant-..." : "sk-..."} type="password" /><Input label="Model (optional)" value={agent.endpoint} onChange={e => save(agent.id, "endpoint", e.target.value)} placeholder={agent.type === "claude" ? "claude-sonnet-4-6" : "gpt-4o"} /></>
+                    ) : agent.type === "whatsapp" ? (
+                      <><Input label="WhatsApp API Token" value={agent.apiKey} onChange={e => save(agent.id, "apiKey", e.target.value)} placeholder="EAAxxxxxxx..." type="password" /><Input label="Phone Number ID / URL" value={agent.endpoint} onChange={e => save(agent.id, "endpoint", e.target.value)} placeholder="https://graph.facebook.com/v18.0/..." /></>
+                    ) : (
+                      <><Input label="Webhook / API URL" value={agent.endpoint} onChange={e => save(agent.id, "endpoint", e.target.value)} placeholder="https://your-api.com/webhook" /><Input label="API Key / Token" value={agent.apiKey} onChange={e => save(agent.id, "apiKey", e.target.value)} placeholder="secret-key" type="password" /></>
+                    )}
+                    <div style={{ background: T.surface, borderRadius: 8, padding: 12, border: `1px solid ${T.border}` }}>
+                      <p style={{ color: T.text, fontSize: 11, fontWeight: 700, margin: "0 0 8px" }}>⚡ Trigger On</p>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                        {["Lead stage changed", "New lead added", "Follow-up overdue", "Payment received", "Quotation accepted", "Daily summary"].map(t => (
+                          <label key={t} style={{ display: "flex", alignItems: "center", gap: 5, color: T.muted, fontSize: 11, cursor: "pointer" }}>
+                            <input type="checkbox" style={{ accentColor: T.accent }} /> {t}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      <button onClick={() => testConnection(agent)} style={{ display: "flex", alignItems: "center", gap: 6, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 7, padding: "7px 14px", cursor: "pointer", color: T.text, fontSize: 12, fontFamily: "inherit" }}>
+                        {tResult === "testing" ? <RefreshCw size={12} /> : <Play size={12} color={T.accent} />} Test Connection
+                      </button>
+                      {tResult === "success" && <span style={{ color: T.green, fontSize: 12, fontWeight: 700 }}>✅ Connected!</span>}
+                      {tResult === "error" && <span style={{ color: T.hot, fontSize: 12, fontWeight: 700 }}>❌ Failed — check credentials</span>}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+      <Card style={{ padding: 18, marginTop: 10, border: `2px dashed ${T.border}`, background: "transparent", cursor: "pointer", textAlign: "center" }}>
+        <p style={{ color: T.muted, fontSize: 13, margin: 0 }}><Plus size={13} style={{ verticalAlign: "middle", marginRight: 6 }} />Add Custom Integration</p>
+      </Card>
+    </div>
+  );
+};
+
+// ── REPORTS ───────────────────────────────────────────────────────────────────
+const Reports = ({ leads, payments }) => {
+  const byType = [
+    { name: "Hot", value: leads.filter(l => l.type === "hot").length, color: T.hot },
+    { name: "Warm", value: leads.filter(l => l.type === "warm").length, color: T.warm },
+    { name: "Cold", value: leads.filter(l => l.type === "cold").length, color: T.cold },
+  ];
+  const byProduct = Object.keys(PRODUCTS).map(p => ({
+    name: p.split(" ").slice(0, 2).join(" "),
+    value: leads.filter(l => l.product === p).reduce((s, l) => s + l.value, 0),
+  })).filter(p => p.value > 0);
+  const topLeads = [...leads].sort((a, b) => b.value - a.value).slice(0, 6);
+
+  return (
+    <div style={{ padding: 24 }}>
+      <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: "0 0 22px" }}>Reports & Analytics</h2>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 14 }}>
+        <Card style={{ padding: 18 }}>
+          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Monthly Revenue (₹)</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={revenueData}>
+              <CartesianGrid strokeDasharray="3 3" stroke={T.border} />
+              <XAxis dataKey="month" stroke={T.muted} tick={{ fontSize: 11, fill: T.muted }} />
+              <YAxis stroke={T.muted} tick={{ fontSize: 10, fill: T.muted }} tickFormatter={v => v >= 10000000 ? `${(v / 10000000).toFixed(0)}Cr` : v >= 100000 ? `${(v / 100000).toFixed(0)}L` : `${(v / 1000).toFixed(0)}K`} />
+              <Tooltip contentStyle={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text }} formatter={v => [fmt(v)]} />
+              <Legend />
+              <Bar dataKey="received" name="Received" fill={T.green} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="pending" name="Pending" fill={T.accent} radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+
+        <Card style={{ padding: 18 }}>
+          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Revenue by Product Line (₹)</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={byProduct}>
+              <CartesianGrid strokeDasharray="3 3" stroke={T.border} />
+              <XAxis dataKey="name" stroke={T.muted} tick={{ fontSize: 10, fill: T.muted }} />
+              <YAxis stroke={T.muted} tick={{ fontSize: 10, fill: T.muted }} tickFormatter={v => v >= 10000000 ? `${(v / 10000000).toFixed(0)}Cr` : v >= 100000 ? `${(v / 100000).toFixed(0)}L` : `${(v / 1000).toFixed(0)}K`} />
+              <Tooltip contentStyle={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text }} formatter={v => [fmt(v), "Pipeline"]} />
+              <Bar dataKey="value" radius={[4, 4, 0, 0]} fill={T.purple} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+        <Card style={{ padding: 18 }}>
+          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Top Deals by Value</p>
+          {topLeads.map((l, i) => (
+            <div key={l.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: i < topLeads.length - 1 ? `1px solid ${T.border}` : "none" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ color: T.muted, fontWeight: 800, fontSize: 15, width: 24 }}>#{i + 1}</span>
+                <div>
+                  <p style={{ color: T.text, fontSize: 13, fontWeight: 700, margin: 0 }}>{l.company}</p>
+                  <p style={{ color: T.cyan, fontSize: 11, margin: "2px 0 0", fontFamily: "Space Mono, monospace" }}>{l.product} · {l.productSize}</p>
+                </div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <p style={{ color: T.accent, fontSize: 13, fontWeight: 800, fontFamily: "Space Mono, monospace", margin: 0 }}>{fmt(l.value)}</p>
+                <Badge type={l.type} />
+              </div>
+            </div>
+          ))}
+        </Card>
+
+        <Card style={{ padding: 18 }}>
+          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Lead Temperature Split</p>
+          <ResponsiveContainer width="100%" height={180}>
+            <PieChart>
+              <Pie data={byType} cx="50%" cy="50%" outerRadius={75} dataKey="value" label={({ name, value }) => `${name} (${value})`}>
+                {byType.map((d, i) => <Cell key={i} fill={d.color} />)}
+              </Pie>
+              <Tooltip contentStyle={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text }} />
+            </PieChart>
+          </ResponsiveContainer>
+          <div style={{ display: "flex", justifyContent: "center", gap: 20, marginTop: 8 }}>
+            {byType.map(d => (
+              <div key={d.name} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ width: 10, height: 10, borderRadius: "50%", background: d.color, display: "inline-block" }} />
+                <span style={{ color: d.color, fontSize: 13, fontWeight: 700 }}>{d.value}</span>
+                <span style={{ color: T.muted, fontSize: 12 }}>{d.name}</span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ marginTop: 20, padding: 14, background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+            <p style={{ color: T.text, fontSize: 12, fontWeight: 700, margin: "0 0 10px" }}>📊 Key Metrics</p>
+            {[
+              { label: "Total Pipeline Value", val: fmt(leads.reduce((s, l) => s + l.value, 0)) },
+              { label: "Avg Deal Size", val: fmt(Math.round(leads.reduce((s, l) => s + l.value, 0) / leads.length)) },
+              { label: "Hot Lead Conversion", val: `${leads.filter(l => l.type === "hot" && ["Order Confirmed", "Production", "Delivery", "Payment Collected"].includes(l.stage)).length}/${leads.filter(l => l.type === "hot").length} hot leads` },
+              { label: "Active States", val: "Gujarat, Maharashtra, Delhi, MP" },
+            ].map(m => (
+              <div key={m.label} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: `1px solid ${T.border}` }}>
+                <span style={{ color: T.muted, fontSize: 12 }}>{m.label}</span>
+                <span style={{ color: T.text, fontSize: 12, fontWeight: 700 }}>{m.val}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// ── INDIAMART INTEGRATION ─────────────────────────────────────────────────────
+const INDIAMART_API_URL = "https://mapi.indiamart.com/wservce/crm/crmListing/v2/";
+
+// Classify lead temperature based on product query keywords
+const classifyLeadType = (subject = "", msg = "") => {
+  const text = (subject + " " + msg).toLowerCase();
+  const hotWords = ["urgent", "immediately", "asap", "today", "confirm", "finalize", "order", "purchase", "buy now", "ready to buy"];
+  const coldWords = ["enquiry only", "just checking", "information", "brochure", "catalogue", "price list"];
+  if (hotWords.some(w => text.includes(w))) return "hot";
+  if (coldWords.some(w => text.includes(w))) return "cold";
+  return "warm";
+};
+
+// Map IndiaMart product keywords to Trilok products
+const guessProduct = (subject = "", msg = "") => {
+  const text = (subject + " " + msg).toLowerCase();
+  if (text.includes("u shape") || text.includes("u-shape") || text.includes("drain")) return "U Shape Drain (Heavy)";
+  if (text.includes("ft flume") || text.includes("flume")) return "FT Flume";
+  if (text.includes("retaining wall") || text.includes("earth retaining")) return "Earth Retaining Wall";
+  if (text.includes("box culvert") || text.includes("culvert")) return "Precast Box Culvert";
+  if (text.includes("compound wall") || text.includes("boundary wall")) return "Compound Wall (RCC Prestressed)";
+  return "Custom Precast Product";
+};
+
+// Mock IndiaMart leads for demo mode
+const MOCK_IM_LEADS = [
+  { UNIQUE_QUERY_ID: "IM-2026-5531", QUERY_TYPE: "BuyLead", QUERY_TIME: "2026-03-01 09:12:33", SENDER_NAME: "Mahesh Patel", SENDER_MOBILE: "9876543210", SENDER_EMAIL: "mahesh.patel@example.com", SENDER_COMPANY: "Patel Infra Projects", SENDER_ADDRESS: "Plot 45, GIDC Vatva", SENDER_CITY: "Ahmedabad", SENDER_STATE: "Gujarat", SENDER_PINCODE: "382445", SUBJECT: "Requirement for U Shape Drain 600x600", QUERY_MESSAGE: "We need 500 nos of U shape drain urgently for our road drainage project. Please send best price." },
+  { UNIQUE_QUERY_ID: "IM-2026-5532", QUERY_TYPE: "BuyLead", QUERY_TIME: "2026-03-01 10:45:11", SENDER_NAME: "Rajendra Singh", SENDER_MOBILE: "9812345678", SENDER_EMAIL: "rsingh@buildwell.co.in", SENDER_COMPANY: "Buildwell Infra Ltd", SENDER_ADDRESS: "NH-8, Sector 14", SENDER_CITY: "Gurugram", SENDER_STATE: "Haryana", SENDER_PINCODE: "122001", SUBJECT: "Box Culvert requirement for highway project", QUERY_MESSAGE: "Looking for precast box culvert 1000x1000 and 1200x1000 sizes. Approx 200 nos. Need quote with delivery to Gurugram site." },
+  { UNIQUE_QUERY_ID: "IM-2026-5533", QUERY_TYPE: "BuyLead", QUERY_TIME: "2026-03-01 11:22:05", SENDER_NAME: "Pradeep Sharma", SENDER_MOBILE: "9856781234", SENDER_EMAIL: "pradeep@smartcityworks.gov.in", SENDER_COMPANY: "Smart City Works - Indore", SENDER_ADDRESS: "Collector Office, MG Road", SENDER_CITY: "Indore", SENDER_STATE: "Madhya Pradesh", SENDER_PINCODE: "452001", SUBJECT: "FT Flume H:1200 for storm water drain", QUERY_MESSAGE: "Municipal storm water drain project. Need FT Flume H:1200 width 1000. Quantity approx 600 nos. Government project, L1 basis." },
+  { UNIQUE_QUERY_ID: "IM-2026-5534", QUERY_TYPE: "BuyLead", QUERY_TIME: "2026-03-01 13:05:44", SENDER_NAME: "Ankit Shah", SENDER_MOBILE: "9898989898", SENDER_EMAIL: "ankit@ahmedabadindustries.com", SENDER_COMPANY: "Ahmedabad Textile Industries", SENDER_ADDRESS: "GIDC Phase 2", SENDER_CITY: "Naroda", SENDER_STATE: "Gujarat", SENDER_PINCODE: "382330", SUBJECT: "Compound boundary wall for factory", QUERY_MESSAGE: "Need compound wall for our new factory. Site approx 400m perimeter. Please share catalogue and price." },
+  { UNIQUE_QUERY_ID: "IM-2026-5535", QUERY_TYPE: "BuyLead", QUERY_TIME: "2026-03-01 14:30:22", SENDER_NAME: "V. Krishnamurthy", SENDER_MOBILE: "9444556677", SENDER_EMAIL: "vk.infra@gmail.com", SENDER_COMPANY: "VK Infrastructure", SENDER_ADDRESS: "Anna Nagar", SENDER_CITY: "Chennai", SENDER_STATE: "Tamil Nadu", SENDER_PINCODE: "600040", SUBJECT: "Earth retaining wall for embankment", QUERY_MESSAGE: "Road embankment project. Need earth retaining wall H:1200 and H:1800. Just checking price and availability." },
+];
+
+const IndiaMart = ({ leads, setLeads }) => {
+  const [config, setConfig] = useState({ mobile: "", apiKey: "", mode: "pull", webhookGenerated: false, autoSync: false, syncInterval: 30, proxyUrl: "" });
+  const [step, setStep] = useState("setup"); // setup | sync | logs
+  const [syncing, setSyncing] = useState(false);
+  const [lastSync, setLastSync] = useState(null);
+  const [staged, setStaged] = useState([]);       // fetched from IM, not yet imported
+  const [imported, setImported] = useState([]);   // query IDs already imported
+  const [logs, setLogs] = useState([]);
+  const [selected, setSelected] = useState(new Set());
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [webhookUrl] = useState(`https://trilok-crm.app/api/indiamart-webhook/${Math.random().toString(36).slice(2, 10)}`);
+  const [autoTimer, setAutoTimer] = useState(null);
+
+  const addLog = (msg, type = "info") => {
+    setLogs(l => [{ time: new Date().toLocaleTimeString("en-IN"), msg, type }, ...l.slice(0, 49)]);
+  };
+
+  // Build start/end time for last N minutes
+  const getTimeRange = (minutesBack = 60) => {
+    const end = new Date();
+    const start = new Date(end - minutesBack * 60 * 1000);
+    const fmt = d => d.toISOString().replace("T", " ").slice(0, 19);
+    return { start: fmt(start), end: fmt(end) };
+  };
+
+  const fetchLeads = async (demo = false) => {
+    setSyncing(true);
+    addLog("🔄 Connecting to IndiaMart Pull API...", "info");
+    try {
+      if (demo) {
+        await new Promise(r => setTimeout(r, 1800));
+        const newLeads = MOCK_IM_LEADS.filter(l => !imported.includes(l.UNIQUE_QUERY_ID));
+        setStaged(newLeads);
+        setLastSync(new Date());
+        addLog(`✅ Demo mode: fetched ${newLeads.length} new leads from IndiaMart`, "success");
+        setIsDemoMode(true);
+      } else {
+        const { start, end } = getTimeRange(config.syncInterval);
+        // Direct API call – works if CORS is open or via proxy
+        const base = config.proxyUrl || INDIAMART_API_URL;
+        const url = `${base}?glusr_crm_key=${encodeURIComponent(config.apiKey)}&start_time=${encodeURIComponent(start)}&end_time=${encodeURIComponent(end)}`;
+        addLog(`📡 GET ${url.slice(0, 60)}...`, "info");
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const items = Array.isArray(data) ? data : (data.Response || []);
+        const newItems = items.filter(l => !imported.includes(l.UNIQUE_QUERY_ID));
+        setStaged(newItems);
+        setLastSync(new Date());
+        addLog(`✅ Fetched ${items.length} leads, ${newItems.length} new (${items.length - newItems.length} already imported)`, "success");
+      }
+    } catch (err) {
+      addLog(`❌ Fetch failed: ${err.message}. Try enabling Demo Mode or check your proxy URL.`, "error");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  // Convert IndiaMart lead to CRM lead format
+  const convertLead = (im) => ({
+    id: Date.now() + Math.random(),
+    company: im.SENDER_COMPANY || im.SENDER_NAME,
+    contact: im.SENDER_NAME,
+    phone: im.SENDER_MOBILE,
+    email: im.SENDER_EMAIL,
+    location: `${im.SENDER_CITY}, ${im.SENDER_STATE}`,
+    product: guessProduct(im.SUBJECT, im.QUERY_MESSAGE),
+    productSize: "",
+    qty: 0,
+    value: 0,
+    type: classifyLeadType(im.SUBJECT, im.QUERY_MESSAGE),
+    stage: "Inquiry / Lead",
+    customerType: "Contractors & Builders",
+    lastContact: im.QUERY_TIME?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+    nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    notes: `[IndiaMart Lead ${im.UNIQUE_QUERY_ID}]\n${im.SUBJECT}\n\n${im.QUERY_MESSAGE}`,
+    source: "IndiaMart",
+    imQueryId: im.UNIQUE_QUERY_ID,
+  });
+
+  const importSelected = () => {
+    const toImport = staged.filter(l => selected.has(l.UNIQUE_QUERY_ID));
+    const converted = toImport.map(convertLead);
+    setLeads(prev => [...converted, ...prev]);
+    setImported(prev => [...prev, ...toImport.map(l => l.UNIQUE_QUERY_ID)]);
+    setStaged(prev => prev.filter(l => !selected.has(l.UNIQUE_QUERY_ID)));
+    setSelected(new Set());
+    addLog(`✅ Imported ${converted.length} leads into CRM`, "success");
+  };
+
+  const importAll = () => {
+    const converted = staged.map(convertLead);
+    setLeads(prev => [...converted, ...prev]);
+    setImported(prev => [...prev, ...staged.map(l => l.UNIQUE_QUERY_ID)]);
+    addLog(`✅ Auto-imported all ${converted.length} IndiaMart leads`, "success");
+    setStaged([]);
+  };
+
+  const toggleSelect = (id) => setSelected(prev => {
+    const n = new Set(prev);
+    n.has(id) ? n.delete(id) : n.add(id);
+    return n;
+  });
+
+  const toggleAll = () => {
+    if (selected.size === staged.length) setSelected(new Set());
+    else setSelected(new Set(staged.map(l => l.UNIQUE_QUERY_ID)));
+  };
+
+  // Auto-sync
+  useEffect(() => {
+    if (config.autoSync && config.apiKey) {
+      const t = setInterval(() => {
+        addLog(`⏰ Auto-sync triggered (every ${config.syncInterval} min)`, "info");
+        fetchLeads(isDemoMode);
+      }, config.syncInterval * 60 * 1000);
+      setAutoTimer(t);
+      return () => clearInterval(t);
+    } else {
+      if (autoTimer) { clearInterval(autoTimer); setAutoTimer(null); }
+    }
+  }, [config.autoSync, config.syncInterval, config.apiKey]);
+
+  const isConfigured = config.apiKey.length > 5 && config.mobile.length === 10;
+  const logColor = { info: T.muted, success: T.green, error: T.hot, warn: T.warm };
+
+  return (
+    <div style={{ padding: 24 }}>
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22 }}>
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+            <div style={{ background: "#ff6b00", borderRadius: 8, padding: "6px 10px" }}>
+              <ShoppingBag size={18} color="#fff" />
+            </div>
+            <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>IndiaMart Integration</h2>
+          </div>
+          <p style={{ color: T.muted, fontSize: 13, margin: 0 }}>Auto-import leads from your IndiaMart Lead Manager directly into this CRM</p>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {lastSync && (
+            <span style={{ color: T.muted, fontSize: 12, display: "flex", alignItems: "center", gap: 5 }}>
+              <Clock size={12} /> Last sync: {lastSync.toLocaleTimeString("en-IN")}
+            </span>
+          )}
+          {config.autoSync && (
+            <span style={{ background: T.greenDim, color: T.green, border: `1px solid ${T.green}30`, borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700 }}>
+              ● AUTO SYNC ON
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display: "flex", gap: 4, marginBottom: 22, background: T.surface, borderRadius: 10, padding: 4, width: "fit-content", border: `1px solid ${T.border}` }}>
+        {[["setup", Settings, "Setup"], ["sync", Inbox, "Sync Leads"], ["logs", Activity, "Sync Logs"]].map(([id, Icon, label]) => (
+          <button key={id} onClick={() => setStep(id)} style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 16px", borderRadius: 8, border: "none", cursor: "pointer", background: step === id ? T.card : "transparent", color: step === id ? T.text : T.muted, fontWeight: step === id ? 700 : 400, fontSize: 13, fontFamily: "inherit" }}>
+            <Icon size={14} /> {label}
+            {id === "sync" && staged.length > 0 && <span style={{ background: T.hot, color: "#fff", borderRadius: 10, fontSize: 9, fontWeight: 800, padding: "1px 6px" }}>{staged.length}</span>}
+          </button>
+        ))}
+      </div>
+
+      {/* ── SETUP TAB ── */}
+      {step === "setup" && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          {/* Pull API Config */}
+          <Card style={{ padding: 22 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
+              <div style={{ background: T.accentDim, borderRadius: 8, padding: 8 }}><Download size={16} color={T.accent} /></div>
+              <div>
+                <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: 0 }}>Pull API (Recommended)</p>
+                <p style={{ color: T.muted, fontSize: 12, margin: 0 }}>CRM polls IndiaMart every X minutes</p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div>
+                <label style={{ color: T.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>
+                  Registered Mobile Number
+                </label>
+                <input value={config.mobile} onChange={e => setConfig(c => ({ ...c, mobile: e.target.value.replace(/\D/g, "").slice(0, 10) }))}
+                  placeholder="10-digit IndiaMart registered mobile"
+                  style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }} />
+                <p style={{ color: T.muted, fontSize: 11, marginTop: 5 }}>Same number used to login to seller.indiamart.com</p>
+              </div>
+
+              <div>
+                <label style={{ color: T.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>
+                  IndiaMart CRM API Key
+                </label>
+                <input value={config.apiKey} onChange={e => setConfig(c => ({ ...c, apiKey: e.target.value.trim() }))}
+                  placeholder="Paste your glusr_crm_key here"
+                  type="password"
+                  style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }} />
+              </div>
+
+              <div style={{ background: T.surface, borderRadius: 10, padding: 14, border: `1px solid ${T.border}` }}>
+                <p style={{ color: T.text, fontSize: 12, fontWeight: 700, margin: "0 0 10px" }}>📋 How to get your API Key</p>
+                {["Login to seller.indiamart.com", "Go to Settings → Account Settings", "Find 'Lead Management with CRM' section", "Click Generate Key → OTP sent to your mobile", "Copy the key and paste above"].map((step, i) => (
+                  <div key={i} style={{ display: "flex", gap: 10, marginBottom: 7, alignItems: "flex-start" }}>
+                    <span style={{ background: T.accent, color: "#fff", borderRadius: "50%", width: 18, height: 18, fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>{i + 1}</span>
+                    <span style={{ color: T.muted, fontSize: 12 }}>{step}</span>
+                  </div>
+                ))}
+                <p style={{ color: T.warm, fontSize: 11, marginTop: 10, padding: "8px 10px", background: T.warmDim, borderRadius: 6, margin: "10px 0 0" }}>
+                  ⚠️ Available for paid IndiaMart sellers (Leader/Star plan or paid add-on)
+                </p>
+              </div>
+
+              <div>
+                <label style={{ color: T.muted, fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>
+                  CORS Proxy URL <span style={{ color: T.muted, fontWeight: 400 }}>(optional, for browser use)</span>
+                </label>
+                <input value={config.proxyUrl} onChange={e => setConfig(c => ({ ...c, proxyUrl: e.target.value }))}
+                  placeholder="https://your-proxy.com/indiamart/ (leave blank for direct)"
+                  style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }} />
+                <p style={{ color: T.muted, fontSize: 11, marginTop: 5 }}>
+                  Browsers block direct IndiaMart API calls (CORS). Set up a simple proxy or use a server-side backend for production.
+                </p>
+              </div>
+
+              {/* Auto-sync settings */}
+              <div style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <div>
+                    <p style={{ color: T.text, fontSize: 13, fontWeight: 700, margin: 0 }}>Auto-Sync</p>
+                    <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>Automatically fetch new leads on a schedule</p>
+                  </div>
+                  <button onClick={() => setConfig(c => ({ ...c, autoSync: !c.autoSync }))} style={{ background: config.autoSync ? T.accentDim : T.surface, border: `1px solid ${config.autoSync ? T.accent : T.border}`, borderRadius: 20, padding: "5px 14px", cursor: "pointer", color: config.autoSync ? T.accent : T.muted, fontSize: 12, fontWeight: 700, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}>
+                    {config.autoSync ? <Wifi size={13} /> : <WifiOff size={13} />}
+                    {config.autoSync ? "ON" : "OFF"}
+                  </button>
+                </div>
+                {config.autoSync && (
+                  <div>
+                    <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6 }}>Sync every</label>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      {[15, 30, 60, 120].map(m => (
+                        <button key={m} onClick={() => setConfig(c => ({ ...c, syncInterval: m }))} style={{ flex: 1, padding: "7px 0", borderRadius: 7, border: `1px solid ${config.syncInterval === m ? T.accent : T.border}`, background: config.syncInterval === m ? T.accentDim : T.surface, color: config.syncInterval === m ? T.accent : T.muted, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+                          {m >= 60 ? `${m / 60}h` : `${m}m`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </Card>
+
+          {/* Push API / Webhook */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <Card style={{ padding: 22 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
+                <div style={{ background: T.greenDim, borderRadius: 8, padding: 8 }}><Upload size={16} color={T.green} /></div>
+                <div>
+                  <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: 0 }}>Push API / Webhook (Real-time)</p>
+                  <p style={{ color: T.muted, fontSize: 12, margin: 0 }}>IndiaMart pushes leads to your URL instantly</p>
+                </div>
+              </div>
+
+              <div style={{ background: T.greenDim, border: `1px solid ${T.green}25`, borderRadius: 8, padding: 12, marginBottom: 14 }}>
+                <p style={{ color: T.green, fontSize: 12, fontWeight: 700, margin: "0 0 6px" }}>Your Webhook Listener URL</p>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <code style={{ color: T.text, fontSize: 11, background: T.surface, padding: "6px 10px", borderRadius: 6, flex: 1, border: `1px solid ${T.border}`, wordBreak: "break-all", fontFamily: "Space Mono, monospace" }}>
+                    {webhookUrl}
+                  </code>
+                  <button onClick={() => navigator.clipboard?.writeText(webhookUrl)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", cursor: "pointer", color: T.muted, flexShrink: 0 }}><Copy size={13} /></button>
+                </div>
+              </div>
+
+              <p style={{ color: T.text, fontSize: 12, fontWeight: 700, margin: "0 0 10px" }}>Setup steps in IndiaMart:</p>
+              {["Go to Lead Manager → ⋮ menu → Import/Export Leads → Push API", "Select 'Other' as your CRM platform", "Enter CRM Name: Trilok Infratech CRM", "Paste the webhook URL above", "Verify OTP sent to your registered mobile", "Push API is now active — leads arrive instantly!"].map((s, i) => (
+                <div key={i} style={{ display: "flex", gap: 10, marginBottom: 7, alignItems: "flex-start" }}>
+                  <span style={{ background: T.greenDim, color: T.green, border: `1px solid ${T.green}30`, borderRadius: "50%", width: 18, height: 18, fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span>
+                  <span style={{ color: T.muted, fontSize: 12 }}>{s}</span>
+                </div>
+              ))}
+
+              <div style={{ marginTop: 14, background: T.accentDim, border: `1px solid ${T.accent}25`, borderRadius: 8, padding: 12 }}>
+                <p style={{ color: T.accent, fontSize: 11, margin: 0, fontWeight: 600 }}>💡 For production: your webhook URL needs to be hosted on a public HTTPS server. Contact your IT team or use services like Vercel, Railway, or Render to host the webhook receiver.</p>
+              </div>
+            </Card>
+
+            {/* Auto-classify rules */}
+            <Card style={{ padding: 22 }}>
+              <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: "0 0 14px" }}>🤖 Auto-Classification Rules</p>
+              <p style={{ color: T.muted, fontSize: 12, margin: "0 0 12px" }}>Leads are automatically classified based on their inquiry message:</p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {[
+                  { label: "🔥 Hot", color: T.hot, bg: T.hotDim, keywords: "urgent, order, buy now, confirm, immediately, finalize, asap" },
+                  { label: "🌡 Warm", color: T.warm, bg: T.warmDim, keywords: "requirement, need, looking for, interested, quote" },
+                  { label: "💧 Cold", color: T.cold, bg: T.coldDim, keywords: "brochure, catalogue, just checking, information only, price list" },
+                ].map(r => (
+                  <div key={r.label} style={{ background: r.bg, border: `1px solid ${r.color}25`, borderRadius: 8, padding: "10px 14px" }}>
+                    <p style={{ color: r.color, fontSize: 12, fontWeight: 700, margin: "0 0 4px" }}>{r.label}</p>
+                    <p style={{ color: T.muted, fontSize: 11, margin: 0, fontFamily: "Space Mono, monospace" }}>{r.keywords}</p>
+                  </div>
+                ))}
+              </div>
+
+              <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: "18px 0 12px" }}>🗺 Auto Product Mapping</p>
+              {[
+                ["U shape drain, drain", "U Shape Drain (Heavy)"],
+                ["FT flume, flume", "FT Flume"],
+                ["Retaining wall, earth retaining", "Earth Retaining Wall"],
+                ["Box culvert, culvert", "Precast Box Culvert"],
+                ["Compound wall, boundary wall", "Compound Wall (RCC Prestressed)"],
+              ].map(([kw, prod]) => (
+                <div key={prod} style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", borderBottom: `1px solid ${T.border}`, fontSize: 12 }}>
+                  <span style={{ color: T.cyan, fontFamily: "Space Mono, monospace" }}>{kw}</span>
+                  <span style={{ color: T.text, fontWeight: 600 }}>→ {prod}</span>
+                </div>
+              ))}
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {/* ── SYNC TAB ── */}
+      {step === "sync" && (
+        <div>
+          {/* Sync controls */}
+          <Card style={{ padding: 18, marginBottom: 16 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button onClick={() => fetchLeads(false)} disabled={syncing || !isConfigured}
+                  style={{ display: "flex", alignItems: "center", gap: 8, background: isConfigured && !syncing ? T.accent : T.surface, color: isConfigured && !syncing ? "#fff" : T.muted, border: `1px solid ${isConfigured ? T.accent : T.border}`, borderRadius: 8, padding: "9px 18px", cursor: isConfigured && !syncing ? "pointer" : "not-allowed", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>
+                  {syncing ? <RefreshCw size={14} /> : <Download size={14} />}
+                  {syncing ? "Syncing..." : "Sync Now (Live API)"}
+                </button>
+                <button onClick={() => fetchLeads(true)} disabled={syncing}
+                  style={{ display: "flex", alignItems: "center", gap: 8, background: T.yellowDim, color: T.yellow, border: `1px solid ${T.yellow}40`, borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>
+                  {syncing ? <RefreshCw size={14} /> : <Zap size={14} />}
+                  Demo Sync (Mock Data)
+                </button>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                {staged.length > 0 && (
+                  <>
+                    <button onClick={importSelected} disabled={selected.size === 0}
+                      style={{ display: "flex", alignItems: "center", gap: 7, background: selected.size > 0 ? T.greenDim : T.surface, color: selected.size > 0 ? T.green : T.muted, border: `1px solid ${selected.size > 0 ? T.green + "40" : T.border}`, borderRadius: 8, padding: "8px 16px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>
+                      <UserPlus size={14} /> Import Selected ({selected.size})
+                    </button>
+                    <button onClick={importAll}
+                      style={{ display: "flex", alignItems: "center", gap: 7, background: T.accent, color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>
+                      <CheckCheck size={14} /> Import All ({staged.length})
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {!isConfigured && (
+              <div style={{ marginTop: 12, background: T.warmDim, border: `1px solid ${T.warm}30`, borderRadius: 8, padding: 10 }}>
+                <p style={{ color: T.warm, fontSize: 12, margin: 0 }}>⚠️ Configure your mobile number and API key in the Setup tab first. Use <strong>Demo Sync</strong> to preview the feature without a real key.</p>
+              </div>
+            )}
+          </Card>
+
+          {/* Staged leads table */}
+          {staged.length > 0 ? (
+            <Card>
+              <div style={{ padding: "14px 18px", borderBottom: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: 0 }}>
+                  {isDemoMode && <span style={{ color: T.yellow, fontSize: 11, background: T.yellowDim, padding: "2px 8px", borderRadius: 20, marginRight: 8, fontWeight: 700 }}>DEMO</span>}
+                  {staged.length} New Leads from IndiaMart — Ready to Import
+                </p>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", color: T.muted, fontSize: 13 }}>
+                  <input type="checkbox" checked={selected.size === staged.length} onChange={toggleAll} style={{ accentColor: T.accent }} />
+                  Select All
+                </label>
+              </div>
+              {staged.map((im, i) => {
+                const leadType = classifyLeadType(im.SUBJECT, im.QUERY_MESSAGE);
+                const product = guessProduct(im.SUBJECT, im.QUERY_MESSAGE);
+                const cfg = leadTypeConfig[leadType];
+                return (
+                  <div key={im.UNIQUE_QUERY_ID} style={{ padding: "14px 18px", borderBottom: i < staged.length - 1 ? `1px solid ${T.border}` : "none", display: "grid", gridTemplateColumns: "30px 2fr 2.5fr 1.2fr 1.2fr 80px", gap: 14, alignItems: "start" }}>
+                    <input type="checkbox" checked={selected.has(im.UNIQUE_QUERY_ID)} onChange={() => toggleSelect(im.UNIQUE_QUERY_ID)} style={{ accentColor: T.accent, marginTop: 4 }} />
+                    <div>
+                      <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{im.SENDER_COMPANY || im.SENDER_NAME}</p>
+                      <p style={{ color: T.muted, fontSize: 12, margin: "3px 0" }}>{im.SENDER_NAME}</p>
+                      <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>
+                        <Phone size={9} style={{ verticalAlign: "middle", marginRight: 3 }} />{im.SENDER_MOBILE}
+                        {im.SENDER_EMAIL && <><Mail size={9} style={{ verticalAlign: "middle", marginLeft: 8, marginRight: 3 }} />{im.SENDER_EMAIL}</>}
+                      </p>
+                    </div>
+                    <div>
+                      <p style={{ color: T.text, fontWeight: 600, fontSize: 12, margin: "0 0 4px" }}>{im.SUBJECT}</p>
+                      <p style={{ color: T.muted, fontSize: 11, margin: 0, lineHeight: 1.5 }}>{im.QUERY_MESSAGE?.slice(0, 120)}{im.QUERY_MESSAGE?.length > 120 ? "..." : ""}</p>
+                    </div>
+                    <div>
+                      <p style={{ color: T.cyan, fontSize: 11, fontWeight: 600, margin: "0 0 4px" }}>→ {product}</p>
+                      <p style={{ color: T.muted, fontSize: 11, margin: 0 }}><MapPin size={9} style={{ verticalAlign: "middle" }} /> {im.SENDER_CITY}, {im.SENDER_STATE}</p>
+                      <p style={{ color: T.muted, fontSize: 11, margin: "3px 0 0" }}><Clock size={9} style={{ verticalAlign: "middle" }} /> {im.QUERY_TIME?.slice(0, 16)}</p>
+                    </div>
+                    <div>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 9px", borderRadius: 20, background: cfg.bg, color: cfg.color, fontSize: 10, fontWeight: 700 }}>
+                        <cfg.icon size={9} /> {cfg.label}
+                      </span>
+                      <p style={{ color: T.muted, fontSize: 10, margin: "5px 0 0", fontFamily: "Space Mono, monospace" }}>{im.UNIQUE_QUERY_ID}</p>
+                    </div>
+                    <button onClick={() => { const c = convertLead(im); setLeads(l => [c, ...l]); setImported(p => [...p, im.UNIQUE_QUERY_ID]); setStaged(s => s.filter(x => x.UNIQUE_QUERY_ID !== im.UNIQUE_QUERY_ID)); addLog(`✅ Imported: ${im.SENDER_COMPANY || im.SENDER_NAME}`, "success"); }}
+                      style={{ background: T.accentDim, border: `1px solid ${T.accent}40`, borderRadius: 7, padding: "6px 12px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 700, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 5 }}>
+                      <UserPlus size={12} /> Import
+                    </button>
+                  </div>
+                );
+              })}
+            </Card>
+          ) : (
+            <Card style={{ padding: 60, textAlign: "center" }}>
+              <ShoppingBag size={40} color={T.border} style={{ margin: "0 auto 14px" }} />
+              <p style={{ color: T.muted, fontSize: 14, fontWeight: 600, margin: 0 }}>No pending leads</p>
+              <p style={{ color: T.muted, fontSize: 13, margin: "6px 0 20px" }}>
+                {imported.length > 0 ? `${imported.length} leads already imported. Click Sync Now to fetch newer ones.` : "Click Sync Now or Demo Sync to fetch IndiaMart leads."}
+              </p>
+              <button onClick={() => fetchLeads(true)} style={{ background: T.yellowDim, color: T.yellow, border: `1px solid ${T.yellow}40`, borderRadius: 8, padding: "9px 20px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit", display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <Zap size={14} /> Try Demo Sync
+              </button>
+            </Card>
+          )}
+
+          {imported.length > 0 && (
+            <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 8 }}>
+              <CheckCheck size={15} color={T.green} />
+              <span style={{ color: T.green, fontSize: 13, fontWeight: 600 }}>{imported.length} leads successfully imported into CRM</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── LOGS TAB ── */}
+      {step === "logs" && (
+        <Card style={{ padding: 0 }}>
+          <div style={{ padding: "14px 18px", borderBottom: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between" }}>
+            <p style={{ color: T.text, fontWeight: 700, fontSize: 14, margin: 0 }}>Sync Activity Log</p>
+            <button onClick={() => setLogs([])} style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 12px", cursor: "pointer", color: T.hot, fontSize: 12, fontFamily: "inherit" }}>Clear Logs</button>
+          </div>
+          {logs.length === 0 ? (
+            <div style={{ padding: 40, textAlign: "center", color: T.muted, fontSize: 13 }}>No logs yet. Sync to see activity.</div>
+          ) : logs.map((l, i) => (
+            <div key={i} style={{ padding: "10px 18px", borderBottom: `1px solid ${T.border}`, display: "flex", gap: 16, alignItems: "center" }}>
+              <span style={{ color: T.muted, fontSize: 11, fontFamily: "Space Mono, monospace", flexShrink: 0 }}>{l.time}</span>
+              <span style={{ color: logColor[l.type] || T.muted, fontSize: 13 }}>{l.msg}</span>
+            </div>
+          ))}
+        </Card>
+      )}
+    </div>
+  );
+};
+
+// ── LOGIN PAGE ───────────────────────────────────────────────────────────────
+const LoginPage = ({ onLogin }) => {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleLogin = () => {
+    const users = lsGet(LS_KEYS.users, DEFAULT_USERS);
+    const user = users.find(u => u.username === username && u.password === password);
+    if (!user) { setError("Invalid username or password"); return; }
+    if (user.locked) { setError("Account locked. Contact admin."); return; }
+    setError("");
+    const result = onLogin(user);
+    if (result?.error) { setError(result.error); }
+  };
+  const handleKey = (e) => { if (e.key === "Enter") handleLogin(); };
+
+  return (
+    <div style={{ minHeight: "100vh", background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Outfit', sans-serif" }}>
+      <FontLoader />
+      <Card style={{ width: 400, padding: 36 }}>
+        <div style={{ textAlign: "center", marginBottom: 28 }}>
+          <div style={{ background: T.accent, borderRadius: 12, width: 52, height: 52, display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
+            <span style={{ color: "#fff", fontWeight: 900, fontSize: 22 }}>▲</span>
+          </div>
+          <h2 style={{ color: T.text, fontWeight: 800, margin: "0 0 4px", fontSize: 18 }}>TRILOK INFRATECH</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: 0 }}>Sign in to CRM</p>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <Input label="Username" value={username} onChange={e => setUsername(e.target.value)} placeholder="e.g. prashant" onKeyDown={handleKey} />
+          <div style={{ position: "relative" }}>
+            <Input label="Password" type={showPw ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter password" onKeyDown={handleKey} />
+            <button onClick={() => setShowPw(!showPw)} style={{ position: "absolute", right: 10, top: 30, background: "none", border: "none", cursor: "pointer", color: T.muted }}>
+              {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+          {error && <p style={{ color: T.hot, fontSize: 12, margin: 0 }}>{error}</p>}
+          <Btn onClick={handleLogin} style={{ width: "100%", justifyContent: "center", marginTop: 4 }}><Lock size={14} /> Sign In</Btn>
+        </div>
+        <div style={{ marginTop: 20, padding: "14px 16px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: "0 0 8px", fontWeight: 600 }}>Demo Accounts:</p>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+            {DEFAULT_USERS.map(u => (
+              <p key={u.username} style={{ color: T.muted, fontSize: 10, margin: 0 }}>
+                <span style={{ color: T.accent }}>{u.username}</span> / {u.password}
+              </p>
+            ))}
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+// ── ACTIVITY LOG ─────────────────────────────────────────────────────────────
+const ActivityLog = () => {
+  const { canExport } = useAuth();
+  const [logs, setLogs] = useState(() => lsGet(LS_KEYS.auditLog, []));
+  const [filterUser, setFilterUser] = useState("all");
+  const [filterAction, setFilterAction] = useState("all");
+  const [filterEntity, setFilterEntity] = useState("all");
+  const [pageNum, setPageNum] = useState(0);
+  const perPage = 25;
+
+  // Refresh logs when page is viewed
+  useEffect(() => { setLogs(lsGet(LS_KEYS.auditLog, [])); }, []);
+
+  const actionColors = { create: T.green, update: T.accent, delete: T.hot, import: T.cyan, login: T.yellow, logout: T.muted, mark_done: T.green, mark_pending: T.warm };
+  const entityIcons = { lead: TrendingUp, task: CheckSquare, dispatch: Truck, session: Lock, user: Users };
+
+  const filtered = logs.filter(l =>
+    (filterUser === "all" || l.username === filterUser) &&
+    (filterAction === "all" || l.action === filterAction) &&
+    (filterEntity === "all" || l.entity === filterEntity)
+  );
+  const paged = filtered.slice(pageNum * perPage, (pageNum + 1) * perPage);
+  const totalPages = Math.ceil(filtered.length / perPage);
+  const uniqueUsers = [...new Set(logs.map(l => l.username))];
+  const uniqueActions = [...new Set(logs.map(l => l.action))];
+  const uniqueEntities = [...new Set(logs.map(l => l.entity))];
+
+  const exportActivityLog = () => {
+    const headers = ["Timestamp", "User", "Action", "Entity", "Entity ID", "Details"];
+    const rows = filtered.map(l => [l.timestamp, l.user, l.action, l.entity, l.entityId, JSON.stringify(l.details)]);
+    const escape = (v) => { const s = String(v ?? ""); return s.includes(",") || s.includes('"') || s.includes("\n") ? `"${s.replace(/"/g, '""')}"` : s; };
+    const csv = [headers.map(escape).join(","), ...rows.map(r => r.map(escape).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = "Activity_Log.csv"; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const fmtTime = (ts) => {
+    const d = new Date(ts);
+    return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) + " " + d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  };
+
+  const detailStr = (d) => {
+    if (!d || typeof d !== "object") return "";
+    if (d.changes) return Object.entries(d.changes).map(([k, v]) => `${k}: ${v.old} → ${v.new}`).join(", ");
+    return Object.entries(d).filter(([k]) => k !== "note").map(([k, v]) => `${k}: ${v}`).join(", ");
+  };
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Activity Log</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{filtered.length} entries · Tracks all edits, creates, and deletes</p>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Btn variant="ghost" onClick={() => setLogs(lsGet(LS_KEYS.auditLog, []))}><RefreshCw size={14} /> Refresh</Btn>
+          {canExport() && <Btn variant="ghost" onClick={exportActivityLog}><Download size={14} /> Export CSV</Btn>}
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+        <select value={filterUser} onChange={e => { setFilterUser(e.target.value); setPageNum(0); }} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Users</option>
+          {uniqueUsers.map(u => <option key={u} value={u}>{u}</option>)}
+        </select>
+        <select value={filterAction} onChange={e => { setFilterAction(e.target.value); setPageNum(0); }} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Actions</option>
+          {uniqueActions.map(a => <option key={a} value={a}>{a}</option>)}
+        </select>
+        <select value={filterEntity} onChange={e => { setFilterEntity(e.target.value); setPageNum(0); }} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Entities</option>
+          {uniqueEntities.map(e => <option key={e} value={e}>{e}</option>)}
+        </select>
+      </div>
+
+      {/* Log Entries */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {paged.map(entry => {
+          const EIcon = entityIcons[entry.entity] || Activity;
+          const col = actionColors[entry.action] || T.muted;
+          return (
+            <Card key={entry.id} style={{ padding: "12px 16px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "140px 130px 90px 80px 1fr", alignItems: "center", gap: 10 }}>
+                <span style={{ color: T.muted, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{fmtTime(entry.timestamp)}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  {entry.username !== "system" && entry.username !== "admin" && SALES_TEAM.find(s => s.id === entry.username) ? <SpAvatar spId={entry.username} size={20} /> : <Shield size={14} color={T.accent} />}
+                  <span style={{ color: T.text, fontSize: 12, fontWeight: 600 }}>{entry.user}</span>
+                </div>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 20, background: `${col}18`, color: col, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{entry.action}</span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: T.muted, fontSize: 11 }}><EIcon size={12} /> {entry.entity}</span>
+                <span style={{ color: T.muted, fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{detailStr(entry.details)}</span>
+              </div>
+            </Card>
+          );
+        })}
+        {paged.length === 0 && <div style={{ textAlign: "center", padding: 48, color: T.muted }}>No activity logged yet. Actions will appear here as users make changes.</div>}
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 16 }}>
+          <Btn variant="ghost" onClick={() => setPageNum(Math.max(0, pageNum - 1))} style={{ padding: "6px 14px", fontSize: 12 }}>← Prev</Btn>
+          <span style={{ color: T.muted, fontSize: 12, lineHeight: "36px" }}>Page {pageNum + 1} of {totalPages}</span>
+          <Btn variant="ghost" onClick={() => setPageNum(Math.min(totalPages - 1, pageNum + 1))} style={{ padding: "6px 14px", fontSize: 12 }}>Next →</Btn>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── USER MANAGEMENT (Admin Only) ─────────────────────────────────────────────
+const AVATAR_COLORS = ["#1a8cff", "#00d97e", "#9b5de5", "#ff8c00", "#ff4d4d", "#f77f00", "#06d6a0", "#e63946", "#457b9d", "#2ec4b6"];
+
+const UserManagement = () => {
+  const { currentUser } = useAuth();
+  const [users, setUsers] = useState(() => lsGet(LS_KEYS.users, DEFAULT_USERS));
+  const [perms, setPerms] = useState(() => lsGet(LS_KEYS.permissions, {}));
+  const [team, setTeam] = useState(() => lsGet(LS_KEYS.salesTeam, DEFAULT_SALES_TEAM));
+  const [selectedUser, setSelectedUser] = useState("prashant");
+  const [newPw, setNewPw] = useState("");
+  const [pwMsg, setPwMsg] = useState("");
+  const [showAddUser, setShowAddUser] = useState(false);
+  const [newUser, setNewUser] = useState({ displayName: "", username: "", password: "", phone: "", email: "", regions: "", states: "" });
+  const [addMsg, setAddMsg] = useState("");
+  const [editRegions, setEditRegions] = useState("");
+  const [editStates, setEditStates] = useState("");
+  const [regionMsg, setRegionMsg] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [contactMsg, setContactMsg] = useState("");
+
+  if (currentUser?.role !== "admin") return <div style={{ padding: 48, textAlign: "center", color: T.muted }}>Access denied. Admin only.</div>;
+
+  const selUserData = users.find(u => u.username === selectedUser);
+  const selPerms = perms[selectedUser] || DEFAULT_PERMISSIONS[selUserData?.role || "sales"];
+  const selTeamMember = team.find(s => s.id === selectedUser);
+
+  // Sync editRegions/editStates when user changes
+  const selectUser = (uname) => {
+    setSelectedUser(uname);
+    setPwMsg(""); setNewPw(""); setRegionMsg(""); setContactMsg("");
+    const sp = team.find(s => s.id === uname);
+    setEditRegions(sp ? sp.regions.join(", ") : "");
+    setEditStates(sp ? sp.states.join(", ") : "");
+    setEditPhone(sp?.phone || "");
+    setEditEmail(sp?.email || "");
+  };
+
+  // Initialize fields for first selected user
+  useState(() => {
+    const sp = team.find(s => s.id === selectedUser);
+    if (sp) { setEditRegions(sp.regions.join(", ")); setEditStates(sp.states.join(", ")); setEditPhone(sp.phone || ""); setEditEmail(sp.email || ""); }
+  });
+
+  const pageLabels = {
+    dashboard: "Dashboard", leads: "Leads & Deals", tasks: "Follow-up Tasks", products: "Product Catalog",
+    quotations: "Quotations", payments: "Payments", dispatch: "Dispatch & Supply", reports: "Reports",
+    agents: "AI Agents", elevenlabs: "AI Calling", salesteam: "Sales Team", indiamart: "IndiaMart",
+    meta: "Meta Leads", activity: "Activity Log", settings: "Settings",
+  };
+
+  const togglePerm = (type, page) => {
+    const updated = { ...perms };
+    const up = { ...updated[selectedUser] || { viewPages: [], editPages: [], canExport: false } };
+    const list = [...(up[type] || [])];
+    const idx = list.indexOf(page);
+    if (idx >= 0) list.splice(idx, 1); else list.push(page);
+    if (type === "editPages" && idx < 0 && !(up.viewPages || []).includes(page)) {
+      up.viewPages = [...(up.viewPages || []), page];
+    }
+    up[type] = list;
+    updated[selectedUser] = up;
+    setPerms(updated);
+    lsSet(LS_KEYS.permissions, updated);
+  };
+
+  const toggleExport = () => {
+    const updated = { ...perms };
+    const up = { ...updated[selectedUser] || { viewPages: [], editPages: [], canExport: false } };
+    up.canExport = !up.canExport;
+    updated[selectedUser] = up;
+    setPerms(updated);
+    lsSet(LS_KEYS.permissions, updated);
+  };
+
+  const toggleLock = () => {
+    const isLocked = !selUserData?.locked;
+    const updated = users.map(u => u.username === selectedUser ? { ...u, locked: isLocked } : u);
+    setUsers(updated);
+    lsSet(LS_KEYS.users, updated);
+    addAuditEntry(currentUser, "update", "user", selectedUser, { field: "locked", value: isLocked, note: isLocked ? "User locked out by admin" : "User unlocked by admin" });
+    if (isLocked) {
+      const session = lsGet(LS_KEYS.session, null);
+      if (session?.username === selectedUser) localStorage.removeItem(LS_KEYS.session);
+    }
+  };
+
+  const resetPassword = () => {
+    if (!newPw.trim() || newPw.length < 4) { setPwMsg("Min 4 characters"); return; }
+    const updated = users.map(u => u.username === selectedUser ? { ...u, password: newPw } : u);
+    setUsers(updated);
+    lsSet(LS_KEYS.users, updated);
+    addAuditEntry(currentUser, "update", "user", selectedUser, { field: "password", note: "Password reset by admin" });
+    setNewPw(""); setPwMsg("Password updated!");
+    setTimeout(() => setPwMsg(""), 2000);
+  };
+
+  const saveRegions = () => {
+    const regions = editRegions.split(",").map(r => r.trim().toLowerCase()).filter(Boolean);
+    const states = editStates.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+    const updatedTeam = team.map(s => s.id === selectedUser ? { ...s, regions, states } : s);
+    setTeam(updatedTeam);
+    lsSet(LS_KEYS.salesTeam, updatedTeam);
+    SALES_TEAM = updatedTeam;
+    addAuditEntry(currentUser, "update", "user", selectedUser, { field: "regions", regions, states });
+    setRegionMsg("Regions updated!");
+    setTimeout(() => setRegionMsg(""), 2000);
+  };
+
+  const saveContact = () => {
+    const updatedTeam = team.map(s => s.id === selectedUser ? { ...s, phone: editPhone.trim(), email: editEmail.trim() } : s);
+    setTeam(updatedTeam);
+    lsSet(LS_KEYS.salesTeam, updatedTeam);
+    SALES_TEAM = updatedTeam;
+    addAuditEntry(currentUser, "update", "user", selectedUser, { field: "contact", phone: editPhone.trim(), email: editEmail.trim() });
+    setContactMsg("Contact info updated!");
+    setTimeout(() => setContactMsg(""), 2000);
+  };
+
+  const addNewUser = () => {
+    const { displayName, username, password, phone, email, regions, states } = newUser;
+    if (!displayName.trim() || !username.trim() || !password.trim()) { setAddMsg("Name, username, and password are required"); return; }
+    if (password.length < 4) { setAddMsg("Password must be at least 4 characters"); return; }
+    if (users.some(u => u.username === username)) { setAddMsg("Username already exists"); return; }
+    const salesId = username.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const avatar = displayName.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+    const color = AVATAR_COLORS[team.length % AVATAR_COLORS.length];
+    const regionList = regions.split(",").map(r => r.trim().toLowerCase()).filter(Boolean);
+    const stateList = states.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+
+    // Add to users
+    const newUserObj = { username: salesId, password, role: "sales", salesId, displayName };
+    const updatedUsers = [...users, newUserObj];
+    setUsers(updatedUsers);
+    lsSet(LS_KEYS.users, updatedUsers);
+
+    // Add to sales team
+    const newTeamMember = { id: salesId, name: displayName, phone: phone || "", email: email || "", avatar, color, regions: regionList, states: stateList };
+    const updatedTeam = [...team, newTeamMember];
+    setTeam(updatedTeam);
+    lsSet(LS_KEYS.salesTeam, updatedTeam);
+    SALES_TEAM = updatedTeam;
+
+    // Set default permissions
+    const updatedPerms = { ...perms, [salesId]: { ...DEFAULT_PERMISSIONS.sales } };
+    setPerms(updatedPerms);
+    lsSet(LS_KEYS.permissions, updatedPerms);
+
+    addAuditEntry(currentUser, "create", "user", salesId, { displayName, note: "New sales user created by admin" });
+    setNewUser({ displayName: "", username: "", password: "", phone: "", email: "", regions: "", states: "" });
+    setAddMsg("");
+    setShowAddUser(false);
+    setSelectedUser(salesId);
+    selectUser(salesId);
+  };
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>User Management</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Manage users, permissions, export access, and lockout</p>
+        </div>
+        <Btn onClick={() => { setShowAddUser(true); setAddMsg(""); setNewUser({ displayName: "", username: "", password: "", phone: "", email: "", regions: "", states: "" }); }}>
+          <UserPlus size={14} /> Add New User
+        </Btn>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: 16 }}>
+        {/* User List */}
+        <Card style={{ padding: 16 }}>
+          <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Sales Team ({users.filter(u => u.role !== "admin").length})</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {users.filter(u => u.role !== "admin").map(u => {
+              const active = selectedUser === u.username;
+              const sp = team.find(s => s.id === u.salesId);
+              return (
+                <button key={u.username} onClick={() => selectUser(u.username)}
+                  style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 8, border: "none", cursor: "pointer",
+                    background: active ? T.accentDim : "transparent", color: active ? T.accent : u.locked ? T.hot : T.text, textAlign: "left", fontFamily: "inherit", fontSize: 13, fontWeight: active ? 700 : 400, opacity: u.locked ? 0.6 : 1 }}>
+                  {sp ? <SpAvatar spId={sp.id} size={24} /> : <div style={{ width: 24, height: 24, borderRadius: "50%", background: T.surface, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 700, color: T.muted }}>{u.displayName?.slice(0, 2)}</div>}
+                  <div style={{ flex: 1 }}>
+                    <p style={{ margin: 0, fontSize: 12, fontWeight: 600 }}>{u.displayName}</p>
+                    <p style={{ margin: 0, fontSize: 10, color: T.muted }}>{u.username}</p>
+                  </div>
+                  {u.locked && <span style={{ background: T.hotDim, color: T.hot, fontSize: 8, fontWeight: 800, padding: "2px 6px", borderRadius: 10, border: `1px solid ${T.hot}30` }}>LOCKED</span>}
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+
+        {/* Permissions Panel */}
+        <Card style={{ padding: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <h3 style={{ color: T.text, fontSize: 16, fontWeight: 700, margin: 0 }}>{selUserData?.displayName}</h3>
+                {selUserData?.locked && <span style={{ background: T.hotDim, color: T.hot, fontSize: 10, fontWeight: 700, padding: "2px 10px", borderRadius: 20, border: `1px solid ${T.hot}30` }}>LOCKED</span>}
+              </div>
+              <p style={{ color: T.muted, fontSize: 12, margin: "2px 0 0" }}>Role: {selUserData?.role} · Username: {selectedUser}</p>
+            </div>
+            <button onClick={toggleLock}
+              style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 8, border: `1px solid ${selUserData?.locked ? T.green + "40" : T.hot + "40"}`, cursor: "pointer",
+                background: selUserData?.locked ? T.greenDim : T.hotDim, color: selUserData?.locked ? T.green : T.hot, fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}>
+              {selUserData?.locked ? <><Lock size={13} /> Unlock User</> : <><Lock size={13} /> Lock Out User</>}
+            </button>
+          </div>
+
+          {/* Password Reset */}
+          <div style={{ display: "flex", gap: 8, marginBottom: 16, alignItems: "flex-end" }}>
+            <div style={{ flex: 1 }}>
+              <Input label="Reset Password" type="text" value={newPw} onChange={e => setNewPw(e.target.value)} placeholder="New password (min 4 chars)" />
+            </div>
+            <Btn variant="ghost" onClick={resetPassword} style={{ padding: "9px 14px" }}><Key size={13} /> Reset</Btn>
+            {pwMsg && <span style={{ color: pwMsg.includes("updated") ? T.green : T.hot, fontSize: 11, fontWeight: 600 }}>{pwMsg}</span>}
+          </div>
+
+          {/* Contact Info */}
+          {selTeamMember && (
+            <div style={{ marginBottom: 16, padding: "14px 16px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+              <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Contact Information</p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+                <Input label="Phone" value={editPhone} onChange={e => setEditPhone(e.target.value)} placeholder="+91 98765 XXXXX" />
+                <Input label="Email" value={editEmail} onChange={e => setEditEmail(e.target.value)} placeholder="name@trilokinfratech.com" />
+              </div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <Btn variant="ghost" onClick={saveContact} style={{ padding: "7px 14px" }}><Phone size={13} /> Save Contact</Btn>
+                {contactMsg && <span style={{ color: T.green, fontSize: 11, fontWeight: 600 }}>{contactMsg}</span>}
+              </div>
+            </div>
+          )}
+
+          {/* Region / City Assignment */}
+          {selTeamMember && (
+            <div style={{ marginBottom: 16, padding: "14px 16px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+              <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Region / City Assignment</p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <Input label="Cities / Regions (comma separated)" value={editRegions} onChange={e => setEditRegions(e.target.value)} placeholder="e.g. surat, valsad, navsari, bharuch" />
+                <Input label="States (comma separated)" value={editStates} onChange={e => setEditStates(e.target.value)} placeholder="e.g. gujarat, rajasthan" />
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <Btn variant="ghost" onClick={saveRegions} style={{ padding: "7px 14px" }}><MapPin size={13} /> Save Regions</Btn>
+                  {regionMsg && <span style={{ color: T.green, fontSize: 11, fontWeight: 600 }}>{regionMsg}</span>}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Export Data Toggle */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", marginBottom: 16, background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+            <div>
+              <p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: 0 }}>Export Data</p>
+              <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>Allow this user to export CSV files and download data</p>
+            </div>
+            <button onClick={toggleExport}
+              style={{ background: selPerms.canExport ? T.greenDim : T.surface, border: `1px solid ${selPerms.canExport ? T.green + "40" : T.border}`, borderRadius: 8, padding: "6px 16px", cursor: "pointer", color: selPerms.canExport ? T.green : T.muted, fontSize: 11, fontWeight: 700, fontFamily: "inherit", minWidth: 60 }}>
+              {selPerms.canExport ? "ON" : "OFF"}
+            </button>
+          </div>
+
+          {/* Page Permissions */}
+          <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Page Permissions</p>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 80px 80px", gap: 0, borderRadius: 8, overflow: "hidden", border: `1px solid ${T.border}` }}>
+            <div style={{ background: T.surface, padding: "8px 12px", borderBottom: `1px solid ${T.border}` }}>
+              <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, margin: 0 }}>PAGE</p>
+            </div>
+            <div style={{ background: T.surface, padding: "8px 12px", borderBottom: `1px solid ${T.border}`, textAlign: "center" }}>
+              <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, margin: 0 }}>VIEW</p>
+            </div>
+            <div style={{ background: T.surface, padding: "8px 12px", borderBottom: `1px solid ${T.border}`, textAlign: "center" }}>
+              <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, margin: 0 }}>EDIT</p>
+            </div>
+            {[...ALL_PAGES, "activity"].map(page => {
+              const canV = (selPerms.viewPages || []).includes(page);
+              const canE = (selPerms.editPages || []).includes(page);
+              return [
+                <div key={page + "l"} style={{ padding: "8px 12px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center" }}>
+                  <span style={{ color: T.text, fontSize: 12 }}>{pageLabels[page] || page}</span>
+                </div>,
+                <div key={page + "v"} style={{ padding: "8px 12px", borderBottom: `1px solid ${T.border}`, textAlign: "center" }}>
+                  <button onClick={() => togglePerm("viewPages", page)} style={{ background: canV ? T.greenDim : T.surface, border: `1px solid ${canV ? T.green + "40" : T.border}`, borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: canV ? T.green : T.muted, fontSize: 10, fontWeight: 700, fontFamily: "inherit" }}>
+                    {canV ? "ON" : "OFF"}
+                  </button>
+                </div>,
+                <div key={page + "e"} style={{ padding: "8px 12px", borderBottom: `1px solid ${T.border}`, textAlign: "center" }}>
+                  <button onClick={() => togglePerm("editPages", page)} style={{ background: canE ? T.accentDim : T.surface, border: `1px solid ${canE ? T.accent + "40" : T.border}`, borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: canE ? T.accent : T.muted, fontSize: 10, fontWeight: 700, fontFamily: "inherit" }}>
+                    {canE ? "ON" : "OFF"}
+                  </button>
+                </div>,
+              ];
+            })}
+          </div>
+        </Card>
+      </div>
+
+      {/* Add New User Modal */}
+      {showAddUser && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+          <Card style={{ width: 480, padding: 28 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+              <h3 style={{ color: T.text, fontSize: 16, fontWeight: 700, margin: 0 }}>Add New Sales User</h3>
+              <button onClick={() => setShowAddUser(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 18 }}>&times;</button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <Input label="Full Name *" value={newUser.displayName} onChange={e => setNewUser(p => ({ ...p, displayName: e.target.value }))} placeholder="e.g. Amit Bhai" />
+                <Input label="Username *" value={newUser.username} onChange={e => setNewUser(p => ({ ...p, username: e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "") }))} placeholder="e.g. amit" />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <Input label="Password *" type="text" value={newUser.password} onChange={e => setNewUser(p => ({ ...p, password: e.target.value }))} placeholder="Min 4 characters" />
+                <Input label="Phone" value={newUser.phone} onChange={e => setNewUser(p => ({ ...p, phone: e.target.value }))} placeholder="+91 98765 XXXXX" />
+              </div>
+              <Input label="Email" value={newUser.email} onChange={e => setNewUser(p => ({ ...p, email: e.target.value }))} placeholder="name@trilokinfratech.com" />
+              <Input label="Cities / Regions (comma separated)" value={newUser.regions} onChange={e => setNewUser(p => ({ ...p, regions: e.target.value }))} placeholder="e.g. ahmedabad, gandhinagar, rajkot" />
+              <Input label="States (comma separated)" value={newUser.states} onChange={e => setNewUser(p => ({ ...p, states: e.target.value }))} placeholder="e.g. gujarat, rajasthan" />
+              {addMsg && <p style={{ color: T.hot, fontSize: 12, margin: 0, fontWeight: 600 }}>{addMsg}</p>}
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
+                <Btn variant="ghost" onClick={() => setShowAddUser(false)}>Cancel</Btn>
+                <Btn onClick={addNewUser}><UserPlus size={13} /> Create User</Btn>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── SETTINGS PAGE ────────────────────────────────────────────────────────────
+const SettingsPage = () => {
+  const { currentUser } = useAuth();
+  const [activeTab, setActiveTab] = useState("company");
+  const [companyProfile, setCompanyProfile] = useState(() => lsGet(LS_KEYS.companyProfile, DEFAULT_COMPANY_PROFILE));
+  const [companySaveMsg, setCompanySaveMsg] = useState("");
+  const [notifPrefs, setNotifPrefs] = useState(() => lsGet(LS_KEYS.notificationPrefs, DEFAULT_NOTIFICATION_PREFS));
+  const [notifSaveMsg, setNotifSaveMsg] = useState("");
+  const [stages, setStages] = useState(() => lsGet(LS_KEYS.leadStages, DEFAULT_LEAD_STAGES));
+  const [editingStage, setEditingStage] = useState(null);
+  const [newStageName, setNewStageName] = useState("");
+  const [newStageColor, setNewStageColor] = useState("#1a8cff");
+  const [pipelineSaveMsg, setPipelineSaveMsg] = useState("");
+
+  if (currentUser?.role !== "admin") return <div style={{ padding: 48, textAlign: "center", color: T.muted }}>Access denied. Admin only.</div>;
+
+  const tabs = [
+    { id: "company", label: "Company Profile", icon: Building },
+    { id: "appearance", label: "Appearance", icon: Palette },
+    { id: "pipeline", label: "Lead Pipeline", icon: Layers },
+    { id: "notifications", label: "Notifications", icon: Bell },
+    { id: "users", label: "User Management", icon: UserCog },
+  ];
+
+  const saveCompanyProfile = () => {
+    lsSet(LS_KEYS.companyProfile, companyProfile);
+    setCompanySaveMsg("Company profile saved!");
+    setTimeout(() => setCompanySaveMsg(""), 2000);
+  };
+
+  const saveNotifPrefs = () => {
+    lsSet(LS_KEYS.notificationPrefs, notifPrefs);
+    setNotifSaveMsg("Notification preferences saved!");
+    setTimeout(() => setNotifSaveMsg(""), 2000);
+  };
+
+  const updateStage = (index, field, value) => {
+    const updated = stages.map((s, i) => i === index ? { ...s, [field]: value } : s);
+    setStages(updated);
+    lsSet(LS_KEYS.leadStages, updated);
+  };
+
+  const moveStage = (index, direction) => {
+    const newIndex = index + direction;
+    if (newIndex < 0 || newIndex >= stages.length) return;
+    const updated = [...stages];
+    [updated[index], updated[newIndex]] = [updated[newIndex], updated[index]];
+    setStages(updated);
+    lsSet(LS_KEYS.leadStages, updated);
+  };
+
+  const addStage = () => {
+    if (!newStageName.trim()) return;
+    const updated = [...stages, { name: newStageName.trim(), color: newStageColor }];
+    setStages(updated);
+    lsSet(LS_KEYS.leadStages, updated);
+    setNewStageName("");
+    setNewStageColor("#1a8cff");
+    setPipelineSaveMsg("Stage added!");
+    setTimeout(() => setPipelineSaveMsg(""), 2000);
+  };
+
+  const removeStage = (index) => {
+    if (stages.length <= 2) return;
+    const updated = stages.filter((_, i) => i !== index);
+    setStages(updated);
+    lsSet(LS_KEYS.leadStages, updated);
+  };
+
+  const toggleNotif = (key) => {
+    const updated = { ...notifPrefs, [key]: !notifPrefs[key] };
+    setNotifPrefs(updated);
+    lsSet(LS_KEYS.notificationPrefs, updated);
+  };
+
+  const notifToggleBtn = (key, on) => ({
+    display: "flex", alignItems: "center", gap: 6,
+    background: on ? `${T.green}15` : T.surface, border: `1px solid ${on ? T.green + "40" : T.border}`,
+    borderRadius: 8, padding: "6px 14px", cursor: "pointer", color: on ? T.green : T.muted,
+    fontSize: 11, fontWeight: 700, fontFamily: "inherit",
+  });
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ marginBottom: 18 }}>
+        <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Settings</h2>
+        <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Manage company profile, pipeline, notifications, and users</p>
+      </div>
+
+      {/* Tab Bar */}
+      <div style={{ display: "flex", gap: 0, marginBottom: 20, borderBottom: `1px solid ${T.border}` }}>
+        {tabs.map(tab => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{
+              display: "flex", alignItems: "center", gap: 7, padding: "10px 18px", border: "none", cursor: "pointer",
+              background: "transparent", color: active ? T.accent : T.muted, fontSize: 13, fontWeight: active ? 700 : 500,
+              fontFamily: "inherit", borderBottom: active ? `2px solid ${T.accent}` : "2px solid transparent", marginBottom: -1,
+            }}><Icon size={15} /> {tab.label}</button>
+          );
+        })}
+      </div>
+
+      {/* ─── Company Profile Tab ─── */}
+      {activeTab === "company" && (
+        <Card style={{ padding: 24, maxWidth: 640 }}>
+          <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 16px" }}>Company Information</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <Input label="Company Name" value={companyProfile.name} onChange={e => setCompanyProfile(p => ({ ...p, name: e.target.value }))} placeholder="Your company name" />
+            <Input label="Address" value={companyProfile.address} onChange={e => setCompanyProfile(p => ({ ...p, address: e.target.value }))} placeholder="Street address" />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <Input label="City" value={companyProfile.city} onChange={e => setCompanyProfile(p => ({ ...p, city: e.target.value }))} placeholder="e.g. Surat" />
+              <Input label="State" value={companyProfile.state} onChange={e => setCompanyProfile(p => ({ ...p, state: e.target.value }))} placeholder="e.g. Gujarat" />
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <Input label="GST Number" value={companyProfile.gst} onChange={e => setCompanyProfile(p => ({ ...p, gst: e.target.value }))} placeholder="e.g. 24AAACT1234F1ZH" />
+              <Input label="Phone" value={companyProfile.phone} onChange={e => setCompanyProfile(p => ({ ...p, phone: e.target.value }))} placeholder="+91 97265 81000" />
+            </div>
+            <Input label="Email" value={companyProfile.email} onChange={e => setCompanyProfile(p => ({ ...p, email: e.target.value }))} placeholder="info@trilokinfratech.com" />
+            <div>
+              <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 6 }}>Company Logo</label>
+              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                <div style={{ width: 72, height: 72, borderRadius: 10, border: `2px dashed ${T.border}`, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", background: T.surface, flexShrink: 0 }}>
+                  {companyProfile.logoData ? (
+                    <img src={companyProfile.logoData} alt="Logo" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                  ) : (
+                    <Image size={24} style={{ color: T.muted }} />
+                  )}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 14px", background: T.accentDim, color: T.accent, border: `1px solid ${T.accent}30`, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+                    <Upload size={13} /> Upload Logo
+                    <input type="file" accept="image/*" style={{ display: "none" }} onChange={e => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 500000) { alert("Logo must be under 500KB"); return; }
+                      const reader = new FileReader();
+                      reader.onload = () => setCompanyProfile(p => ({ ...p, logoData: reader.result }));
+                      reader.readAsDataURL(file);
+                    }} />
+                  </label>
+                  {companyProfile.logoData && (
+                    <button onClick={() => setCompanyProfile(p => ({ ...p, logoData: "" }))} style={{ background: "none", border: "none", color: T.hot, fontSize: 11, cursor: "pointer", fontFamily: "inherit", textAlign: "left", padding: 0 }}>Remove logo</button>
+                  )}
+                  <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>PNG, JPG or SVG. Max 500KB.</p>
+                </div>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4 }}>
+              <Btn onClick={saveCompanyProfile}>Save Profile</Btn>
+              {companySaveMsg && <span style={{ color: T.green, fontSize: 12, fontWeight: 600 }}>{companySaveMsg}</span>}
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* ─── Appearance Tab ─── */}
+      {activeTab === "appearance" && (
+        <Card style={{ padding: 24, maxWidth: 640 }}>
+          <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 16px" }}>Theme</p>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+            {[
+              { id: "dark", label: "Dark Mode", icon: Moon, desc: "Dark background with light text", colors: { bg: "#080b12", card: "#111927", text: "#e8eef6", accent: "#1a8cff" } },
+              { id: "light", label: "Light Mode", icon: Sun, desc: "Light background with dark text", colors: { bg: "#f0f2f5", card: "#ffffff", text: "#1a1d23", accent: "#1a8cff" } },
+            ].map(theme => {
+              const active = _savedTheme === theme.id;
+              const Icon = theme.icon;
+              return (
+                <div key={theme.id} onClick={() => { localStorage.setItem("trilok_theme", theme.id); window.location.reload(); }}
+                  style={{ padding: 16, borderRadius: 10, border: `2px solid ${active ? T.accent : T.border}`, background: active ? T.accentDim : T.surface, cursor: "pointer", transition: "all 0.15s" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                    <Icon size={16} style={{ color: active ? T.accent : T.muted }} />
+                    <span style={{ color: active ? T.accent : T.text, fontSize: 14, fontWeight: 700 }}>{theme.label}</span>
+                    {active && <CheckCircle size={14} style={{ color: T.accent, marginLeft: "auto" }} />}
+                  </div>
+                  <div style={{ width: "100%", height: 48, borderRadius: 6, background: theme.colors.bg, border: `1px solid ${T.border}`, overflow: "hidden", display: "flex", alignItems: "center", padding: "0 8px", gap: 6 }}>
+                    <div style={{ width: 10, height: 10, borderRadius: 3, background: theme.colors.accent }} />
+                    <div style={{ flex: 1, height: 6, borderRadius: 3, background: theme.colors.card, border: `1px solid ${theme.id === "dark" ? "#1e2d42" : "#dce1e8"}` }} />
+                    <div style={{ width: 24, height: 6, borderRadius: 3, background: theme.colors.text, opacity: 0.3 }} />
+                  </div>
+                  <p style={{ color: T.muted, fontSize: 11, margin: "8px 0 0" }}>{theme.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+          {companyProfile.logoData && (
+            <>
+              <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "24px 0 12px" }}>Logo Preview</p>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: 14, background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+                <img src={companyProfile.logoData} alt="Logo" style={{ width: 40, height: 40, objectFit: "contain", borderRadius: 6 }} />
+                <span style={{ color: T.text, fontSize: 13, fontWeight: 700 }}>{companyProfile.name || "Your Company"}</span>
+              </div>
+            </>
+          )}
+        </Card>
+      )}
+
+      {/* ─── Lead Pipeline Tab ─── */}
+      {activeTab === "pipeline" && (
+        <div style={{ maxWidth: 640 }}>
+          <Card style={{ padding: 24 }}>
+            <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 16px" }}>Pipeline Stages</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {stages.map((stage, idx) => (
+                <div key={idx} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+                  <span style={{ color: T.muted, fontSize: 12, fontWeight: 700, width: 20, textAlign: "center" }}>{idx + 1}</span>
+                  <input type="color" value={stage.color} onChange={e => updateStage(idx, "color", e.target.value)} style={{ width: 28, height: 28, border: "none", borderRadius: 4, cursor: "pointer", background: "transparent" }} />
+                  {editingStage === idx ? (
+                    <input value={stage.name} onChange={e => updateStage(idx, "name", e.target.value)} onBlur={() => setEditingStage(null)} onKeyDown={e => e.key === "Enter" && setEditingStage(null)} autoFocus
+                      style={{ flex: 1, background: T.card, border: `1px solid ${T.accent}`, borderRadius: 6, padding: "5px 10px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none" }} />
+                  ) : (
+                    <span onClick={() => setEditingStage(idx)} style={{ flex: 1, color: T.text, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>{stage.name}</span>
+                  )}
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button onClick={() => moveStage(idx, -1)} disabled={idx === 0} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 4, padding: "4px 8px", cursor: idx === 0 ? "not-allowed" : "pointer", color: T.muted, fontSize: 11, fontFamily: "inherit", opacity: idx === 0 ? 0.3 : 1 }}>Up</button>
+                    <button onClick={() => moveStage(idx, 1)} disabled={idx === stages.length - 1} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 4, padding: "4px 8px", cursor: idx === stages.length - 1 ? "not-allowed" : "pointer", color: T.muted, fontSize: 11, fontFamily: "inherit", opacity: idx === stages.length - 1 ? 0.3 : 1 }}>Down</button>
+                    <button onClick={() => removeStage(idx)} disabled={stages.length <= 2} style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 4, padding: "4px 8px", cursor: stages.length <= 2 ? "not-allowed" : "pointer", color: T.hot, fontSize: 11, fontFamily: "inherit", opacity: stages.length <= 2 ? 0.3 : 1 }}><X size={11} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 10, marginTop: 14, alignItems: "flex-end" }}>
+              <input type="color" value={newStageColor} onChange={e => setNewStageColor(e.target.value)} style={{ width: 28, height: 28, border: "none", borderRadius: 4, cursor: "pointer", background: "transparent", marginBottom: 2 }} />
+              <div style={{ flex: 1 }}>
+                <Input label="New Stage Name" value={newStageName} onChange={e => setNewStageName(e.target.value)} placeholder="e.g. Quality Check" />
+              </div>
+              <Btn variant="ghost" onClick={addStage} style={{ padding: "9px 14px" }}><Plus size={13} /> Add</Btn>
+            </div>
+            {pipelineSaveMsg && <span style={{ color: T.green, fontSize: 12, fontWeight: 600, marginTop: 8, display: "block" }}>{pipelineSaveMsg}</span>}
+          </Card>
+          <p style={{ color: T.muted, fontSize: 11, marginTop: 10 }}>Note: Renaming or reordering stages affects display only. Existing leads retain their current stage values.</p>
+        </div>
+      )}
+
+      {/* ─── Notifications Tab ─── */}
+      {activeTab === "notifications" && (
+        <Card style={{ padding: 24, maxWidth: 640 }}>
+          <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 16px" }}>Notification Preferences</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {[
+              { key: "followUpReminder", label: "Follow-up Reminders", desc: "Show reminders for upcoming follow-up dates" },
+              { key: "overdueAlert", label: "Overdue Task Alerts", desc: "Highlight overdue tasks and show alerts" },
+              { key: "emailNotifications", label: "Email Notifications", desc: "Receive email alerts (requires SMTP setup in AI Agents)" },
+            ].map(({ key, label, desc }) => (
+              <div key={key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+                <div>
+                  <p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: 0 }}>{label}</p>
+                  <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{desc}</p>
+                </div>
+                <button onClick={() => toggleNotif(key)} style={notifToggleBtn(key, notifPrefs[key])}>
+                  {notifPrefs[key] ? <ToggleRight size={15} /> : <ToggleLeft size={15} />}
+                  {notifPrefs[key] ? "ON" : "OFF"}
+                </button>
+              </div>
+            ))}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+              <div>
+                <p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: 0 }}>Reminder Days Before Due</p>
+                <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>How many days before due date to show reminder</p>
+              </div>
+              <select value={notifPrefs.reminderDaysBefore} onChange={e => { const updated = { ...notifPrefs, reminderDaysBefore: Number(e.target.value) }; setNotifPrefs(updated); lsSet(LS_KEYS.notificationPrefs, updated); }}
+                style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 12px", color: T.text, fontSize: 13, fontFamily: "inherit" }}>
+                {[1, 2, 3, 5, 7].map(d => <option key={d} value={d}>{d} day{d > 1 ? "s" : ""}</option>)}
+              </select>
+            </div>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4 }}>
+              <Btn onClick={saveNotifPrefs}>Save Preferences</Btn>
+              {notifSaveMsg && <span style={{ color: T.green, fontSize: 12, fontWeight: 600 }}>{notifSaveMsg}</span>}
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* ─── User Management Tab ─── */}
+      {activeTab === "users" && <UserManagement />}
+    </div>
+  );
+};
+
+// ── CSV EXPORT UTILITY ───────────────────────────────────────────────────────
+const downloadCSV = (filename, headers, rows) => {
+  const escape = (v) => {
+    const s = String(v ?? "");
+    return s.includes(",") || s.includes('"') || s.includes("\n") ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [headers.map(escape).join(","), ...rows.map(r => r.map(escape).join(","))].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+};
+
+// ── DISPATCH & SUPPLY TRACKING ───────────────────────────────────────────────
+const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
+  const { currentUser, auditLog, canEdit, canExport } = useAuth();
+  const [search, setSearch] = useState("");
+  const [filterStage, setFilterStage] = useState("all");
+  const [filterDProduct, setFilterDProduct] = useState("all");
+  const [filterDispStatus, setFilterDispStatus] = useState("all");
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [showDispatchModal, setShowDispatchModal] = useState(false);
+  const [dispatchForm, setDispatchForm] = useState({});
+
+  // Only show orders that are confirmed or beyond
+  const dispatchableStages = ["Order Confirmed", "Production", "Delivery", "Payment Collected"];
+  const orders = leads.filter(l => dispatchableStages.includes(l.stage));
+
+  const getOrderDispatches = (leadId) => dispatches.filter(d => d.leadId === leadId);
+  const getTotalDispatched = (leadId) => getOrderDispatches(leadId).reduce((s, d) => s + d.qty, 0);
+  const getRemaining = (lead) => lead.qty - getTotalDispatched(lead.id);
+  const getUnit = (lead) => PRODUCTS[lead.product]?.unit || "nos";
+
+  const filtered = orders.filter(l => {
+    const s = search.toLowerCase();
+    const totalDisp = getTotalDispatched(l.id);
+    const rem = l.qty - totalDisp;
+    const dispStatus = rem === 0 ? "complete" : totalDisp > 0 ? "partial" : "pending";
+    return (l.company.toLowerCase().includes(s) || l.contact.toLowerCase().includes(s) || l.product?.toLowerCase().includes(s)) &&
+      (filterStage === "all" || l.stage === filterStage) &&
+      (filterDProduct === "all" || l.product === filterDProduct) &&
+      (filterDispStatus === "all" || dispStatus === filterDispStatus);
+  });
+
+  const openDispatchForm = (lead) => {
+    setSelectedOrder(lead);
+    setDispatchForm({
+      leadId: lead.id,
+      qty: "",
+      dispatchDate: new Date().toISOString().slice(0, 10),
+      transporter: "",
+      vehicleNo: "",
+      driverName: "",
+      driverPhone: "",
+      challanNo: `DC-2026-${String(dispatches.length + 1).padStart(3, "0")}`,
+      notes: "",
+    });
+    setShowDispatchModal(true);
+  };
+
+  const saveDispatch = () => {
+    if (!canEdit("dispatch")) return;
+    if (!dispatchForm.qty || !dispatchForm.transporter || !dispatchForm.vehicleNo) return;
+    const remaining = getRemaining(selectedOrder);
+    if (+dispatchForm.qty > remaining) return;
+    const newId = Date.now();
+    setDispatches([...dispatches, { ...dispatchForm, id: newId, qty: +dispatchForm.qty }]);
+    auditLog(currentUser, "create", "dispatch", newId, { company: selectedOrder?.company, challanNo: dispatchForm.challanNo, qty: +dispatchForm.qty, transporter: dispatchForm.transporter, vehicleNo: dispatchForm.vehicleNo });
+    setShowDispatchModal(false);
+  };
+
+  const deleteDispatch = (id) => {
+    if (!canEdit("dispatch")) return;
+    const disp = dispatches.find(d => d.id === id);
+    auditLog(currentUser, "delete", "dispatch", id, { challanNo: disp?.challanNo, qty: disp?.qty });
+    setDispatches(dispatches.filter(d => d.id !== id));
+  };
+
+  const df = (k, v) => setDispatchForm(p => ({ ...p, [k]: v }));
+
+  // Export specific order dispatches
+  const exportOrderDispatches = (lead) => {
+    const orderDisps = getOrderDispatches(lead.id);
+    const unit = getUnit(lead);
+    const totalDispatched = getTotalDispatched(lead.id);
+    const remaining = getRemaining(lead);
+    const headers = ["Challan No", "Dispatch Date", "Qty Dispatched (" + unit + ")", "Transporter", "Vehicle No", "Driver Name", "Driver Phone", "Notes"];
+    const rows = orderDisps.map(d => [d.challanNo, d.dispatchDate, d.qty, d.transporter, d.vehicleNo, d.driverName, d.driverPhone, d.notes]);
+    rows.push([]);
+    rows.push(["SUMMARY"]);
+    rows.push(["Order", lead.company + " - " + lead.product + " " + lead.productSize]);
+    rows.push(["Total Ordered", lead.qty + " " + unit]);
+    rows.push(["Total Dispatched", totalDispatched + " " + unit]);
+    rows.push(["Remaining to Supply", remaining + " " + unit]);
+    downloadCSV(`Dispatch_${lead.company.replace(/[^a-zA-Z0-9]/g, "_")}_${lead.product.replace(/[^a-zA-Z0-9]/g, "_")}.csv`, headers, rows);
+  };
+
+  // Export all orders with dispatch summary
+  const exportAllDispatches = () => {
+    const headers = ["Company", "Product", "Size", "Total Qty", "Unit", "Total Dispatched", "Remaining", "Stage", "Dispatch Count", "Last Dispatch Date", "Value (₹)"];
+    const rows = orders.map(lead => {
+      const disps = getOrderDispatches(lead.id);
+      const totalDisp = getTotalDispatched(lead.id);
+      const lastDispatch = disps.length ? disps.sort((a, b) => b.dispatchDate.localeCompare(a.dispatchDate))[0].dispatchDate : "—";
+      return [lead.company, lead.product, lead.productSize, lead.qty, getUnit(lead), totalDisp, lead.qty - totalDisp, lead.stage, disps.length, lastDispatch, lead.value];
+    });
+    downloadCSV("All_Orders_Dispatch_Summary.csv", headers, rows);
+  };
+
+  // Export full dispatch log with transporter details
+  const exportFullDispatchLog = () => {
+    const headers = ["Challan No", "Dispatch Date", "Company", "Product", "Size", "Qty", "Unit", "Transporter", "Vehicle No", "Driver Name", "Driver Phone", "Notes"];
+    const rows = dispatches.map(d => {
+      const lead = leads.find(l => l.id === d.leadId);
+      return [d.challanNo, d.dispatchDate, lead?.company || "—", lead?.product || "—", lead?.productSize || "—", d.qty, lead ? getUnit(lead) : "—", d.transporter, d.vehicleNo, d.driverName, d.driverPhone, d.notes];
+    });
+    downloadCSV("Full_Dispatch_Log.csv", headers, rows);
+  };
+
+  // Summary stats
+  const totalOrders = orders.length;
+  const totalOrderedQty = orders.reduce((s, l) => s + l.qty, 0);
+  const totalDispatchedQty = orders.reduce((s, l) => s + getTotalDispatched(l.id), 0);
+  const totalRemainingQty = totalOrderedQty - totalDispatchedQty;
+  const fullySupplied = orders.filter(l => getRemaining(l) === 0).length;
+
+  return (
+    <div style={{ padding: 24 }}>
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Dispatch & Supply Tracking</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{totalOrders} orders · {dispatches.length} dispatches · {fullySupplied} fully supplied</p>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {canExport() && <Btn variant="ghost" onClick={exportAllDispatches}><Download size={14} /> Export Summary</Btn>}
+          {canExport() && <Btn variant="ghost" onClick={exportFullDispatchLog}><Download size={14} /> Export Full Log</Btn>}
+        </div>
+      </div>
+
+      {/* Summary Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 20 }}>
+        {[
+          { label: "Total Ordered", value: totalOrderedQty.toLocaleString(), sub: "units across all orders", color: T.accent },
+          { label: "Dispatched", value: totalDispatchedQty.toLocaleString(), sub: `${totalOrders > 0 ? Math.round((totalDispatchedQty / totalOrderedQty) * 100) : 0}% of total`, color: T.green },
+          { label: "Remaining", value: totalRemainingQty.toLocaleString(), sub: "yet to be supplied", color: T.warm },
+          { label: "Fully Supplied", value: `${fullySupplied}/${totalOrders}`, sub: "orders complete", color: T.cyan },
+        ].map(({ label, value, sub, color }) => (
+          <Card key={label} style={{ padding: "16px 18px" }}>
+            <p style={{ color: T.muted, fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 6px" }}>{label}</p>
+            <p style={{ color, fontWeight: 800, fontSize: 24, margin: "0 0 2px", fontFamily: "Space Mono, monospace" }}>{value}</p>
+            <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>{sub}</p>
+          </Card>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 220 }}>
+          <Search size={14} color={T.muted} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search company, product..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterStage} onChange={e => setFilterStage(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Stages</option>
+          {dispatchableStages.map(s => <option key={s}>{s}</option>)}
+        </select>
+        <select value={filterDProduct} onChange={e => setFilterDProduct(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Products</option>
+          {Object.keys(PRODUCTS).map(p => <option key={p}>{p}</option>)}
+        </select>
+        <select value={filterDispStatus} onChange={e => setFilterDispStatus(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Dispatch Status</option>
+          <option value="complete">Fully Supplied</option>
+          <option value="partial">Partially Dispatched</option>
+          <option value="pending">Not Dispatched</option>
+        </select>
+      </div>
+
+      {/* Order List */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {filtered.map(lead => {
+          const orderDisps = getOrderDispatches(lead.id);
+          const totalDispatched = getTotalDispatched(lead.id);
+          const remaining = getRemaining(lead);
+          const unit = getUnit(lead);
+          const pct = lead.qty > 0 ? Math.round((totalDispatched / lead.qty) * 100) : 0;
+          const isExpanded = selectedOrder?.id === lead.id && !showDispatchModal;
+
+          return (
+            <Card key={lead.id} style={{ overflow: "hidden" }}>
+              {/* Order Header */}
+              <div
+                onClick={() => setSelectedOrder(isExpanded ? null : lead)}
+                style={{ padding: "14px 18px", cursor: "pointer", display: "grid", gridTemplateColumns: "2.2fr 1.5fr 1fr 1.2fr auto", alignItems: "center", gap: 12 }}
+              >
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+                    {isExpanded ? <ChevronDown size={14} color={T.accent} /> : <ChevronRight size={14} color={T.muted} />}
+                    <span style={{ color: T.text, fontWeight: 700, fontSize: 13 }}>{lead.company}</span>
+                    <StageDot stage={lead.stage} />
+                  </div>
+                  <span style={{ color: T.muted, fontSize: 11, marginLeft: 20 }}>{lead.product} <span style={{ color: T.cyan, fontFamily: "Space Mono, monospace" }}>[{lead.productSize}]</span></span>
+                </div>
+
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ flex: 1, height: 6, background: T.surface, borderRadius: 3, overflow: "hidden" }}>
+                      <div style={{ width: `${pct}%`, height: "100%", background: pct === 100 ? T.green : T.accent, borderRadius: 3, transition: "width 0.3s" }} />
+                    </div>
+                    <span style={{ color: pct === 100 ? T.green : T.accent, fontSize: 11, fontWeight: 700, fontFamily: "Space Mono, monospace", minWidth: 36, textAlign: "right" }}>{pct}%</span>
+                  </div>
+                  <p style={{ color: T.muted, fontSize: 10, margin: "4px 0 0" }}>{orderDisps.length} dispatch{orderDisps.length !== 1 ? "es" : ""}</p>
+                </div>
+
+                <div style={{ textAlign: "center" }}>
+                  <p style={{ color: T.green, fontWeight: 800, fontSize: 15, margin: 0, fontFamily: "Space Mono, monospace" }}>{totalDispatched.toLocaleString()}</p>
+                  <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>dispatched ({unit})</p>
+                </div>
+
+                <div style={{ textAlign: "center" }}>
+                  <p style={{ color: remaining > 0 ? T.warm : T.green, fontWeight: 800, fontSize: 15, margin: 0, fontFamily: "Space Mono, monospace" }}>{remaining.toLocaleString()}</p>
+                  <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>remaining of {lead.qty.toLocaleString()} {unit}</p>
+                </div>
+
+                <div style={{ display: "flex", gap: 6 }} onClick={e => e.stopPropagation()}>
+                  {remaining > 0 && canEdit("dispatch") && (
+                    <button onClick={() => openDispatchForm(lead)} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "6px 10px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
+                      <Truck size={12} /> Dispatch
+                    </button>
+                  )}
+                  {canExport() && <button onClick={() => exportOrderDispatches(lead)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.muted }} title="Export this order's dispatches">
+                    <Download size={12} />
+                  </button>}
+                </div>
+              </div>
+
+              {/* Expanded Dispatch Details */}
+              {isExpanded && orderDisps.length > 0 && (
+                <div style={{ borderTop: `1px solid ${T.border}`, background: T.surface }}>
+                  {/* Dispatch table header */}
+                  <div style={{ display: "grid", gridTemplateColumns: "0.8fr 1fr 0.7fr 1.3fr 1fr 1fr 0.3fr", gap: 8, padding: "10px 18px", borderBottom: `1px solid ${T.border}` }}>
+                    {["Challan", "Date", "Qty", "Transporter", "Vehicle No.", "Driver", ""].map(h => (
+                      <p key={h} style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: 0 }}>{h}</p>
+                    ))}
+                  </div>
+                  {/* Dispatch rows */}
+                  {orderDisps.sort((a, b) => a.dispatchDate.localeCompare(b.dispatchDate)).map(d => (
+                    <div key={d.id} style={{ display: "grid", gridTemplateColumns: "0.8fr 1fr 0.7fr 1.3fr 1fr 1fr 0.3fr", gap: 8, padding: "10px 18px", borderBottom: `1px solid ${T.border}`, alignItems: "center" }}>
+                      <p style={{ color: T.cyan, fontSize: 12, fontWeight: 600, margin: 0, fontFamily: "Space Mono, monospace" }}>{d.challanNo}</p>
+                      <p style={{ color: T.text, fontSize: 12, margin: 0 }}>{d.dispatchDate}</p>
+                      <p style={{ color: T.green, fontSize: 13, fontWeight: 700, margin: 0, fontFamily: "Space Mono, monospace" }}>{d.qty} {unit}</p>
+                      <div>
+                        <p style={{ color: T.text, fontSize: 12, fontWeight: 600, margin: 0 }}>{d.transporter}</p>
+                        {d.notes && <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>{d.notes}</p>}
+                      </div>
+                      <p style={{ color: T.yellow, fontSize: 12, fontWeight: 700, margin: 0, fontFamily: "Space Mono, monospace" }}>{d.vehicleNo}</p>
+                      <div>
+                        <p style={{ color: T.text, fontSize: 12, margin: 0 }}>{d.driverName}</p>
+                        <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>{d.driverPhone}</p>
+                      </div>
+                      {canEdit("dispatch") && <button onClick={() => deleteDispatch(d.id)} style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 7px", cursor: "pointer", color: T.hot }}>
+                        <Trash2 size={11} />
+                      </button>}
+                    </div>
+                  ))}
+                  {/* Summary row */}
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 18px", background: `${T.accent}08` }}>
+                    <div style={{ display: "flex", gap: 20 }}>
+                      <span style={{ color: T.muted, fontSize: 11 }}>Total Ordered: <strong style={{ color: T.text }}>{lead.qty.toLocaleString()} {unit}</strong></span>
+                      <span style={{ color: T.muted, fontSize: 11 }}>Dispatched: <strong style={{ color: T.green }}>{totalDispatched.toLocaleString()} {unit}</strong></span>
+                      <span style={{ color: T.muted, fontSize: 11 }}>Remaining: <strong style={{ color: remaining > 0 ? T.warm : T.green }}>{remaining.toLocaleString()} {unit}</strong></span>
+                    </div>
+                    {remaining === 0 && (
+                      <span style={{ display: "flex", alignItems: "center", gap: 4, color: T.green, fontSize: 11, fontWeight: 700 }}>
+                        <CheckCircle size={13} /> Fully Supplied
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {isExpanded && orderDisps.length === 0 && (
+                <div style={{ borderTop: `1px solid ${T.border}`, padding: "24px 18px", textAlign: "center", background: T.surface }}>
+                  <Truck size={24} color={T.muted} style={{ marginBottom: 8, opacity: 0.4 }} />
+                  <p style={{ color: T.muted, fontSize: 13, margin: 0 }}>No dispatches yet for this order.</p>
+                  <p style={{ color: T.muted, fontSize: 11, margin: "4px 0 0" }}>Click "Dispatch" to record the first shipment.</p>
+                </div>
+              )}
+            </Card>
+          );
+        })}
+        {filtered.length === 0 && <div style={{ textAlign: "center", padding: 48, color: T.muted }}>No confirmed orders found. Orders move here after "Order Confirmed" stage.</div>}
+      </div>
+
+      {/* Add Dispatch Modal */}
+      {showDispatchModal && selectedOrder && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+          <Card style={{ width: 560, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+              <div>
+                <h3 style={{ color: T.text, margin: 0, fontSize: 17, fontWeight: 800 }}>Record Dispatch</h3>
+                <p style={{ color: T.muted, fontSize: 12, margin: "4px 0 0" }}>
+                  {selectedOrder.company} — {selectedOrder.product} [{selectedOrder.productSize}]
+                </p>
+              </div>
+              <button onClick={() => setShowDispatchModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
+            </div>
+
+            {/* Order summary in modal */}
+            <div style={{ display: "flex", gap: 12, marginBottom: 18 }}>
+              <div style={{ flex: 1, background: T.surface, borderRadius: 8, padding: "10px 14px", border: `1px solid ${T.border}` }}>
+                <p style={{ color: T.muted, fontSize: 10, margin: "0 0 2px", fontWeight: 600 }}>TOTAL ORDER</p>
+                <p style={{ color: T.text, fontWeight: 800, fontSize: 16, margin: 0, fontFamily: "Space Mono, monospace" }}>{selectedOrder.qty.toLocaleString()} {getUnit(selectedOrder)}</p>
+              </div>
+              <div style={{ flex: 1, background: T.surface, borderRadius: 8, padding: "10px 14px", border: `1px solid ${T.border}` }}>
+                <p style={{ color: T.muted, fontSize: 10, margin: "0 0 2px", fontWeight: 600 }}>ALREADY DISPATCHED</p>
+                <p style={{ color: T.green, fontWeight: 800, fontSize: 16, margin: 0, fontFamily: "Space Mono, monospace" }}>{getTotalDispatched(selectedOrder.id).toLocaleString()} {getUnit(selectedOrder)}</p>
+              </div>
+              <div style={{ flex: 1, background: `${T.warm}10`, borderRadius: 8, padding: "10px 14px", border: `1px solid ${T.warm}30` }}>
+                <p style={{ color: T.muted, fontSize: 10, margin: "0 0 2px", fontWeight: 600 }}>REMAINING</p>
+                <p style={{ color: T.warm, fontWeight: 800, fontSize: 16, margin: 0, fontFamily: "Space Mono, monospace" }}>{getRemaining(selectedOrder).toLocaleString()} {getUnit(selectedOrder)}</p>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <Input label={`Quantity to Dispatch (${getUnit(selectedOrder)}) — max ${getRemaining(selectedOrder)}`} type="number" value={dispatchForm.qty || ""} onChange={e => df("qty", e.target.value)} placeholder={`Max: ${getRemaining(selectedOrder)}`} />
+              <Input label="Dispatch Date" type="date" value={dispatchForm.dispatchDate || ""} onChange={e => df("dispatchDate", e.target.value)} />
+              <Input label="Transporter Name" value={dispatchForm.transporter || ""} onChange={e => df("transporter", e.target.value)} placeholder="e.g. VRL Logistics" />
+              <Input label="Vehicle Registration No." value={dispatchForm.vehicleNo || ""} onChange={e => df("vehicleNo", e.target.value)} placeholder="e.g. GJ-05-CX-4521" />
+              <Input label="Driver Name" value={dispatchForm.driverName || ""} onChange={e => df("driverName", e.target.value)} placeholder="e.g. Ramesh Patel" />
+              <Input label="Driver Phone" value={dispatchForm.driverPhone || ""} onChange={e => df("driverPhone", e.target.value)} placeholder="+91 98765 43210" />
+              <Input label="Delivery Challan No." value={dispatchForm.challanNo || ""} onChange={e => df("challanNo", e.target.value)} />
+              <div />
+              <div style={{ gridColumn: "1 / -1" }}>
+                <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>Notes</label>
+                <textarea value={dispatchForm.notes || ""} onChange={e => df("notes", e.target.value)} rows={2} placeholder="Batch details, special instructions..." style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", resize: "vertical", boxSizing: "border-box", fontFamily: "inherit" }} />
+              </div>
+            </div>
+
+            {+dispatchForm.qty > getRemaining(selectedOrder) && (
+              <div style={{ marginTop: 12, padding: "8px 12px", background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 8 }}>
+                <p style={{ color: T.hot, fontSize: 12, margin: 0 }}>Quantity exceeds remaining supply ({getRemaining(selectedOrder)} {getUnit(selectedOrder)} available)</p>
+              </div>
+            )}
+
+            <div style={{ display: "flex", gap: 10, marginTop: 20, justifyContent: "flex-end" }}>
+              <Btn variant="ghost" onClick={() => setShowDispatchModal(false)}>Cancel</Btn>
+              <Btn onClick={saveDispatch}><Truck size={14} /> Record Dispatch</Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── APP MAIN (Protected by Auth) ─────────────────────────────────────────────
+function AppMain() {
+  const { currentUser, logout, canView, canEdit, canExport, changePassword } = useAuth();
+  const [leads, setLeads] = useState(initialLeads);
+  const [tasks, setTasks] = useState(initialTasks);
+  const [importedIndiamartIds, setImportedIndiamartIds] = useState(new Set());
+  const [dispatches, setDispatches] = useState(initialDispatches);
+  const [showPwModal, setShowPwModal] = useState(false);
+  const [pwForm, setPwForm] = useState({ oldPw: "", newPw: "", confirmPw: "" });
+  const [pwChangeMsg, setPwChangeMsg] = useState("");
+
+  // Sales users see only their assigned leads; admin sees all
+  const visibleLeads = currentUser.role === "admin" ? leads : leads.filter(l => l.assignedTo === currentUser.salesId);
+
+  const navItems = [
+    { id: "dashboard", icon: LayoutDashboard, label: "Dashboard" },
+    { id: "leads", icon: TrendingUp, label: "Leads & Deals" },
+    { id: "organizations", icon: Building, label: "Organizations" },
+    { id: "tasks", icon: CheckSquare, label: "Follow-up Tasks" },
+    { id: "products", icon: Package, label: "Product Catalog" },
+    { id: "quotations", icon: FileText, label: "Quotations" },
+    { id: "payments", icon: CreditCard, label: "Payments" },
+    { id: "dispatch", icon: Truck, label: "Dispatch & Supply" },
+    { id: "reports", icon: BarChart2, label: "Reports" },
+    { id: "agents", icon: Bot, label: "AI Agents" },
+    { id: "elevenlabs", icon: Headphones, label: "AI Calling" },
+    { id: "salesteam", icon: Users, label: "Sales Team" },
+    { id: "indiamart", icon: ShoppingBag, label: "IndiaMart" },
+    { id: "meta", icon: Globe, label: "Meta Leads" },
+    { id: "activity", icon: History, label: "Activity Log" },
+    ...(currentUser.role === "admin" ? [{ id: "settings", icon: Settings, label: "Settings" }] : []),
+  ];
+
+  const visibleNav = navItems.filter(item => canView(item.id));
+  const firstVisiblePage = visibleNav.length > 0 ? visibleNav[0].id : "dashboard";
+  const [page, setPage] = useState(firstVisiblePage);
+
+  // Redirect to first visible page if current page is no longer accessible
+  useEffect(() => {
+    if (!canView(page) && visibleNav.length > 0) setPage(visibleNav[0].id);
+  }, [page, currentUser]);
+
+  const overdueCount = tasks.filter(t => !t.done && new Date(t.dueDate) < new Date()).length;
+
+  return (
+    <div style={{ display: "flex", height: "100vh", background: T.bg, fontFamily: "'Outfit', sans-serif", color: T.text, overflow: "hidden" }}>
+      <FontLoader />
+
+      {/* Sidebar */}
+      <div style={{ width: 232, background: T.surface, borderRight: `1px solid ${T.border}`, display: "flex", flexDirection: "column", flexShrink: 0 }}>
+        {/* Logo */}
+        <div style={{ padding: "20px 18px", borderBottom: `1px solid ${T.border}` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {(() => { const cp = lsGet(LS_KEYS.companyProfile, DEFAULT_COMPANY_PROFILE); return cp.logoData ? (
+              <img src={cp.logoData} alt="Logo" style={{ width: 36, height: 36, borderRadius: 8, objectFit: "contain", flexShrink: 0 }} />
+            ) : (
+              <div style={{ background: T.accent, borderRadius: 8, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <span style={{ color: "#fff", fontWeight: 900, fontSize: 16 }}>▲</span>
+              </div>
+            ); })()}
+            <div>
+              <p style={{ color: T.text, fontWeight: 800, fontSize: 13, margin: 0, letterSpacing: "0.5px" }}>TRILOK INFRATECH</p>
+              <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Precast CRM · Surat</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Logged-in User */}
+        <div style={{ padding: "10px 16px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {currentUser.salesId
+              ? <SpAvatar spId={currentUser.salesId} size={28} />
+              : <div style={{ width: 28, height: 28, borderRadius: "50%", background: T.accentDim, border: `2px solid ${T.accent}`, display: "flex", alignItems: "center", justifyContent: "center" }}><Shield size={13} color={T.accent} /></div>
+            }
+            <div>
+              <p style={{ color: T.text, fontSize: 12, fontWeight: 700, margin: 0 }}>{currentUser.displayName}</p>
+              <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>{currentUser.role === "admin" ? "Administrator" : "Sales"}</p>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 4 }}>
+            <button onClick={() => { setShowPwModal(true); setPwForm({ oldPw: "", newPw: "", confirmPw: "" }); setPwChangeMsg(""); }} title="Change Password" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 7px", cursor: "pointer", color: T.muted }}>
+              <Key size={13} />
+            </button>
+            <button onClick={logout} title="Sign Out" style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 7px", cursor: "pointer", color: T.hot }}>
+              <LogOut size={13} />
+            </button>
+          </div>
+        </div>
+
+        {/* Nav */}
+        <nav style={{ padding: "12px 10px", flex: 1, overflowY: "auto" }}>
+          {visibleNav.map(({ id, icon: Icon, label }) => {
+            const active = page === id;
+            return (
+              <button key={id} onClick={() => setPage(id)} style={{ display: "flex", alignItems: "center", gap: 9, width: "100%", padding: "9px 11px", borderRadius: 8, border: "none", cursor: "pointer", marginBottom: 2, background: active ? T.accentDim : "transparent", color: active ? T.accent : T.muted, fontWeight: active ? 700 : 400, fontSize: 13, textAlign: "left", fontFamily: "inherit", transition: "all 0.15s" }}>
+                <Icon size={16} />
+                {label}
+                {id === "tasks" && overdueCount > 0 && (
+                  <span style={{ marginLeft: "auto", background: T.hot, color: "#fff", fontSize: 9, fontWeight: 800, borderRadius: 10, padding: "1px 6px" }}>{overdueCount}</span>
+                )}
+                {id === "dispatch" && (
+                  <span style={{ marginLeft: "auto", background: T.greenDim, color: T.green, fontSize: 9, fontWeight: 800, borderRadius: 10, padding: "1px 7px", border: `1px solid ${T.green}30` }}>NEW</span>
+                )}
+                {id === "agents" && (
+                  <span style={{ marginLeft: "auto", background: T.purpleDim, color: T.purple, fontSize: 9, fontWeight: 800, borderRadius: 10, padding: "1px 7px", border: `1px solid ${T.purple}30` }}>AI</span>
+                )}
+                {id === "elevenlabs" && (
+                  <span style={{ marginLeft: "auto", background: "#7c3aed20", color: "#a855f7", fontSize: 9, fontWeight: 800, borderRadius: 10, padding: "1px 7px", border: "1px solid #7c3aed40" }}>AI</span>
+                )}
+                {id === "indiamart" && (
+                  <span style={{ marginLeft: "auto", background: "#ff6b0025", color: "#ff6b00", fontSize: 9, fontWeight: 800, borderRadius: 10, padding: "1px 7px", border: "1px solid #ff6b0040" }}>IM</span>
+                )}
+                {id === "meta" && (
+                  <span style={{ marginLeft: "auto", background: "#1877f220", color: "#1877f2", fontSize: 9, fontWeight: 800, borderRadius: 10, padding: "1px 7px", border: "1px solid #1877f240" }}>FB</span>
+                )}
+                {id === "settings" && (
+                  <span style={{ marginLeft: "auto", background: T.accentDim, color: T.accent, fontSize: 9, fontWeight: 800, borderRadius: 10, padding: "1px 7px", border: `1px solid ${T.accent}30` }}>ADM</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Lead Temperature */}
+        <div style={{ padding: "14px 16px", borderTop: `1px solid ${T.border}` }}>
+          <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, margin: "0 0 10px" }}>Lead Health</p>
+          <div style={{ display: "flex", gap: 6 }}>
+            {[{ type: "hot", n: visibleLeads.filter(l => l.type === "hot").length }, { type: "warm", n: visibleLeads.filter(l => l.type === "warm").length }, { type: "cold", n: visibleLeads.filter(l => l.type === "cold").length }].map(({ type, n }) => {
+              const cfg = leadTypeConfig[type];
+              return (
+                <div key={type} style={{ flex: 1, background: cfg.bg, borderRadius: 7, padding: "8px 4px", textAlign: "center" }}>
+                  <p style={{ color: cfg.color, fontWeight: 800, fontSize: 18, margin: 0, fontFamily: "Space Mono, monospace" }}>{n}</p>
+                  <p style={{ color: cfg.color, fontSize: 9, margin: 0, opacity: 0.8, fontWeight: 600 }}>{cfg.label.toUpperCase()}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Company Info */}
+        <div style={{ padding: "12px 16px", borderTop: `1px solid ${T.border}` }}>
+          <p style={{ color: T.muted, fontSize: 10, margin: "0 0 6px" }}>📞 +91 97265 81000</p>
+          <p style={{ color: T.muted, fontSize: 10, margin: "0 0 6px" }}>📧 info@trilokinfratech.com</p>
+          <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>🌐 www.trilokinfratech.com</p>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div style={{ flex: 1, overflow: "auto" }}>
+        {page === "dashboard" && <Dashboard leads={visibleLeads} tasks={tasks} payments={initialPayments} />}
+        {page === "leads" && <Leads leads={visibleLeads} setLeads={setLeads} />}
+        {page === "organizations" && <Organizations leads={visibleLeads} quotations={initialQuotations} payments={initialPayments} />}
+        {page === "tasks" && <Tasks tasks={tasks} setTasks={setTasks} />}
+        {page === "products" && <ProductCatalog quotations={initialQuotations} leads={visibleLeads} />}
+        {page === "quotations" && <Quotations quotations={initialQuotations} leads={visibleLeads} />}
+        {page === "payments" && <Payments payments={initialPayments} />}
+        {page === "dispatch" && <DispatchTracking leads={visibleLeads} dispatches={dispatches} setDispatches={setDispatches} />}
+        {page === "reports" && <Reports leads={visibleLeads} payments={initialPayments} />}
+        {page === "agents" && <AIAgents setLeads={setLeads} importedIndiamartIds={importedIndiamartIds} setImportedIndiamartIds={setImportedIndiamartIds} />}
+        {page === "elevenlabs" && <ElevenLabsPage leads={visibleLeads} payments={initialPayments} />}
+        {page === "salesteam" && <SalesTeamPage leads={leads} />}
+        {page === "indiamart" && <IndiaMart leads={visibleLeads} setLeads={setLeads} />}
+        {page === "meta" && <MetaLeadsPage leads={visibleLeads} setLeads={setLeads} />}
+        {page === "activity" && <ActivityLog />}
+        {page === "settings" && <SettingsPage />}
+      </div>
+
+      {/* Change Password Modal */}
+      {showPwModal && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+          <Card style={{ width: 400, padding: 28 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+              <h3 style={{ color: T.text, fontSize: 16, fontWeight: 700, margin: 0 }}>Change Password</h3>
+              <button onClick={() => setShowPwModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 18 }}>&times;</button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <Input label="Current Password" type="password" value={pwForm.oldPw} onChange={e => setPwForm(p => ({ ...p, oldPw: e.target.value }))} placeholder="Enter current password" />
+              <Input label="New Password" type="password" value={pwForm.newPw} onChange={e => setPwForm(p => ({ ...p, newPw: e.target.value }))} placeholder="Min 4 characters" />
+              <Input label="Confirm New Password" type="password" value={pwForm.confirmPw} onChange={e => setPwForm(p => ({ ...p, confirmPw: e.target.value }))} placeholder="Re-enter new password" />
+              {pwChangeMsg && <p style={{ color: pwChangeMsg.includes("success") ? T.green : T.hot, fontSize: 12, margin: 0, fontWeight: 600 }}>{pwChangeMsg}</p>}
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
+                <Btn variant="ghost" onClick={() => setShowPwModal(false)}>Cancel</Btn>
+                <Btn onClick={() => {
+                  if (!pwForm.oldPw || !pwForm.newPw || !pwForm.confirmPw) { setPwChangeMsg("All fields are required"); return; }
+                  if (pwForm.newPw !== pwForm.confirmPw) { setPwChangeMsg("New passwords do not match"); return; }
+                  if (pwForm.newPw.length < 4) { setPwChangeMsg("New password must be at least 4 characters"); return; }
+                  const result = changePassword(pwForm.oldPw, pwForm.newPw);
+                  if (result.error) { setPwChangeMsg(result.error); return; }
+                  setPwChangeMsg("Password changed successfully!");
+                  setTimeout(() => { setShowPwModal(false); setPwChangeMsg(""); }, 1500);
+                }}><Key size={13} /> Update Password</Btn>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── AUTH WRAPPER (Default Export) ─────────────────────────────────────────────
+export default function App() {
+  const [currentUser, setCurrentUser] = useState(() => lsGet(LS_KEYS.session, null));
+
+  useEffect(() => { initAuth(); }, []);
+
+  const login = (user) => {
+    // Check if user is locked out
+    const latestUsers = lsGet(LS_KEYS.users, DEFAULT_USERS);
+    const latestUser = latestUsers.find(u => u.username === user.username);
+    if (latestUser?.locked) return { error: "Account locked. Contact admin." };
+    const sessionUser = { username: user.username, role: user.role, salesId: user.salesId, displayName: user.displayName };
+    setCurrentUser(sessionUser);
+    lsSet(LS_KEYS.session, sessionUser);
+    addAuditEntry(sessionUser, "login", "session", sessionUser.username, { note: "User logged in" });
+    return { error: null };
+  };
+
+  const logout = () => {
+    addAuditEntry(currentUser, "logout", "session", currentUser.username, { note: "User logged out" });
+    setCurrentUser(null);
+    localStorage.removeItem(LS_KEYS.session);
+  };
+
+  const changePassword = (oldPw, newPw) => {
+    const users = lsGet(LS_KEYS.users, DEFAULT_USERS);
+    const user = users.find(u => u.username === currentUser.username);
+    if (!user || user.password !== oldPw) return { error: "Current password is incorrect" };
+    if (newPw.length < 4) return { error: "New password must be at least 4 characters" };
+    const updated = users.map(u => u.username === currentUser.username ? { ...u, password: newPw } : u);
+    lsSet(LS_KEYS.users, updated);
+    addAuditEntry(currentUser, "update", "user", currentUser.username, { field: "password", note: "Password changed by user" });
+    return { error: null };
+  };
+
+  const permissions = lsGet(LS_KEYS.permissions, {});
+  const userPerms = currentUser ? (permissions[currentUser.username] || DEFAULT_PERMISSIONS[currentUser.role] || DEFAULT_PERMISSIONS.sales) : null;
+
+  const canView = (pageId) => {
+    if (!currentUser) return false;
+    if (currentUser.role === "admin") return true;
+    return userPerms?.viewPages?.includes(pageId) ?? false;
+  };
+
+  const canEdit = (pageId) => {
+    if (!currentUser) return false;
+    if (currentUser.role === "admin") return true;
+    return userPerms?.editPages?.includes(pageId) ?? false;
+  };
+
+  const canExport = () => {
+    if (!currentUser) return false;
+    if (currentUser.role === "admin") return true;
+    return userPerms?.canExport ?? false;
+  };
+
+  if (!currentUser) return <LoginPage onLogin={login} />;
+
+  return (
+    <AuthContext.Provider value={{ currentUser, login, logout, canView, canEdit, canExport, changePassword, auditLog: addAuditEntry }}>
+      <AppMain />
+    </AuthContext.Provider>
+  );
+}

@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int         @id @default(autoincrement())
+  username    String      @unique
+  password    String
+  role        String      @default("sales")
+  salesId     String?
+  displayName String
+  locked      Boolean     @default(false)
+  permission  Permission?
+}
+
+model Permission {
+  id        Int     @id @default(autoincrement())
+  userId    Int     @unique
+  viewPages String
+  editPages String
+  canExport Boolean @default(false)
+  user      User    @relation(fields: [userId], references: [id])
+}
+
+model Lead {
+  id                Int           @id @default(autoincrement())
+  company           String
+  contact           String
+  phone             String
+  email             String        @default("")
+  type              String        @default("warm")
+  stage             String        @default("Inquiry / Lead")
+  value             Float         @default(0)
+  location          String        @default("")
+  lastContact       String        @default("")
+  nextFollowUp      String        @default("")
+  notes             String        @default("")
+  customerType      String        @default("")
+  source            String        @default("direct")
+  assignedTo        String        @default("")
+  createdDate       String        @default("")
+  quotationSentDate String?
+  products          LeadProduct[]
+  dispatches        Dispatch[]
+}
+
+model LeadProduct {
+  id      Int    @id @default(autoincrement())
+  leadId  Int
+  product String
+  qty     Int    @default(0)
+  lead    Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+}
+
+model Task {
+  id          Int     @id @default(autoincrement())
+  title       String
+  dueDate     String
+  priority    String  @default("medium")
+  done        Boolean @default(false)
+  company     String  @default("")
+  description String?
+}
+
+model Product {
+  id          Int    @id @default(autoincrement())
+  name        String
+  category    String
+  unit        String @default("RMTR")
+  productCode String @unique
+}
+
+model Quotation {
+  id       String @id
+  company  String
+  product  String
+  size     String @default("")
+  qty      Int
+  rate     Float
+  total    Float
+  status   String @default("Pending")
+  date     String
+  validTill String
+}
+
+model Payment {
+  id      String  @id
+  company String
+  amount  Float
+  type    String
+  status  String  @default("Pending")
+  date    String?
+  dueDate String
+}
+
+model Dispatch {
+  id           Int    @id @default(autoincrement())
+  leadId       Int
+  qty          Int
+  dispatchDate String
+  transporter  String @default("")
+  vehicleNo    String @default("")
+  driverName   String @default("")
+  driverPhone  String @default("")
+  challanNo    String @default("")
+  notes        String @default("")
+  lead         Lead   @relation(fields: [leadId], references: [id])
+}
+
+model SalesTeamMember {
+  id      String @id
+  name    String
+  phone   String @default("")
+  email   String @default("")
+  avatar  String @default("")
+  color   String @default("#1a8cff")
+  regions String @default("[]")
+  states  String @default("[]")
+}
+
+model CompanyProfile {
+  id       Int     @id @default(1)
+  name     String  @default("Trilok Infratech")
+  address  String  @default("")
+  city     String  @default("Surat")
+  state    String  @default("Gujarat")
+  gst      String  @default("")
+  phone    String  @default("")
+  email    String  @default("")
+  logoUrl  String  @default("")
+  logoData String?
+}
+
+model NotificationPref {
+  id                 Int     @id @default(1)
+  followUpReminder   Boolean @default(true)
+  overdueAlert       Boolean @default(true)
+  emailNotifications Boolean @default(false)
+  reminderDaysBefore Int     @default(1)
+}
+
+model LeadStage {
+  id        Int    @id @default(autoincrement())
+  name      String
+  color     String @default("#3b9eff")
+  sortOrder Int    @default(0)
+}
+
+model ActivityLog {
+  id        Int    @id @default(autoincrement())
+  timestamp String
+  user      String
+  username  String
+  action    String
+  entity    String
+  entityId  String
+  details   String @default("{}")
+}
+
+model AiAgentConfig {
+  id       Int     @id @default(autoincrement())
+  type     String
+  enabled  Boolean @default(false)
+  endpoint String  @default("")
+  apiKey   String  @default("")
+  triggers String  @default("[]")
+}

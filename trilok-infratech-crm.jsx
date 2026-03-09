@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, createContext, useContext } from "react";
+import { useState, useEffect, useMemo, useRef, createContext, useContext } from "react";
 import {
   LayoutDashboard, Users, TrendingUp, FileText, CreditCard,
   CheckSquare, BarChart2, Plus, Search, X, Flame, Droplets,
@@ -167,6 +167,34 @@ const PRODUCTS = {
     concreteGrade: "M50–M75",
   },
 };
+
+// ── Multi-product lead helpers ───────────────────────────────────────────────
+const getLeadProducts = (lead) => {
+  if (lead.products && lead.products.length > 0) return lead.products;
+  if (lead.product) return [{ product: lead.product, qty: lead.qty || 0 }];
+  return [];
+};
+const getPrimaryProduct = (lead) => {
+  const prods = getLeadProducts(lead);
+  return prods[0] || { product: "", qty: 0 };
+};
+const getTotalQty = (lead) => getLeadProducts(lead).reduce((sum, p) => sum + (p.qty || 0), 0);
+const getLeadUnit = (lead) => {
+  const name = getPrimaryProduct(lead).product;
+  const entry = PRODUCT_LIST.find(p => p.name === name);
+  return entry ? entry.unit : "nos";
+};
+const formatProductsSummary = (lead) => {
+  const prods = getLeadProducts(lead);
+  if (prods.length === 0) return "No product";
+  const p = prods[0];
+  const label = `${p.product}${p.qty ? ` × ${p.qty}` : ""}`;
+  return prods.length > 1 ? `${p.product} +${prods.length - 1} more` : label;
+};
+const leadHasProduct = (lead, name) => getLeadProducts(lead).some(p => p.product === name);
+const leadProductMatchesSearch = (lead, text) => getLeadProducts(lead).some(p =>
+  p.product?.toLowerCase().includes(text)
+);
 
 // ── PRODUCT LIST (316 products from Vtiger CRM export) ───────────────────────
 const DEFAULT_PRODUCT_LIST = [
@@ -498,17 +526,17 @@ const KNOWN_CLIENTS = [
 
 // ── Mock Data ─────────────────────────────────────────────────────────────────
 const initialLeads = [
-  { id: 1, company: "NHAI - NH48 Project", contact: "Dir. R.K. Verma", phone: "+91 11234 56789", email: "rk.verma@nhai.gov.in", type: "hot", stage: "Negotiation", value: 34000000, product: "FT Flume", productSize: "H:1200", qty: 850, location: "Delhi / Rajasthan", lastContact: "2026-02-28", nextFollowUp: "2026-03-03", notes: "Price negotiation ongoing. Decision by next week.", customerType: "Government / Municipality", source: "direct", assignedTo: "mayur", createdDate: "2026-02-15", quotationSentDate: "2026-02-18" },
-  { id: 2, company: "L&T Construction", contact: "Kavita Patel", phone: "+91 22987 65432", email: "kavita.p@lntecc.com", type: "hot", stage: "Production", value: 15200000, product: "Precast Box Culvert", productSize: "1200×1000", qty: 300, location: "Pune", lastContact: "2026-02-27", nextFollowUp: "2026-03-04", notes: "Production 60% complete. On schedule.", customerType: "Contractors & Builders", source: "reference", assignedTo: "rahul", createdDate: "2026-02-01", quotationSentDate: "2026-02-08" },
-  { id: 3, company: "Reliance Industries - Jamnagar", contact: "Vivek Mishra", phone: "+91 22567 89123", email: "vivek.m@ril.com", type: "hot", stage: "Delivery", value: 7600000, product: "U Shape Drain (Heavy)", productSize: "600×600", qty: 1200, location: "Jamnagar, Gujarat", lastContact: "2026-02-28", nextFollowUp: "2026-03-01", notes: "Final batch dispatch tomorrow.", customerType: "Large Manufacturing Industry", source: "direct", assignedTo: "prashant", createdDate: "2026-01-28", quotationSentDate: "2026-02-05" },
-  { id: 4, company: "Surat Municipal Corporation", contact: "IAS Priya Sharma", phone: "+91 261 000 1234", email: "priya.s@suratmunicipal.gov.in", type: "warm", stage: "Quotation Sent", value: 12500000, product: "U Shape Drain (Light)", productSize: "600×300", qty: 2200, location: "Surat, Gujarat", lastContact: "2026-02-25", nextFollowUp: "2026-03-05", notes: "Government drainage project. Awaiting approval.", customerType: "Government / Municipality", source: "indiamart", assignedTo: "prashant", createdDate: "2026-02-18", quotationSentDate: "2026-02-20" },
-  { id: 5, company: "Adani Wilmar - Mundra", contact: "Sanjay Joshi", phone: "+91 79456 78901", email: "s.joshi@adaniwilmar.com", type: "warm", stage: "Inquiry / Lead", value: 6300000, product: "Earth Retaining Wall", productSize: "H:1800", qty: 500, location: "Mundra, Gujarat", lastContact: "2026-02-20", nextFollowUp: "2026-03-06", notes: "Plant boundary wall requirement. Site visit planned.", customerType: "Large Manufacturing Industry", source: "meta", assignedTo: "prashant", createdDate: "2026-02-18", quotationSentDate: null },
-  { id: 6, company: "Vikram Solar", contact: "Anand Mehta", phone: "+91 79234 56789", email: "anand@vikramsolar.com", type: "warm", stage: "Negotiation", value: 4800000, product: "Compound Wall (RCC Prestressed)", productSize: "H:2400", qty: 1200, location: "Rajkot, Gujarat", lastContact: "2026-02-22", nextFollowUp: "2026-03-07", notes: "Solar farm compound wall. Competitive pricing needed.", customerType: "Large Manufacturing Industry", source: "justdial", assignedTo: "prashant", createdDate: "2026-02-16", quotationSentDate: "2026-02-22" },
-  { id: 7, company: "NTPC - Power Project", contact: "Dir. S. Kumar", phone: "+91 11456 78901", email: "s.kumar@ntpc.co.in", type: "warm", stage: "Quotation Sent", value: 18900000, product: "Precast Box Culvert", productSize: "Custom", qty: 400, location: "Bhopal, Madhya Pradesh", lastContact: "2026-02-19", nextFollowUp: "2026-03-08", notes: "Custom sizes needed. Engineer meeting on 10 Mar.", customerType: "Government / Municipality", source: "direct", assignedTo: "deepak", createdDate: "2026-02-10", quotationSentDate: "2026-02-15" },
-  { id: 8, company: "Tata Motors - Sanand Plant", contact: "Rohan Shah", phone: "+91 79345 67890", email: "r.shah@tatamotors.com", type: "cold", stage: "Inquiry / Lead", value: 3200000, product: "U Shape Drain (Heavy)", productSize: "450×450", qty: 600, location: "Sanand, Gujarat", lastContact: "2026-02-10", nextFollowUp: "2026-03-12", notes: "Not responding. Re-engage with updated catalogue.", customerType: "Large Manufacturing Industry", source: "indiamart", assignedTo: "prashant", createdDate: "2026-02-05", quotationSentDate: null },
-  { id: 9, company: "NHSRCL (Bullet Train)", contact: "Project Head V. Rao", phone: "+91 79123 45678", email: "v.rao@nhsrcl.in", type: "hot", stage: "Order Confirmed", value: 48000000, product: "FT Flume", productSize: "H:1500", qty: 1800, location: "Surat, Gujarat", lastContact: "2026-02-26", nextFollowUp: "2026-03-03", notes: "Major NHSRCL order. PO received. Production planning in progress.", customerType: "Government / Municipality", source: "direct", assignedTo: "prashant", createdDate: "2026-02-01", quotationSentDate: "2026-02-10" },
-  { id: 10, company: "Godrej & Boyce - Plant", contact: "Deepa Nair", phone: "+91 22456 78012", email: "deepa@godrejboyce.com", type: "cold", stage: "Quotation Sent", value: 2100000, product: "Compound Wall (RCC Prestressed)", productSize: "H:2100", qty: 800, location: "Mumbai, Maharashtra", lastContact: "2026-02-05", nextFollowUp: "2026-03-15", notes: "Comparing with local competitors.", customerType: "Contractors & Builders", source: "meta", assignedTo: "rahul", createdDate: "2026-01-28", quotationSentDate: "2026-02-08" },
-  { id: 11, company: "Dedicated Freight Corridor", contact: "Eng. Rajesh Mistry", phone: "+91 11567 89012", email: "rmistry@dfccil.com", type: "hot", stage: "Payment Collected", value: 9500000, product: "Precast Box Culvert", productSize: "1000×1000", qty: 180, location: "Gujarat Section", lastContact: "2026-02-15", nextFollowUp: null, notes: "Project completed. Final payment received.", customerType: "Government / Municipality", source: "direct", assignedTo: "prashant", createdDate: "2026-01-05", quotationSentDate: "2026-01-10" },
+  { id: 1, company: "NHAI - NH48 Project", contact: "Dir. R.K. Verma", phone: "+91 11234 56789", email: "rk.verma@nhai.gov.in", type: "hot", stage: "Negotiation", value: 34000000, products: [{ product: "FT Flume", size: "H:1200", qty: 850 }], product: "FT Flume", productSize: "H:1200", qty: 850, location: "Delhi / Rajasthan", lastContact: "2026-02-28", nextFollowUp: "2026-03-03", notes: "Price negotiation ongoing. Decision by next week.", customerType: "Government / Municipality", source: "direct", assignedTo: "mayur", createdDate: "2026-02-15", quotationSentDate: "2026-02-18" },
+  { id: 2, company: "L&T Construction", contact: "Kavita Patel", phone: "+91 22987 65432", email: "kavita.p@lntecc.com", type: "hot", stage: "Production", value: 15200000, products: [{ product: "Precast Box Culvert", size: "1200×1000", qty: 300 }], product: "Precast Box Culvert", productSize: "1200×1000", qty: 300, location: "Pune", lastContact: "2026-02-27", nextFollowUp: "2026-03-04", notes: "Production 60% complete. On schedule.", customerType: "Contractors & Builders", source: "reference", assignedTo: "rahul", createdDate: "2026-02-01", quotationSentDate: "2026-02-08" },
+  { id: 3, company: "Reliance Industries - Jamnagar", contact: "Vivek Mishra", phone: "+91 22567 89123", email: "vivek.m@ril.com", type: "hot", stage: "Delivery", value: 7600000, products: [{ product: "U Shape Drain (Heavy)", size: "600×600", qty: 1200 }], product: "U Shape Drain (Heavy)", productSize: "600×600", qty: 1200, location: "Jamnagar, Gujarat", lastContact: "2026-02-28", nextFollowUp: "2026-03-01", notes: "Final batch dispatch tomorrow.", customerType: "Large Manufacturing Industry", source: "direct", assignedTo: "prashant", createdDate: "2026-01-28", quotationSentDate: "2026-02-05" },
+  { id: 4, company: "Surat Municipal Corporation", contact: "IAS Priya Sharma", phone: "+91 261 000 1234", email: "priya.s@suratmunicipal.gov.in", type: "warm", stage: "Quotation Sent", value: 12500000, products: [{ product: "U Shape Drain (Light)", size: "600×300", qty: 2200 }], product: "U Shape Drain (Light)", productSize: "600×300", qty: 2200, location: "Surat, Gujarat", lastContact: "2026-02-25", nextFollowUp: "2026-03-05", notes: "Government drainage project. Awaiting approval.", customerType: "Government / Municipality", source: "indiamart", assignedTo: "prashant", createdDate: "2026-02-18", quotationSentDate: "2026-02-20" },
+  { id: 5, company: "Adani Wilmar - Mundra", contact: "Sanjay Joshi", phone: "+91 79456 78901", email: "s.joshi@adaniwilmar.com", type: "warm", stage: "Inquiry / Lead", value: 6300000, products: [{ product: "Earth Retaining Wall", size: "H:1800", qty: 500 }], product: "Earth Retaining Wall", productSize: "H:1800", qty: 500, location: "Mundra, Gujarat", lastContact: "2026-02-20", nextFollowUp: "2026-03-06", notes: "Plant boundary wall requirement. Site visit planned.", customerType: "Large Manufacturing Industry", source: "meta", assignedTo: "prashant", createdDate: "2026-02-18", quotationSentDate: null },
+  { id: 6, company: "Vikram Solar", contact: "Anand Mehta", phone: "+91 79234 56789", email: "anand@vikramsolar.com", type: "warm", stage: "Negotiation", value: 4800000, products: [{ product: "Compound Wall (RCC Prestressed)", size: "H:2400", qty: 1200 }], product: "Compound Wall (RCC Prestressed)", productSize: "H:2400", qty: 1200, location: "Rajkot, Gujarat", lastContact: "2026-02-22", nextFollowUp: "2026-03-07", notes: "Solar farm compound wall. Competitive pricing needed.", customerType: "Large Manufacturing Industry", source: "justdial", assignedTo: "prashant", createdDate: "2026-02-16", quotationSentDate: "2026-02-22" },
+  { id: 7, company: "NTPC - Power Project", contact: "Dir. S. Kumar", phone: "+91 11456 78901", email: "s.kumar@ntpc.co.in", type: "warm", stage: "Quotation Sent", value: 18900000, products: [{ product: "Precast Box Culvert", size: "Custom", qty: 400 }], product: "Precast Box Culvert", productSize: "Custom", qty: 400, location: "Bhopal, Madhya Pradesh", lastContact: "2026-02-19", nextFollowUp: "2026-03-08", notes: "Custom sizes needed. Engineer meeting on 10 Mar.", customerType: "Government / Municipality", source: "direct", assignedTo: "deepak", createdDate: "2026-02-10", quotationSentDate: "2026-02-15" },
+  { id: 8, company: "Tata Motors - Sanand Plant", contact: "Rohan Shah", phone: "+91 79345 67890", email: "r.shah@tatamotors.com", type: "cold", stage: "Inquiry / Lead", value: 3200000, products: [{ product: "U Shape Drain (Heavy)", size: "450×450", qty: 600 }], product: "U Shape Drain (Heavy)", productSize: "450×450", qty: 600, location: "Sanand, Gujarat", lastContact: "2026-02-10", nextFollowUp: "2026-03-12", notes: "Not responding. Re-engage with updated catalogue.", customerType: "Large Manufacturing Industry", source: "indiamart", assignedTo: "prashant", createdDate: "2026-02-05", quotationSentDate: null },
+  { id: 9, company: "NHSRCL (Bullet Train)", contact: "Project Head V. Rao", phone: "+91 79123 45678", email: "v.rao@nhsrcl.in", type: "hot", stage: "Order Confirmed", value: 48000000, products: [{ product: "FT Flume", size: "H:1500", qty: 1800 }], product: "FT Flume", productSize: "H:1500", qty: 1800, location: "Surat, Gujarat", lastContact: "2026-02-26", nextFollowUp: "2026-03-03", notes: "Major NHSRCL order. PO received. Production planning in progress.", customerType: "Government / Municipality", source: "direct", assignedTo: "prashant", createdDate: "2026-02-01", quotationSentDate: "2026-02-10" },
+  { id: 10, company: "Godrej & Boyce - Plant", contact: "Deepa Nair", phone: "+91 22456 78012", email: "deepa@godrejboyce.com", type: "cold", stage: "Quotation Sent", value: 2100000, products: [{ product: "Compound Wall (RCC Prestressed)", size: "H:2100", qty: 800 }], product: "Compound Wall (RCC Prestressed)", productSize: "H:2100", qty: 800, location: "Mumbai, Maharashtra", lastContact: "2026-02-05", nextFollowUp: "2026-03-15", notes: "Comparing with local competitors.", customerType: "Contractors & Builders", source: "meta", assignedTo: "rahul", createdDate: "2026-01-28", quotationSentDate: "2026-02-08" },
+  { id: 11, company: "Dedicated Freight Corridor", contact: "Eng. Rajesh Mistry", phone: "+91 11567 89012", email: "rmistry@dfccil.com", type: "hot", stage: "Payment Collected", value: 9500000, products: [{ product: "Precast Box Culvert", size: "1000×1000", qty: 180 }], product: "Precast Box Culvert", productSize: "1000×1000", qty: 180, location: "Gujarat Section", lastContact: "2026-02-15", nextFollowUp: null, notes: "Project completed. Final payment received.", customerType: "Government / Municipality", source: "direct", assignedTo: "prashant", createdDate: "2026-01-05", quotationSentDate: "2026-01-10" },
 ];
 
 const initialTasks = [
@@ -627,7 +655,8 @@ const lsSet = (key, value) => { try { localStorage.setItem(key, JSON.stringify(v
 const getSalesTeam = () => lsGet(LS_KEYS.salesTeam, DEFAULT_SALES_TEAM);
 SALES_TEAM = getSalesTeam();
 
-let PRODUCT_LIST = lsGet(LS_KEYS.products, null) || DEFAULT_PRODUCT_LIST;
+let PRODUCT_LIST = (lsGet(LS_KEYS.products, null) || DEFAULT_PRODUCT_LIST)
+  .map(p => Array.isArray(p) ? { name: p[0], category: p[1], unit: p[2], id: p[3] } : p);
 
 const initAuth = () => {
   if (!localStorage.getItem(LS_KEYS.users)) lsSet(LS_KEYS.users, DEFAULT_USERS);
@@ -795,6 +824,84 @@ const SizePicker = ({ product, value, onChange }) => {
   );
 };
 
+// ── Searchable Product Dropdown (uses PRODUCT_LIST — 316 catalog items) ──────
+const SearchableProductDropdown = ({ value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const ref = useRef(null);
+  useEffect(() => {
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+  const term = search.toLowerCase();
+  const filtered = search
+    ? PRODUCT_LIST.filter(entry => entry.name.toLowerCase().includes(term) || entry.category.toLowerCase().includes(term)).slice(0, 30)
+    : PRODUCT_LIST.slice(0, 30);
+  return (
+    <div ref={ref} style={{ position: "relative" }}>
+      <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>Product</label>
+      <div onClick={() => setOpen(true)} style={{ display: "flex", alignItems: "center", gap: 8, background: T.surface, border: `1px solid ${open ? T.accent : T.border}`, borderRadius: 8, padding: "9px 12px", cursor: "pointer" }}>
+        <Search size={13} color={T.muted} />
+        <input value={open ? search : (value || "")} onChange={e => { setSearch(e.target.value); if (!open) setOpen(true); }} onFocus={() => setOpen(true)}
+          placeholder={value || "Search 316 products..."} style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, fontFamily: "inherit" }} />
+        <ChevronDown size={14} color={T.muted} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
+      </div>
+      {open && (
+        <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 50, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, marginTop: 4, maxHeight: 260, overflow: "auto", boxShadow: "0 8px 24px rgba(0,0,0,0.3)" }}>
+          {filtered.length === 0 && <div style={{ padding: "12px 14px", color: T.muted, fontSize: 12 }}>No products match "{search}"</div>}
+          {search && filtered.length > 0 && <div style={{ padding: "6px 14px", color: T.muted, fontSize: 10, borderBottom: `1px solid ${T.border}` }}>{filtered.length} result{filtered.length > 1 ? "s" : ""}{filtered.length === 30 ? " (showing first 30)" : ""}</div>}
+          {filtered.map(entry => {
+            const name = entry.name, cat = entry.category, unit = entry.unit;
+            const selected = name === value;
+            return (
+              <div key={entry.id} onClick={() => { onChange(name); setSearch(""); setOpen(false); }}
+                style={{ padding: "9px 14px", cursor: "pointer", fontSize: 13, color: selected ? T.accent : T.text, fontWeight: selected ? 700 : 400, background: selected ? T.accentDim : "transparent", borderBottom: `1px solid ${T.border}` }}
+                onMouseEnter={e => { if (!selected) e.currentTarget.style.background = T.cardHover; }}
+                onMouseLeave={e => { e.currentTarget.style.background = selected ? T.accentDim : "transparent"; }}>
+                <span>{name}</span>
+                <span style={{ color: T.muted, fontSize: 10, marginLeft: 8 }}>{cat} · {unit}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── Product Line Items (multi-product form — product name + qty only) ─────────
+const ProductLineItems = ({ items, onChange }) => {
+  const addItem = () => onChange([...items, { product: "", qty: 1 }]);
+  const removeItem = (i) => { if (items.length <= 1) return; onChange(items.filter((_, idx) => idx !== i)); };
+  const updateItem = (i, field, val) => {
+    const updated = items.map((item, idx) => idx === i ? { ...item, [field]: val } : item);
+    onChange(updated);
+  };
+  const getUnit = (name) => { const e = PRODUCT_LIST.find(p => p.name === name); return e ? e.unit : "nos"; };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <label style={{ color: T.muted, fontSize: 12, fontWeight: 500 }}>Products ({items.length})</label>
+      {items.map((item, i) => (
+        <div key={i} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, padding: 14, position: "relative" }}>
+          {items.length > 1 && (
+            <button onClick={() => removeItem(i)} style={{ position: "absolute", top: 8, right: 8, background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "3px 6px", cursor: "pointer", color: T.hot }}><X size={11} /></button>
+          )}
+          <div style={{ marginBottom: 10 }}>
+            <SearchableProductDropdown value={item.product} onChange={v => updateItem(i, "product", v)} />
+          </div>
+          <div style={{ maxWidth: 200 }}>
+            <Input label={`Quantity (${getUnit(item.product)})`} type="number" value={item.qty || ""} onChange={e => updateItem(i, "qty", +e.target.value)} />
+          </div>
+        </div>
+      ))}
+      <button onClick={addItem} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "10px 0", borderRadius: 8, border: `2px dashed ${T.border}`, background: "transparent", color: T.accent, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+        <Plus size={14} /> Add Product
+      </button>
+    </div>
+  );
+};
+
 // ── DASHBOARD ─────────────────────────────────────────────────────────────────
 const Dashboard = ({ leads, tasks, payments }) => {
   const totalPipeline = leads.reduce((s, l) => s + l.value, 0);
@@ -908,7 +1015,7 @@ const Dashboard = ({ leads, tasks, payments }) => {
               <div key={l.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
                 <div>
                   <p style={{ color: T.text, fontWeight: 700, fontSize: 12, margin: 0 }}>{l.company}</p>
-                  <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{l.product} · {l.productSize}</p>
+                  <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{formatProductsSummary(l)}</p>
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <p style={{ color: T.accent, fontWeight: 800, fontSize: 12, fontFamily: "'Space Mono', monospace", margin: 0 }}>{fmt(l.value)}</p>
@@ -969,23 +1076,26 @@ const Leads = ({ leads, setLeads }) => {
   const filtered = leads.filter(l => {
     if (filterDupes && !duplicateIds.has(l.id)) return false;
     const s = search.toLowerCase();
-    return (l.company.toLowerCase().includes(s) || l.contact.toLowerCase().includes(s) || l.product?.toLowerCase().includes(s) || l.location?.toLowerCase().includes(s)) &&
+    return (l.company.toLowerCase().includes(s) || l.contact.toLowerCase().includes(s) || leadProductMatchesSearch(l, s) || l.location?.toLowerCase().includes(s)) &&
       (filterType === "all" || l.type === filterType) &&
       (filterStage === "all" || l.stage === filterStage) &&
-      (filterProduct === "all" || l.product === filterProduct) &&
+      (filterProduct === "all" || leadHasProduct(l, filterProduct)) &&
       (filterSales === "all" || l.assignedTo === filterSales) &&
       (filterSource === "all" || l.source === filterSource);
   });
 
-  const openEdit = (l) => { setSelected(l); setForm({ ...l }); setShowModal(true); };
-  const openNew = () => { setSelected(null); setForm({ type: "warm", stage: "Inquiry / Lead", value: 0, product: "U Shape Drain (Heavy)", productSize: "600×600", qty: 1, customerType: "Government / Municipality", source: "direct", assignedTo: "prashant" }); setShowModal(true); };
+  const openEdit = (l) => { setSelected(l); setForm({ ...l, products: getLeadProducts(l) }); setShowModal(true); };
+  const openNew = () => { setSelected(null); setForm({ type: "warm", stage: "Inquiry / Lead", value: 0, products: [{ product: "", qty: 1 }], customerType: "Government / Municipality", source: "direct", assignedTo: "prashant" }); setShowModal(true); };
   const save = () => {
     if (!canEdit("leads")) return;
     const assignedTo = form.assignedTo || assignSalesperson(form.location || "");
+    const products = form.products || [];
+    const primary = products[0] || { product: "", qty: 0 };
+    const normalized = { ...form, assignedTo, products, product: primary.product, qty: getTotalQty({ products }) };
     if (selected) {
       const changes = {};
       Object.keys(form).forEach(k => { if (form[k] !== selected[k]) changes[k] = { old: selected[k], new: form[k] }; });
-      const updated = { ...form, assignedTo };
+      const updated = { ...normalized };
       if (form.stage === "Quotation Sent" && selected.stage !== "Quotation Sent" && !form.quotationSentDate) {
         updated.quotationSentDate = new Date().toISOString().slice(0, 10);
       }
@@ -994,10 +1104,10 @@ const Leads = ({ leads, setLeads }) => {
     } else {
       const newId = Date.now();
       const today = new Date().toISOString().slice(0, 10);
-      const newLead = { ...form, assignedTo, id: newId, lastContact: today, createdDate: today };
+      const newLead = { ...normalized, id: newId, lastContact: today, createdDate: today };
       if (form.stage === "Quotation Sent") newLead.quotationSentDate = today;
       setLeads([...leads, newLead]);
-      auditLog(currentUser, "create", "lead", newId, { company: form.company, product: form.product });
+      auditLog(currentUser, "create", "lead", newId, { company: form.company, product: primary.product });
     }
     setShowModal(false);
   };
@@ -1069,7 +1179,7 @@ const Leads = ({ leads, setLeads }) => {
               </div>
               <div>
                 <StageDot stage={lead.stage} />
-                <p style={{ color: T.muted, fontSize: 11, margin: "4px 0 0" }}>{lead.product} <span style={{ color: T.cyan, fontFamily: "Space Mono, monospace" }}>[{lead.productSize}]</span> × {lead.qty}</p>
+                <p style={{ color: T.muted, fontSize: 11, margin: "4px 0 0" }}>{(() => { const prods = getLeadProducts(lead); const shown = prods.slice(0, 2); return <>{shown.map((p, i) => <span key={i}>{i > 0 && <span style={{ color: T.border }}> | </span>}{p.product} × {p.qty}</span>)}{prods.length > 2 && <span style={{ color: T.muted }}> +{prods.length - 2} more</span>}</>; })()}</p>
                 {lead.quotationSentDate && <p style={{ color: "#ff8c00", fontSize: 10, margin: "2px 0 0" }}>📋 Quoted: {lead.quotationSentDate}</p>}
               </div>
               <div>
@@ -1127,14 +1237,8 @@ const Leads = ({ leads, setLeads }) => {
                 {["Government / Municipality", "Contractors & Builders", "Real Estate Developer", "Large Manufacturing Industry", "Railways / Infrastructure", "Architects & Engineers"].map(t => <option key={t}>{t}</option>)}
               </Select>
               <div style={{ gridColumn: "1 / -1" }}>
-                <Select label="Product" value={form.product || ""} onChange={e => { f("product", e.target.value); f("productSize", ""); }}>
-                  {Object.keys(PRODUCTS).map(p => <option key={p}>{p}</option>)}
-                </Select>
+                <ProductLineItems items={form.products || [{ product: "U Shape Drain (Heavy)", size: "", qty: 1 }]} onChange={prods => f("products", prods)} />
               </div>
-              <div style={{ gridColumn: "1 / -1" }}>
-                <SizePicker product={form.product} value={form.productSize || ""} onChange={v => f("productSize", v)} />
-              </div>
-              <Input label="Quantity (nos / rmt)" type="number" value={form.qty || ""} onChange={e => f("qty", +e.target.value)} />
               <Input label="Deal Value (₹)" type="number" value={form.value || ""} onChange={e => f("value", +e.target.value)} />
               <Select label="Lead Type" value={form.type || "warm"} onChange={e => f("type", e.target.value)}>
                 <option value="hot">🔥 Hot</option>
@@ -1275,7 +1379,7 @@ const Organizations = ({ leads, quotations, payments }) => {
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ background: T.surface, borderBottom: `1px solid ${T.border}` }}>
-                {["Product", "Size", "Qty", "Value", "Stage", "Created", "Last Contact"].map(h => (
+                {["Product(s)", "Value", "Stage", "Created", "Last Contact"].map(h => (
                   <th key={h} style={{ padding: "10px 14px", textAlign: "left", color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>{h}</th>
                 ))}
               </tr>
@@ -1283,16 +1387,19 @@ const Organizations = ({ leads, quotations, payments }) => {
             <tbody>
               {tabLeads.map(l => (
                 <tr key={l.id} style={{ borderBottom: `1px solid ${T.border}` }}>
-                  <td style={{ padding: "10px 14px", color: T.text, fontSize: 13, fontWeight: 600 }}>{l.product}</td>
-                  <td style={{ padding: "10px 14px", color: T.cyan, fontSize: 12, fontFamily: "Space Mono, monospace" }}>{l.productSize}</td>
-                  <td style={{ padding: "10px 14px", color: T.text, fontSize: 12 }}>{l.qty}</td>
+                  <td style={{ padding: "10px 14px", maxWidth: 320 }}>{getLeadProducts(l).map((p, i) => (
+                    <div key={i} style={{ marginBottom: i < getLeadProducts(l).length - 1 ? 4 : 0 }}>
+                      <span style={{ color: T.text, fontWeight: 600, fontSize: 13 }}>{p.product}</span>
+                      <span style={{ color: T.muted, fontSize: 11, marginLeft: 6 }}>× {p.qty}</span>
+                    </div>
+                  ))}</td>
                   <td style={{ padding: "10px 14px", color: T.accent, fontSize: 12, fontWeight: 700, fontFamily: "Space Mono, monospace" }}>{fmt(l.value)}</td>
                   <td style={{ padding: "10px 14px" }}><StageDot stage={l.stage} /></td>
                   <td style={{ padding: "10px 14px", color: T.muted, fontSize: 11 }}>{l.createdDate || "—"}</td>
                   <td style={{ padding: "10px 14px", color: T.muted, fontSize: 11 }}>{l.lastContact}</td>
                 </tr>
               ))}
-              {tabLeads.length === 0 && <tr><td colSpan={7} style={{ padding: 32, textAlign: "center", color: T.muted }}>No {orgTab} orders found.</td></tr>}
+              {tabLeads.length === 0 && <tr><td colSpan={5} style={{ padding: 32, textAlign: "center", color: T.muted }}>No {orgTab} orders found.</td></tr>}
             </tbody>
           </table>
         </Card>
@@ -2696,7 +2803,7 @@ const SalesTeamPage = ({ leads }) => {
                       <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{lead.company}</p>
                       <Badge type={lead.type} /><SourceBadge source={lead.source} />
                     </div>
-                    <p style={{ color: T.muted, fontSize: 12, margin: 0 }}>{lead.product} · {lead.location}</p>
+                    <p style={{ color: T.muted, fontSize: 12, margin: 0 }}>{getPrimaryProduct(lead).product}{getLeadProducts(lead).length > 1 ? ` +${getLeadProducts(lead).length - 1}` : ""} · {lead.location}</p>
                   </div>
                   <div style={{ textAlign: "right" }}>
                     <p style={{ color: sp.color, fontWeight: 800, fontSize: 13, fontFamily: "Space Mono, monospace", margin: "0 0 4px" }}>{fmt(lead.value)}</p>
@@ -2756,7 +2863,8 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
     email: ml.email,
     location: `${ml.city || ""}, ${ml.state_name || ""}`.replace(/^,\s*|,\s*$/g, ""),
     product: guessProduct("", (ml.ad_name || "") + " " + (ml.form_name || "")),
-    productSize: "", qty: 0, value: 0,
+    products: [{ product: guessProduct("", (ml.ad_name || "") + " " + (ml.form_name || "")), qty: 0 }],
+    qty: 0, value: 0,
     type: "warm", stage: "Inquiry / Lead",
     customerType: "Contractors & Builders",
     lastContact: (ml.created_time || new Date().toISOString()).slice(0, 10),
@@ -2815,7 +2923,8 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
           const v = line.split(",").map(x => x.trim().replace(/"/g, ""));
           const g = k => cols[k] >= 0 ? v[cols[k]] || "" : "";
           const loc = g("location");
-          return { id: Date.now() + Math.random(), company: g("company") || g("contact"), contact: g("contact"), phone: g("phone"), email: g("email"), location: loc, product: guessProduct("", g("product") + " " + g("notes")), productSize: "", qty: 0, value: 0, type: "warm", stage: "Inquiry / Lead", customerType: "Contractors & Builders", lastContact: new Date().toISOString().slice(0, 10), nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10), notes: `[Meta Excel]\n${g("notes")}`.trim(), source: "meta", assignedTo: assignSalesperson(loc) };
+          const _prod = guessProduct("", g("product") + " " + g("notes"));
+          return { id: Date.now() + Math.random(), company: g("company") || g("contact"), contact: g("contact"), phone: g("phone"), email: g("email"), location: loc, product: _prod, products: [{ product: _prod, qty: 0 }], qty: 0, value: 0, type: "warm", stage: "Inquiry / Lead", customerType: "Contractors & Builders", lastContact: new Date().toISOString().slice(0, 10), nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10), notes: `[Meta Excel]\n${g("notes")}`.trim(), source: "meta", assignedTo: assignSalesperson(loc) };
         }).filter(r => r.company);
         setParseStatus({ status: "done", count: rows.length });
         setStaged(rows);
@@ -3049,7 +3158,6 @@ const mapIndiaMartToCRM = (im) => {
     email: im.SENDER_EMAIL,
     location: `${im.SENDER_CITY}, ${im.SENDER_STATE}`,
     product,
-    productSize: "",
     qty,
     value: qty * baseRate,
     type: "warm",
@@ -3236,8 +3344,8 @@ const IndiaMartPanel = ({ onImport, importedIds }) => {
                     <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{lead.contact} · {lead.phone}</p>
                   </div>
                   <div>
-                    <p style={{ color: T.text, fontSize: 12, fontWeight: 600, margin: 0 }}>{lead.product}</p>
-                    <p style={{ color: T.cyan, fontSize: 11, margin: "2px 0 0", fontFamily: "Space Mono, monospace" }}>Qty: ~{lead.qty}</p>
+                    <p style={{ color: T.text, fontSize: 12, fontWeight: 600, margin: 0 }}>{getPrimaryProduct(lead).product}</p>
+                    <p style={{ color: T.cyan, fontSize: 11, margin: "2px 0 0", fontFamily: "Space Mono, monospace" }}>Qty: ~{getTotalQty(lead)}</p>
                   </div>
                   <div>
                     <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Est. Value</p>
@@ -3450,7 +3558,7 @@ const Reports = ({ leads, payments }) => {
   ];
   const byProduct = Object.keys(PRODUCTS).map(p => ({
     name: p.split(" ").slice(0, 2).join(" "),
-    value: leads.filter(l => l.product === p).reduce((s, l) => s + l.value, 0),
+    value: leads.filter(l => leadHasProduct(l, p)).reduce((s, l) => s + l.value, 0),
   })).filter(p => p.value > 0);
   const topLeads = [...leads].sort((a, b) => b.value - a.value).slice(0, 6);
 
@@ -3496,7 +3604,7 @@ const Reports = ({ leads, payments }) => {
                 <span style={{ color: T.muted, fontWeight: 800, fontSize: 15, width: 24 }}>#{i + 1}</span>
                 <div>
                   <p style={{ color: T.text, fontSize: 13, fontWeight: 700, margin: 0 }}>{l.company}</p>
-                  <p style={{ color: T.cyan, fontSize: 11, margin: "2px 0 0", fontFamily: "Space Mono, monospace" }}>{l.product} · {l.productSize}</p>
+                  <p style={{ color: T.cyan, fontSize: 11, margin: "2px 0 0", fontFamily: "Space Mono, monospace" }}>{formatProductsSummary(l)}</p>
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>
@@ -3647,7 +3755,7 @@ const IndiaMart = ({ leads, setLeads }) => {
     email: im.SENDER_EMAIL,
     location: `${im.SENDER_CITY}, ${im.SENDER_STATE}`,
     product: guessProduct(im.SUBJECT, im.QUERY_MESSAGE),
-    productSize: "",
+    products: [{ product: guessProduct(im.SUBJECT, im.QUERY_MESSAGE), qty: 0 }],
     qty: 0,
     value: 0,
     type: classifyLeadType(im.SUBJECT, im.QUERY_MESSAGE),
@@ -4841,17 +4949,17 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
 
   const getOrderDispatches = (leadId) => dispatches.filter(d => d.leadId === leadId);
   const getTotalDispatched = (leadId) => getOrderDispatches(leadId).reduce((s, d) => s + d.qty, 0);
-  const getRemaining = (lead) => lead.qty - getTotalDispatched(lead.id);
-  const getUnit = (lead) => PRODUCTS[lead.product]?.unit || "nos";
+  const getRemaining = (lead) => getTotalQty(lead) - getTotalDispatched(lead.id);
+  const getUnit = (lead) => getLeadUnit(lead);
 
   const filtered = orders.filter(l => {
     const s = search.toLowerCase();
     const totalDisp = getTotalDispatched(l.id);
-    const rem = l.qty - totalDisp;
+    const rem = getTotalQty(l) - totalDisp;
     const dispStatus = rem === 0 ? "complete" : totalDisp > 0 ? "partial" : "pending";
-    return (l.company.toLowerCase().includes(s) || l.contact.toLowerCase().includes(s) || l.product?.toLowerCase().includes(s)) &&
+    return (l.company.toLowerCase().includes(s) || l.contact.toLowerCase().includes(s) || leadProductMatchesSearch(l, s)) &&
       (filterStage === "all" || l.stage === filterStage) &&
-      (filterDProduct === "all" || l.product === filterDProduct) &&
+      (filterDProduct === "all" || leadHasProduct(l, filterDProduct)) &&
       (filterDispStatus === "all" || dispStatus === filterDispStatus);
   });
 
@@ -4901,11 +5009,11 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
     const rows = orderDisps.map(d => [d.challanNo, d.dispatchDate, d.qty, d.transporter, d.vehicleNo, d.driverName, d.driverPhone, d.notes]);
     rows.push([]);
     rows.push(["SUMMARY"]);
-    rows.push(["Order", lead.company + " - " + lead.product + " " + lead.productSize]);
-    rows.push(["Total Ordered", lead.qty + " " + unit]);
+    rows.push(["Order", lead.company + " - " + formatProductsSummary(lead)]);
+    rows.push(["Total Ordered", getTotalQty(lead) + " " + unit]);
     rows.push(["Total Dispatched", totalDispatched + " " + unit]);
     rows.push(["Remaining to Supply", remaining + " " + unit]);
-    downloadCSV(`Dispatch_${lead.company.replace(/[^a-zA-Z0-9]/g, "_")}_${lead.product.replace(/[^a-zA-Z0-9]/g, "_")}.csv`, headers, rows);
+    downloadCSV(`Dispatch_${lead.company.replace(/[^a-zA-Z0-9]/g, "_")}_${getPrimaryProduct(lead).product.replace(/[^a-zA-Z0-9]/g, "_")}.csv`, headers, rows);
   };
 
   // Export all orders with dispatch summary
@@ -4915,7 +5023,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
       const disps = getOrderDispatches(lead.id);
       const totalDisp = getTotalDispatched(lead.id);
       const lastDispatch = disps.length ? disps.sort((a, b) => b.dispatchDate.localeCompare(a.dispatchDate))[0].dispatchDate : "—";
-      return [lead.company, lead.product, lead.productSize, lead.qty, getUnit(lead), totalDisp, lead.qty - totalDisp, lead.stage, disps.length, lastDispatch, lead.value];
+      return [lead.company, formatProductsSummary(lead), "", getTotalQty(lead), getUnit(lead), totalDisp, getTotalQty(lead) - totalDisp, lead.stage, disps.length, lastDispatch, lead.value];
     });
     downloadCSV("All_Orders_Dispatch_Summary.csv", headers, rows);
   };
@@ -4925,14 +5033,14 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
     const headers = ["Challan No", "Dispatch Date", "Company", "Product", "Size", "Qty", "Unit", "Transporter", "Vehicle No", "Driver Name", "Driver Phone", "Notes"];
     const rows = dispatches.map(d => {
       const lead = leads.find(l => l.id === d.leadId);
-      return [d.challanNo, d.dispatchDate, lead?.company || "—", lead?.product || "—", lead?.productSize || "—", d.qty, lead ? getUnit(lead) : "—", d.transporter, d.vehicleNo, d.driverName, d.driverPhone, d.notes];
+      return [d.challanNo, d.dispatchDate, lead?.company || "—", lead ? formatProductsSummary(lead) : "—", "", d.qty, lead ? getUnit(lead) : "—", d.transporter, d.vehicleNo, d.driverName, d.driverPhone, d.notes];
     });
     downloadCSV("Full_Dispatch_Log.csv", headers, rows);
   };
 
   // Summary stats
   const totalOrders = orders.length;
-  const totalOrderedQty = orders.reduce((s, l) => s + l.qty, 0);
+  const totalOrderedQty = orders.reduce((s, l) => s + getTotalQty(l), 0);
   const totalDispatchedQty = orders.reduce((s, l) => s + getTotalDispatched(l.id), 0);
   const totalRemainingQty = totalOrderedQty - totalDispatchedQty;
   const fullySupplied = orders.filter(l => getRemaining(l) === 0).length;
@@ -4996,7 +5104,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
           const totalDispatched = getTotalDispatched(lead.id);
           const remaining = getRemaining(lead);
           const unit = getUnit(lead);
-          const pct = lead.qty > 0 ? Math.round((totalDispatched / lead.qty) * 100) : 0;
+          const pct = getTotalQty(lead) > 0 ? Math.round((totalDispatched / getTotalQty(lead)) * 100) : 0;
           const isExpanded = selectedOrder?.id === lead.id && !showDispatchModal;
 
           return (
@@ -5012,7 +5120,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
                     <span style={{ color: T.text, fontWeight: 700, fontSize: 13 }}>{lead.company}</span>
                     <StageDot stage={lead.stage} />
                   </div>
-                  <span style={{ color: T.muted, fontSize: 11, marginLeft: 20 }}>{lead.product} <span style={{ color: T.cyan, fontFamily: "Space Mono, monospace" }}>[{lead.productSize}]</span></span>
+                  <span style={{ color: T.muted, fontSize: 11, marginLeft: 20 }}>{getLeadProducts(lead).map((p, i) => <span key={i}>{i > 0 && " | "}{p.product}</span>)}</span>
                 </div>
 
                 <div>
@@ -5032,7 +5140,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
 
                 <div style={{ textAlign: "center" }}>
                   <p style={{ color: remaining > 0 ? T.warm : T.green, fontWeight: 800, fontSize: 15, margin: 0, fontFamily: "Space Mono, monospace" }}>{remaining.toLocaleString()}</p>
-                  <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>remaining of {lead.qty.toLocaleString()} {unit}</p>
+                  <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>remaining of {getTotalQty(lead).toLocaleString()} {unit}</p>
                 </div>
 
                 <div style={{ display: "flex", gap: 6 }} onClick={e => e.stopPropagation()}>
@@ -5079,7 +5187,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
                   {/* Summary row */}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 18px", background: `${T.accent}08` }}>
                     <div style={{ display: "flex", gap: 20 }}>
-                      <span style={{ color: T.muted, fontSize: 11 }}>Total Ordered: <strong style={{ color: T.text }}>{lead.qty.toLocaleString()} {unit}</strong></span>
+                      <span style={{ color: T.muted, fontSize: 11 }}>Total Ordered: <strong style={{ color: T.text }}>{getTotalQty(lead).toLocaleString()} {unit}</strong></span>
                       <span style={{ color: T.muted, fontSize: 11 }}>Dispatched: <strong style={{ color: T.green }}>{totalDispatched.toLocaleString()} {unit}</strong></span>
                       <span style={{ color: T.muted, fontSize: 11 }}>Remaining: <strong style={{ color: remaining > 0 ? T.warm : T.green }}>{remaining.toLocaleString()} {unit}</strong></span>
                     </div>
@@ -5113,7 +5221,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
               <div>
                 <h3 style={{ color: T.text, margin: 0, fontSize: 17, fontWeight: 800 }}>Record Dispatch</h3>
                 <p style={{ color: T.muted, fontSize: 12, margin: "4px 0 0" }}>
-                  {selectedOrder.company} — {selectedOrder.product} [{selectedOrder.productSize}]
+                  {selectedOrder.company} — {selectedOrder.product}
                 </p>
               </div>
               <button onClick={() => setShowDispatchModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>

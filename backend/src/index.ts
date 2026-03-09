@@ -1,0 +1,54 @@
+import express from 'express';
+import cors from 'cors';
+import { PrismaClient } from '@prisma/client';
+import authRoutes from './routes/auth.routes.js';
+import leadsRoutes from './routes/leads.routes.js';
+import tasksRoutes from './routes/tasks.routes.js';
+import productsRoutes from './routes/products.routes.js';
+import quotationsRoutes from './routes/quotations.routes.js';
+import paymentsRoutes from './routes/payments.routes.js';
+import dispatchRoutes from './routes/dispatch.routes.js';
+import salesTeamRoutes from './routes/salesTeam.routes.js';
+import usersRoutes from './routes/users.routes.js';
+import settingsRoutes from './routes/settings.routes.js';
+import activityLogRoutes from './routes/activityLog.routes.js';
+import reportsRoutes from './routes/reports.routes.js';
+import indiamartRoutes from './routes/indiamart.routes.js';
+import metaRoutes from './routes/meta.routes.js';
+import aiAgentsRoutes from './routes/aiAgents.routes.js';
+import { startCronJobs } from './services/cron.service.js';
+
+export const prisma = new PrismaClient();
+
+const app = express();
+const PORT = process.env.PORT || 3001;
+
+app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
+app.use(express.json({ limit: '10mb' }));
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/leads', leadsRoutes);
+app.use('/api/tasks', tasksRoutes);
+app.use('/api/products', productsRoutes);
+app.use('/api/quotations', quotationsRoutes);
+app.use('/api/payments', paymentsRoutes);
+app.use('/api/dispatches', dispatchRoutes);
+app.use('/api/sales-team', salesTeamRoutes);
+app.use('/api/users', usersRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use('/api/activity-log', activityLogRoutes);
+app.use('/api/reports', reportsRoutes);
+app.use('/api/indiamart', indiamartRoutes);
+app.use('/api/meta', metaRoutes);
+app.use('/api/ai-agents', aiAgentsRoutes);
+
+// Health check
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+app.listen(PORT, () => {
+  console.log(`Trilok CRM Backend running on http://localhost:${PORT}`);
+  startCronJobs();
+});

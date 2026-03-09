@@ -5,7 +5,14 @@
       "Bash(npm install)",
       "mcp__Claude_Preview__preview_start",
       "Bash(node --version)",
-      "Bash(npx --version)"
+      "Bash(npx --version)",
+      "Bash(npx prisma generate)",
+      "Bash(npx prisma db push)",
+      "Bash(npx tsx prisma/seed.ts)",
+      "Bash(timeout 5 bash -c 'while ! curl -s http://localhost:3001/api/health > /dev/null 2>&1; do sleep 1; done')",
+      "Bash(curl -s http://localhost:3001/api/health)",
+      "Bash(curl -s -X POST http://localhost:3001/api/auth/login -H \"Content-Type: application/json\" -d '{\"\"username\"\":\"\"admin\"\",\"\"password\"\":\"\"admin123\"\"}')",
+      "Bash(taskkill //F //IM node.exe)"
     ]
   }
 }

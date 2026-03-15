@@ -12,7 +12,9 @@
       "Bash(timeout 5 bash -c 'while ! curl -s http://localhost:3001/api/health > /dev/null 2>&1; do sleep 1; done')",
       "Bash(curl -s http://localhost:3001/api/health)",
       "Bash(curl -s -X POST http://localhost:3001/api/auth/login -H \"Content-Type: application/json\" -d '{\"\"username\"\":\"\"admin\"\",\"\"password\"\":\"\"admin123\"\"}')",
-      "Bash(taskkill //F //IM node.exe)"
+      "Bash(taskkill //F //IM node.exe)",
+      "WebFetch(domain:www.trilokinfratech.com)",
+      "Bash(\"C:/Users/omshi/Desktop/files CRM/logo_b64.txt\")"
     ]
   }
 }

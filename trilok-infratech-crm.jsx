@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, createContext, useContext } from 
 import {
   LayoutDashboard, Users, TrendingUp, FileText, CreditCard,
   CheckSquare, BarChart2, Plus, Search, X, Flame, Droplets,
-  Thermometer, DollarSign, Package, Truck, Edit3, Trash2,
+  Thermometer, IndianRupee, Package, Truck, Edit3, Trash2,
   Bell, ArrowUpRight, ArrowDownRight, CheckCircle, Bot,
   Zap, Settings, Key, Play, ChevronDown, ChevronRight,
   Globe, Link, RefreshCw, AlertCircle, Layers, Ruler,
@@ -15,7 +15,8 @@ import {
   UserCheck, Globe2, Headphones, Radio,
   BarChart as BarChartIcon,
   Table, FileUp, Star, Award, ShoppingBag,
-  Lock, LogOut, Eye, EyeOff, History, UserCog, Palette, Sun, Moon, Image
+  Lock, LogOut, Eye, EyeOff, History, UserCog, Palette, Sun, Moon, Image,
+  ClipboardList
 } from "lucide-react";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -627,11 +628,11 @@ const DEFAULT_USERS = [
   { username: "kiran",    password: "kiran123",    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
 ];
 
-const ALL_PAGES = ["dashboard","leads","tasks","products","quotations","payments","dispatch","reports","agents","elevenlabs","salesteam","indiamart","meta"];
+const ALL_PAGES = ["dashboard","leads","tasks","products","quotations","payments","orders","dispatch","reports","agents","elevenlabs","salesteam","indiamart","meta"];
 
 const DEFAULT_PERMISSIONS = {
   admin: { viewPages: [...ALL_PAGES, "activity", "settings"], editPages: [...ALL_PAGES, "activity", "settings"], canExport: true },
-  sales:  { viewPages: ["dashboard","leads","tasks","products","quotations","dispatch","salesteam","activity"], editPages: ["leads","tasks","dispatch"], canExport: false },
+  sales:  { viewPages: ["dashboard","leads","tasks","products","quotations","orders","dispatch","salesteam","activity"], editPages: ["leads","tasks","orders","dispatch"], canExport: false },
 };
 
 const DEFAULT_COMPANY_PROFILE = {
@@ -647,7 +648,7 @@ const DEFAULT_LEAD_STAGES = [
   { name: "Payment Collected", color: "#10e09a" },
 ];
 
-const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages" };
+const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data" };
 
 const lsGet = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
 const lsSet = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
@@ -679,10 +680,47 @@ const initAuth = () => {
     });
     if (migrated) lsSet(LS_KEYS.permissions, savedPerms);
   }
+  // Migrate: add "orders" page to users who have "payments" access
+  const perms2 = lsGet(LS_KEYS.permissions, null);
+  if (perms2) {
+    let m2 = false;
+    Object.keys(perms2).forEach(uname => {
+      const p = perms2[uname];
+      if (p.viewPages?.includes("payments") && !p.viewPages.includes("orders")) { p.viewPages.splice(p.viewPages.indexOf("payments") + 1, 0, "orders"); m2 = true; }
+      if (p.editPages?.includes("payments") && !p.editPages.includes("orders")) { p.editPages.splice(p.editPages.indexOf("payments") + 1, 0, "orders"); m2 = true; }
+    });
+    if (m2) lsSet(LS_KEYS.permissions, perms2);
+  }
 };
 
 const AuthContext = createContext(null);
 const useAuth = () => useContext(AuthContext);
+
+// ── TOAST NOTIFICATION SYSTEM ────────────────────────────────────────────────
+const ToastContext = createContext(null);
+const useToast = () => useContext(ToastContext);
+const ToastProvider = ({ children }) => {
+  const [toasts, setToasts] = useState([]);
+  const showToast = (message, type = "success") => {
+    const id = Date.now();
+    setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000);
+  };
+  const typeStyles = { success: { bg: "#00d97e20", border: "#00d97e", color: "#00d97e", icon: "✓" }, error: { bg: "#ff4d4f20", border: "#ff4d4f", color: "#ff4d4f", icon: "✕" }, info: { bg: "#3b9eff20", border: "#3b9eff", color: "#3b9eff", icon: "ℹ" } };
+  return (
+    <ToastContext.Provider value={{ showToast }}>
+      {children}
+      <div style={{ position: "fixed", bottom: 20, right: 20, zIndex: 9999, display: "flex", flexDirection: "column", gap: 8 }}>
+        {toasts.map(t => { const s = typeStyles[t.type] || typeStyles.success; return (
+          <div key={t.id} style={{ background: T.card, border: `1px solid ${s.border}`, borderLeft: `4px solid ${s.border}`, borderRadius: 8, padding: "12px 18px", color: T.text, fontSize: 13, fontFamily: "'Outfit', sans-serif", display: "flex", alignItems: "center", gap: 10, minWidth: 280, boxShadow: "0 4px 20px #00000040", animation: "slideIn 0.3s ease" }}>
+            <span style={{ color: s.color, fontWeight: 800, fontSize: 16 }}>{s.icon}</span>
+            <span>{t.message}</span>
+          </div>
+        ); })}
+      </div>
+    </ToastContext.Provider>
+  );
+};
 
 const addAuditEntry = (user, action, entity, entityId, details = {}) => {
   const log = lsGet(LS_KEYS.auditLog, []);
@@ -736,10 +774,14 @@ const fmt = (n) => {
   if (!n && n !== 0) return "₹0";
   const abs = Math.abs(n);
   const sign = n < 0 ? "-" : "";
-  if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(2)}Cr`;
-  if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(2)}L`;
-  if (abs >= 1000) return `${sign}₹${abs.toLocaleString("en-IN")}`;
-  return `${sign}₹${abs}`;
+  return `${sign}₹${abs.toLocaleString("en-IN")}`;
+};
+const exportCSV = (filename, headers, rows) => {
+  const escape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = [headers.map(escape).join(","), ...rows.map(r => r.map(escape).join(","))].join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
 };
 const leadTypeConfig = {
   hot: { color: T.hot, bg: T.hotDim, icon: Flame, label: "Hot" },
@@ -903,7 +945,7 @@ const ProductLineItems = ({ items, onChange }) => {
 };
 
 // ── DASHBOARD ─────────────────────────────────────────────────────────────────
-const Dashboard = ({ leads, tasks, payments }) => {
+const Dashboard = ({ leads, tasks, payments, setPage }) => {
   const totalPipeline = leads.reduce((s, l) => s + l.value, 0);
   const totalReceived = payments.filter(p => p.status === "Received").reduce((s, p) => s + p.amount, 0);
   const totalPending = payments.filter(p => p.status === "Pending").reduce((s, p) => s + p.amount, 0);
@@ -925,10 +967,26 @@ const Dashboard = ({ leads, tasks, payments }) => {
         )}
       </div>
 
+      {/* Quick Actions */}
+      {setPage && (
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          {[
+            { label: "Add Lead", icon: Plus, color: T.accent, page: "leads" },
+            { label: "Create Quotation", icon: FileText, color: T.green, page: "quotations" },
+            { label: "Log Follow-up", icon: CheckSquare, color: T.warm, page: "tasks" },
+            { label: "View Orders", icon: ClipboardList, color: "#9b5de5", page: "orders" },
+          ].map(a => (
+            <button key={a.label} onClick={() => setPage(a.page)} style={{ display: "flex", alignItems: "center", gap: 8, background: `${a.color}12`, border: `1px solid ${a.color}30`, borderRadius: 8, padding: "8px 16px", cursor: "pointer", color: a.color, fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}>
+              <a.icon size={14} /> {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14 }}>
         {[
           { label: "Total Pipeline", value: fmt(totalPipeline), sub: `${leads.length} active deals`, icon: TrendingUp, color: T.accent, delta: 24 },
-          { label: "Revenue Received", value: fmt(totalReceived), sub: "FY 2025-26", icon: DollarSign, color: T.green, delta: 38 },
+          { label: "Revenue Received", value: fmt(totalReceived), sub: "FY 2025-26", icon: IndianRupee, color: T.green, delta: 38 },
           { label: "Pending Collection", value: fmt(totalPending), sub: "Outstanding invoices", icon: CreditCard, color: T.warm },
           { label: "Hot Leads", value: leads.filter(l => l.type === "hot").length, sub: `${leads.filter(l => l.type === "warm").length} warm, ${leads.filter(l => l.type === "cold").length} cold`, icon: Flame, color: T.hot },
         ].map(s => (
@@ -1291,7 +1349,8 @@ const Organizations = ({ leads, quotations, payments }) => {
 
   const orgs = useMemo(() => {
     const map = {};
-    leads.forEach(l => {
+    const confirmedStages = ["Order Confirmed", "Production", "Delivery", "Payment Collected"];
+    leads.filter(l => confirmedStages.includes(l.stage)).forEach(l => {
       if (!map[l.company]) map[l.company] = { company: l.company, contact: l.contact, phone: l.phone, email: l.email, customerType: l.customerType, location: l.location, assignedTo: l.assignedTo, leads: [], totalValue: 0, upcoming: 0, ongoing: 0, completed: 0, pipeline: 0 };
       const o = map[l.company];
       o.leads.push(l);
@@ -1473,7 +1532,12 @@ const Organizations = ({ leads, quotations, payments }) => {
           <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Organizations</h2>
           <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{orgs.length} clients · Total Pipeline: {fmt(orgs.reduce((s, o) => s + o.totalValue, 0))}</p>
         </div>
-        <span style={{ color: T.accent, fontSize: 13, fontWeight: 700 }}>{filteredOrgs.length} {filteredOrgs.length === 1 ? "organization" : "organizations"}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <button onClick={() => { const rows = filteredOrgs.map(o => [o.company, o.contact, o.phone, o.email || "—", o.customerType, o.location || "—", o.leads.length, o.totalValue, o.upcoming, o.ongoing, o.completed]); exportCSV("organizations.csv", ["Company","Contact","Phone","Email","Type","Location","Orders","Total Value","Upcoming","Ongoing","Completed"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
+            <Download size={14} /> Export CSV
+          </button>
+          <span style={{ color: T.accent, fontSize: 13, fontWeight: 700 }}>{filteredOrgs.length} {filteredOrgs.length === 1 ? "organization" : "organizations"}</span>
+        </div>
       </div>
 
       <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
@@ -2026,8 +2090,11 @@ const Payments = ({ payments }) => {
 
   return (
     <div style={{ padding: 24 }}>
-      <div style={{ marginBottom: 20 }}>
+      <div style={{ marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Payment & Invoice Tracker</h2>
+        <button onClick={() => { const rows = filteredP.map(p => [p.id, p.company, p.amount, p.type, p.status, p.date || "—", p.dueDate || "—"]); exportCSV("payments.csv", ["Invoice ID","Company","Amount","Type","Status","Date","Due Date"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
+          <Download size={14} /> Export CSV
+        </button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 18 }}>
         <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.green}` }}>
@@ -2154,6 +2221,310 @@ const Payments = ({ payments }) => {
               <button onClick={() => printDocument(generateInvoiceHTML(viewP))} style={{ padding: "8px 18px", borderRadius: 6, border: "none", background: "#1a6fb5", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}><FileText size={14} /> Print / Save PDF</button>
             </div>
           </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── ORDERS ───────────────────────────────────────────────────────────────────
+const fmtFull = (n) => { if (!n && n !== 0) return "₹0"; const abs = Math.abs(n); const sign = n < 0 ? "-" : ""; return `${sign}₹${abs.toLocaleString("en-IN")}`; };
+const ORDER_STAGES = ["Order Confirmed", "Production", "Delivery", "Payment Collected"];
+const Orders = ({ leads, payments }) => {
+  const stages = lsGet(LS_KEYS.leadStages, DEFAULT_LEAD_STAGES);
+  const stageColor = Object.fromEntries(stages.map(s => [s.name, s.color]));
+  const [search, setSearch] = useState("");
+  const [filterStage, setFilterStage] = useState("all");
+  const [filterPay, setFilterPay] = useState("all");
+  const [orderMeta, setOrderMeta] = useState(() => lsGet(LS_KEYS.orderData, {}));
+  const [selected, setSelected] = useState(null);
+  useEffect(() => { lsSet(LS_KEYS.orderData, orderMeta); }, [orderMeta]);
+
+  const orders = leads.filter(l => ORDER_STAGES.includes(l.stage));
+  const filtered = orders.filter(o => {
+    const s = search.toLowerCase();
+    const meta = orderMeta[o.id] || {};
+    const matchSearch = !s || o.company.toLowerCase().includes(s) || (o.product || "").toLowerCase().includes(s);
+    const matchStage = filterStage === "all" || o.stage === filterStage;
+    const matchPay = filterPay === "all" || (filterPay === "yes" ? meta.paymentConfirmed : !meta.paymentConfirmed);
+    return matchSearch && matchStage && matchPay;
+  });
+
+  const getMeta = (id) => orderMeta[id] || {};
+  const getActual = (o) => getMeta(o.id).actualAmount || o.value || 0;
+  const getAdvance = (o) => getMeta(o.id).advanceAmount || 0;
+
+  const totalValue = orders.reduce((s, o) => s + getActual(o), 0);
+  const totalAdvance = orders.reduce((s, o) => s + getAdvance(o), 0);
+  const totalPending = totalValue - totalAdvance;
+
+  const addEvent = (id, type, detail) => {
+    const prev = getMeta(id).events || [];
+    updateMeta(id, { events: [...prev, { type, detail, date: new Date().toISOString() }] });
+  };
+
+  const updateMeta = (id, updates) => {
+    setOrderMeta(prev => ({ ...prev, [id]: { ...prev[id], ...updates } }));
+  };
+
+  const toast = useToast();
+  // Detail/Edit modal state
+  const [editForm, setEditForm] = useState({});
+  const openDetail = (o) => {
+    const m = getMeta(o.id);
+    setEditForm({ actualAmount: m.actualAmount || o.value || 0, advanceAmount: m.advanceAmount || 0, paymentConfirmed: m.paymentConfirmed || false });
+    setSelected(o);
+  };
+  const saveDetail = () => {
+    const prev = getMeta(selected.id);
+    const newAmt = Number(editForm.actualAmount) || 0;
+    const newAdv = Number(editForm.advanceAmount) || 0;
+    if (newAmt !== (prev.actualAmount || 0)) addEvent(selected.id, "amount", `Actual amount updated to ${fmtFull(newAmt)}`);
+    if (newAdv !== (prev.advanceAmount || 0)) addEvent(selected.id, "advance", `Advance payment updated to ${fmtFull(newAdv)}`);
+    if (editForm.paymentConfirmed !== (prev.paymentConfirmed || false)) addEvent(selected.id, "payment", `Payment ${editForm.paymentConfirmed ? "confirmed" : "unconfirmed"}`);
+    updateMeta(selected.id, { actualAmount: newAmt, advanceAmount: newAdv, paymentConfirmed: editForm.paymentConfirmed });
+    toast?.showToast("Order details saved", "success");
+    setSelected(null);
+  };
+
+  const handlePoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2000000) { alert("PO document must be under 2MB"); return; }
+    const reader = new FileReader();
+    reader.onload = () => { updateMeta(selected.id, { poDocument: reader.result, poFileName: file.name }); addEvent(selected.id, "po", `PO uploaded: ${file.name}`); toast?.showToast("Purchase order uploaded", "success"); };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" };
+  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Orders</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Confirmed & finalized orders with payment tracking</p>
+        </div>
+        <button onClick={() => { const rows = filtered.map(o => { const m = getMeta(o.id); return [o.company, o.contact, getLeadProducts(o).map(p => p.product).join("; "), getTotalQty(o), m.actualAmount || o.value || 0, m.advanceAmount || 0, (m.actualAmount || o.value || 0) - (m.advanceAmount || 0), o.stage, m.paymentConfirmed ? "Yes" : "No", m.poFileName || "—"]; }); exportCSV("orders.csv", ["Company","Contact","Products","Qty","Order Value","Advance Paid","Pending","Stage","Payment Confirmed","PO File"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
+          <Download size={14} /> Export CSV
+        </button>
+      </div>
+
+      {/* Summary Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 18 }}>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.accent}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Total Orders</p>
+          <p style={{ color: T.accent, fontSize: 26, fontWeight: 800, margin: "8px 0 0" }}>{orders.length}</p>
+        </Card>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.green}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Total Order Value</p>
+          <p style={{ color: T.green, fontSize: 20, fontWeight: 800, margin: "8px 0 0", fontFamily: "Space Mono, monospace" }}>{fmtFull(totalValue)}</p>
+        </Card>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid #00c8e0` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Advance Received</p>
+          <p style={{ color: "#00c8e0", fontSize: 20, fontWeight: 800, margin: "8px 0 0", fontFamily: "Space Mono, monospace" }}>{fmtFull(totalAdvance)}</p>
+        </Card>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.warm}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Pending Amount</p>
+          <p style={{ color: T.warm, fontSize: 20, fontWeight: 800, margin: "8px 0 0", fontFamily: "Space Mono, monospace" }}>{fmtFull(totalPending)}</p>
+        </Card>
+      </div>
+
+      {/* Filters */}
+      <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search company, product..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterStage} onChange={e => setFilterStage(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Stages</option>
+          {ORDER_STAGES.map(s => <option key={s}>{s}</option>)}
+        </select>
+        <select value={filterPay} onChange={e => setFilterPay(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Payments</option>
+          <option value="yes">Payment Confirmed</option>
+          <option value="no">Payment Pending</option>
+        </select>
+      </div>
+
+      {/* Orders Table */}
+      <Card style={{ overflow: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr>
+            <th style={thS}>Company</th>
+            <th style={thS}>Products</th>
+            <th style={thS}>Qty</th>
+            <th style={thS}>Order Value</th>
+            <th style={thS}>Advance Paid</th>
+            <th style={thS}>Pending</th>
+            <th style={thS}>Stage</th>
+            <th style={thS}>PO</th>
+            <th style={thS}>Payment</th>
+            <th style={thS}>Actions</th>
+          </tr></thead>
+          <tbody>
+            {filtered.map(o => {
+              const m = getMeta(o.id);
+              const actual = m.actualAmount || o.value || 0;
+              const advance = m.advanceAmount || 0;
+              const pending = actual - advance;
+              const prods = getLeadProducts(o);
+              return (
+                <tr key={o.id} style={{ cursor: "pointer" }} onClick={() => openDetail(o)}>
+                  <td style={tdS}><span style={{ fontWeight: 600 }}>{o.company}</span><br/><span style={{ color: T.muted, fontSize: 11 }}>{o.contact}</span></td>
+                  <td style={tdS}>{prods.map(p => p.product).join(", ") || "—"}</td>
+                  <td style={tdS}>{getTotalQty(o)} {getLeadUnit(o)}</td>
+                  <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontWeight: 600 }}>{fmtFull(actual)}</td>
+                  <td style={{ ...tdS, fontFamily: "Space Mono, monospace", color: advance > 0 ? "#00c8e0" : T.muted }}>{fmtFull(advance)}</td>
+                  <td style={{ ...tdS, fontFamily: "Space Mono, monospace", color: pending > 0 ? T.warm : T.green }}>{fmtFull(pending)}</td>
+                  <td style={tdS}><span style={{ background: `${stageColor[o.stage] || T.accent}20`, color: stageColor[o.stage] || T.accent, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600 }}>{o.stage}</span></td>
+                  <td style={tdS}>{m.poDocument ? <CheckCircle size={16} color={T.green} /> : <span style={{ color: T.muted, fontSize: 11 }}>—</span>}</td>
+                  <td style={tdS}>{m.paymentConfirmed ? <span style={{ background: `${T.green}20`, color: T.green, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600 }}>Yes</span> : <span style={{ background: `${T.warm}20`, color: T.warm, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600 }}>No</span>}</td>
+                  <td style={tdS}><button onClick={e => { e.stopPropagation(); openDetail(o); }} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button></td>
+                </tr>
+              );
+            })}
+            {filtered.length === 0 && <tr><td colSpan={10} style={{ padding: 32, textAlign: "center", color: T.muted }}>No orders found.</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+
+      {/* Detail / Edit Modal */}
+      {selected && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setSelected(null)}>
+          <Card style={{ width: 680, maxHeight: "90vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <div>
+                <h3 style={{ color: T.text, fontSize: 18, fontWeight: 800, margin: 0 }}>{selected.company}</h3>
+                <p style={{ color: T.muted, fontSize: 12, margin: "4px 0 0" }}>Order #{selected.id} · {selected.stage}</p>
+              </div>
+              <button onClick={() => setSelected(null)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
+            </div>
+
+            {/* Order Info */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20, fontSize: 13 }}>
+              <div><span style={{ color: T.muted }}>Contact:</span> <span style={{ color: T.text }}>{selected.contact}</span></div>
+              <div><span style={{ color: T.muted }}>Phone:</span> <span style={{ color: T.text }}>{selected.phone}</span></div>
+              <div><span style={{ color: T.muted }}>Location:</span> <span style={{ color: T.text }}>{selected.location}</span></div>
+              <div><span style={{ color: T.muted }}>Source:</span> <span style={{ color: T.text }}>{selected.source}</span></div>
+              <div><span style={{ color: T.muted }}>Created:</span> <span style={{ color: T.text }}>{selected.createdDate}</span></div>
+              <div><span style={{ color: T.muted }}>Last Contact:</span> <span style={{ color: T.text }}>{selected.lastContact}</span></div>
+            </div>
+
+            {/* Products */}
+            <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 8px" }}>Products</p>
+            <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 20 }}>
+              <thead><tr>
+                <th style={{ ...thS, padding: "6px 10px" }}>Product</th>
+                <th style={{ ...thS, padding: "6px 10px" }}>Size</th>
+                <th style={{ ...thS, padding: "6px 10px" }}>Qty</th>
+              </tr></thead>
+              <tbody>
+                {getLeadProducts(selected).map((p, i) => (
+                  <tr key={i}>
+                    <td style={{ ...tdS, padding: "6px 10px" }}>{p.product}</td>
+                    <td style={{ ...tdS, padding: "6px 10px" }}>{p.size || "—"}</td>
+                    <td style={{ ...tdS, padding: "6px 10px" }}>{p.qty} {getLeadUnit(selected)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Financial Section */}
+            <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 12px" }}>Payment Details</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
+              <div>
+                <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Actual Amount (₹)</label>
+                <input type="number" value={editForm.actualAmount} onChange={e => setEditForm({ ...editForm, actualAmount: e.target.value })} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 12px", color: T.text, fontSize: 14, fontFamily: "Space Mono, monospace", outline: "none" }} />
+              </div>
+              <div>
+                <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Advance Payment Received (₹)</label>
+                <input type="number" value={editForm.advanceAmount} onChange={e => setEditForm({ ...editForm, advanceAmount: e.target.value })} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 12px", color: T.text, fontSize: 14, fontFamily: "Space Mono, monospace", outline: "none" }} />
+              </div>
+              <div>
+                <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Pending Amount</label>
+                <div style={{ padding: "10px 12px", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, color: T.warm, fontSize: 14, fontWeight: 700, fontFamily: "Space Mono, monospace" }}>{fmtFull((Number(editForm.actualAmount) || 0) - (Number(editForm.advanceAmount) || 0))}</div>
+              </div>
+              <div>
+                <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Payment Confirmed</label>
+                <button onClick={() => setEditForm({ ...editForm, paymentConfirmed: !editForm.paymentConfirmed })} style={{ display: "flex", alignItems: "center", gap: 8, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 12px", cursor: "pointer", color: editForm.paymentConfirmed ? T.green : T.warm, fontSize: 14, fontWeight: 600 }}>
+                  {editForm.paymentConfirmed ? <ToggleRight size={20} /> : <ToggleLeft size={20} />}
+                  {editForm.paymentConfirmed ? "Yes" : "No"}
+                </button>
+              </div>
+            </div>
+
+            {/* PO Upload */}
+            <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 12px" }}>Purchase Order</p>
+            <div style={{ marginBottom: 20 }}>
+              {getMeta(selected.id).poDocument ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <CheckCircle size={16} color={T.green} />
+                  <span style={{ color: T.text, fontSize: 13 }}>{getMeta(selected.id).poFileName || "PO Document"}</span>
+                  <button onClick={() => { const w = window.open(); w.document.write(`<iframe src="${getMeta(selected.id).poDocument}" style="width:100%;height:100%;border:none"></iframe>`); }} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.accent, fontSize: 12 }}>View PO</button>
+                  <button onClick={() => updateMeta(selected.id, { poDocument: null, poFileName: null })} style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.hot, fontSize: 12 }}>Remove</button>
+                </div>
+              ) : (
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 16px", cursor: "pointer", color: T.accent, fontSize: 13, fontWeight: 600 }}>
+                  <Upload size={14} /> Upload PO
+                  <input type="file" accept="image/*,.pdf" style={{ display: "none" }} onChange={handlePoUpload} />
+                </label>
+              )}
+              <p style={{ color: T.muted, fontSize: 11, margin: "6px 0 0" }}>PDF, JPG or PNG. Max 2MB.</p>
+            </div>
+
+            {/* Related Payments */}
+            {payments.filter(p => p.company === selected.company).length > 0 && (
+              <>
+                <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 8px" }}>Related Payments</p>
+                <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 20 }}>
+                  <thead><tr>
+                    <th style={{ ...thS, padding: "6px 10px" }}>Invoice</th>
+                    <th style={{ ...thS, padding: "6px 10px" }}>Amount</th>
+                    <th style={{ ...thS, padding: "6px 10px" }}>Type</th>
+                    <th style={{ ...thS, padding: "6px 10px" }}>Status</th>
+                  </tr></thead>
+                  <tbody>
+                    {payments.filter(p => p.company === selected.company).map(p => (
+                      <tr key={p.id}>
+                        <td style={{ ...tdS, padding: "6px 10px" }}>{p.id}</td>
+                        <td style={{ ...tdS, padding: "6px 10px", fontFamily: "Space Mono, monospace" }}>{fmtFull(p.amount)}</td>
+                        <td style={{ ...tdS, padding: "6px 10px" }}>{p.type}</td>
+                        <td style={{ ...tdS, padding: "6px 10px" }}><span style={{ color: p.status === "Received" ? T.green : T.warm, fontWeight: 600, fontSize: 12 }}>{p.status}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+
+            {/* Activity Timeline */}
+            {(() => { const events = (getMeta(selected.id).events || []).slice().reverse(); if (events.length === 0) return null; const eventIcon = { amount: "💰", advance: "💳", payment: "✅", po: "📄", stage: "📊" }; const eventColor = { amount: T.accent, advance: "#00c8e0", payment: T.green, po: T.purple || "#a855f7", stage: T.warm }; return (<>
+              <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 12px" }}>Activity Timeline</p>
+              <div style={{ marginBottom: 20, maxHeight: 200, overflow: "auto", paddingRight: 4 }}>
+                {events.map((ev, i) => (
+                  <div key={i} style={{ display: "flex", gap: 12, position: "relative", paddingBottom: i < events.length - 1 ? 16 : 0 }}>
+                    {i < events.length - 1 && <div style={{ position: "absolute", left: 13, top: 28, bottom: 0, width: 2, background: T.border }} />}
+                    <div style={{ width: 28, height: 28, borderRadius: "50%", background: `${eventColor[ev.type] || T.accent}20`, border: `2px solid ${eventColor[ev.type] || T.accent}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 12 }}>
+                      {eventIcon[ev.type] || "📌"}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ color: T.text, fontSize: 12, fontWeight: 600, margin: 0 }}>{ev.detail}</p>
+                      <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>{new Date(ev.date).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>); })()}
+
+            {/* Save / Close */}
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <button onClick={() => setSelected(null)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Cancel</button>
+              <button onClick={saveDetail} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}>Save Changes</button>
+            </div>
+          </Card>
         </div>
       )}
     </div>
@@ -4165,9 +4536,9 @@ const LoginPage = ({ onLogin }) => {
       <FontLoader />
       <Card style={{ width: 400, padding: 36 }}>
         <div style={{ textAlign: "center", marginBottom: 28 }}>
-          <div style={{ background: T.accent, borderRadius: 12, width: 52, height: 52, display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-            <span style={{ color: "#fff", fontWeight: 900, fontSize: 22 }}>▲</span>
-          </div>
+          {(() => { const cp = lsGet(LS_KEYS.companyProfile, DEFAULT_COMPANY_PROFILE); const logoSrc = cp.logoData || "/logo.png"; return (
+            <img src={logoSrc} alt="Trilok Infratech Logo" style={{ maxWidth: 220, maxHeight: 80, objectFit: "contain", marginBottom: 14 }} />
+          ); })()}
           <h2 style={{ color: T.text, fontWeight: 800, margin: "0 0 4px", fontSize: 18 }}>TRILOK INFRATECH</h2>
           <p style={{ color: T.muted, fontSize: 13, margin: 0 }}>Sign in to CRM</p>
         </div>
@@ -5297,6 +5668,7 @@ function AppMain() {
     { id: "products", icon: Package, label: "Product Catalog" },
     { id: "quotations", icon: FileText, label: "Quotations" },
     { id: "payments", icon: CreditCard, label: "Payments" },
+    { id: "orders", icon: ClipboardList, label: "Orders" },
     { id: "dispatch", icon: Truck, label: "Dispatch & Supply" },
     { id: "reports", icon: BarChart2, label: "Reports" },
     { id: "agents", icon: Bot, label: "AI Agents" },
@@ -5319,31 +5691,70 @@ function AppMain() {
 
   const overdueCount = tasks.filter(t => !t.done && new Date(t.dueDate) < new Date()).length;
 
+  // Global Search
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState("");
+  const searchRef = useRef(null);
+  useEffect(() => {
+    const handler = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "k") { e.preventDefault(); setSearchOpen(true); setTimeout(() => searchRef.current?.focus(), 50); } if (e.key === "Escape") setSearchOpen(false); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+  const searchResults = useMemo(() => {
+    if (!globalSearch || globalSearch.length < 2) return [];
+    const q = globalSearch.toLowerCase();
+    const results = [];
+    visibleLeads.filter(l => l.company.toLowerCase().includes(q) || l.contact?.toLowerCase().includes(q) || l.product?.toLowerCase().includes(q)).slice(0, 5).forEach(l => results.push({ type: "Lead", label: l.company, sub: `${l.stage} · ${l.contact}`, page: "leads", id: l.id }));
+    initialQuotations.filter(qn => qn.company.toLowerCase().includes(q) || qn.product?.toLowerCase().includes(q)).slice(0, 3).forEach(qn => results.push({ type: "Quotation", label: qn.company, sub: `${qn.product} · ${qn.status}`, page: "quotations", id: qn.id }));
+    initialPayments.filter(p => p.company.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)).slice(0, 3).forEach(p => results.push({ type: "Payment", label: p.company, sub: `${p.id} · ${p.status}`, page: "payments", id: p.id }));
+    const orderStages = ["Order Confirmed", "Production", "Delivery", "Payment Collected"];
+    visibleLeads.filter(l => orderStages.includes(l.stage) && (l.company.toLowerCase().includes(q) || l.contact?.toLowerCase().includes(q))).slice(0, 3).forEach(l => results.push({ type: "Order", label: l.company, sub: `${l.stage} · ${l.contact}`, page: "orders", id: l.id }));
+    return results;
+  }, [globalSearch, visibleLeads]);
+
+  // Notification Center
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [dismissedNotifs, setDismissedNotifs] = useState(() => lsGet("trilok_dismissed_notifs", []));
+  const notifications = useMemo(() => {
+    const notifs = [];
+    const today = new Date();
+    tasks.filter(t => !t.done && new Date(t.dueDate) < today).forEach(t => notifs.push({ id: `task-${t.id}`, type: "overdue", icon: "⏰", title: "Overdue Follow-up", detail: `${t.company} — ${t.task}`, time: t.dueDate, color: T.hot }));
+    initialPayments.filter(p => p.status === "Pending" && p.dueDate).forEach(p => { const due = new Date(p.dueDate); const daysLeft = Math.ceil((due - today) / 86400000); if (daysLeft <= 7 && daysLeft >= 0) notifs.push({ id: `pay-${p.id}`, type: "payment", icon: "💰", title: "Payment Due Soon", detail: `${p.company} — ${fmt(p.amount)} in ${daysLeft} days`, time: p.dueDate, color: T.warm }); });
+    return notifs.filter(n => !dismissedNotifs.includes(n.id));
+  }, [tasks, dismissedNotifs]);
+  const dismissNotif = (id) => { const updated = [...dismissedNotifs, id]; setDismissedNotifs(updated); lsSet("trilok_dismissed_notifs", updated); };
+
+  // Mobile sidebar
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [windowWidth, setWindowWidth] = useState(typeof window !== "undefined" ? window.innerWidth : 1200);
+  useEffect(() => { const h = () => setWindowWidth(window.innerWidth); window.addEventListener("resize", h); return () => window.removeEventListener("resize", h); }, []);
+  const isMobile = windowWidth < 768;
+  const isTablet = windowWidth >= 768 && windowWidth < 1024;
+
   return (
     <div style={{ display: "flex", height: "100vh", background: T.bg, fontFamily: "'Outfit', sans-serif", color: T.text, overflow: "hidden" }}>
       <FontLoader />
 
+      {/* Mobile overlay */}
+      {isMobile && sidebarOpen && <div onClick={() => setSidebarOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: 998 }} />}
+
       {/* Sidebar */}
-      <div style={{ width: 232, background: T.surface, borderRight: `1px solid ${T.border}`, display: "flex", flexDirection: "column", flexShrink: 0 }}>
+      <div style={{ width: isTablet ? 60 : 232, background: T.surface, borderRight: `1px solid ${T.border}`, display: "flex", flexDirection: "column", flexShrink: 0, ...(isMobile ? { position: "fixed", left: sidebarOpen ? 0 : -240, top: 0, bottom: 0, width: 232, zIndex: 999, transition: "left 0.25s ease" } : {}) }}>
         {/* Logo */}
         <div style={{ padding: "20px 18px", borderBottom: `1px solid ${T.border}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {(() => { const cp = lsGet(LS_KEYS.companyProfile, DEFAULT_COMPANY_PROFILE); return cp.logoData ? (
-              <img src={cp.logoData} alt="Logo" style={{ width: 36, height: 36, borderRadius: 8, objectFit: "contain", flexShrink: 0 }} />
-            ) : (
-              <div style={{ background: T.accent, borderRadius: 8, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <span style={{ color: "#fff", fontWeight: 900, fontSize: 16 }}>▲</span>
-              </div>
+            {(() => { const cp = lsGet(LS_KEYS.companyProfile, DEFAULT_COMPANY_PROFILE); const logoSrc = cp.logoData || "/logo.png"; return (
+              <img src={logoSrc} alt="Trilok Infratech Logo" style={{ width: 36, height: 36, borderRadius: 8, objectFit: "contain", flexShrink: 0 }} />
             ); })()}
-            <div>
+            {!isTablet && <div>
               <p style={{ color: T.text, fontWeight: 800, fontSize: 13, margin: 0, letterSpacing: "0.5px" }}>TRILOK INFRATECH</p>
               <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Precast CRM · Surat</p>
-            </div>
+            </div>}
           </div>
         </div>
 
         {/* Logged-in User */}
-        <div style={{ padding: "10px 16px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        {!isTablet && <div style={{ padding: "10px 16px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {currentUser.salesId
               ? <SpAvatar spId={currentUser.salesId} size={28} />
@@ -5362,16 +5773,16 @@ function AppMain() {
               <LogOut size={13} />
             </button>
           </div>
-        </div>
+        </div>}
 
         {/* Nav */}
         <nav style={{ padding: "12px 10px", flex: 1, overflowY: "auto" }}>
           {visibleNav.map(({ id, icon: Icon, label }) => {
             const active = page === id;
             return (
-              <button key={id} onClick={() => setPage(id)} style={{ display: "flex", alignItems: "center", gap: 9, width: "100%", padding: "9px 11px", borderRadius: 8, border: "none", cursor: "pointer", marginBottom: 2, background: active ? T.accentDim : "transparent", color: active ? T.accent : T.muted, fontWeight: active ? 700 : 400, fontSize: 13, textAlign: "left", fontFamily: "inherit", transition: "all 0.15s" }}>
+              <button key={id} onClick={() => { setPage(id); if (isMobile) setSidebarOpen(false); }} style={{ display: "flex", alignItems: "center", gap: 9, width: "100%", padding: isTablet ? "9px 0" : "9px 11px", justifyContent: isTablet ? "center" : "flex-start", borderRadius: 8, border: "none", cursor: "pointer", marginBottom: 2, background: active ? T.accentDim : "transparent", color: active ? T.accent : T.muted, fontWeight: active ? 700 : 400, fontSize: 13, textAlign: "left", fontFamily: "inherit", transition: "all 0.15s" }} title={isTablet ? label : undefined}>
                 <Icon size={16} />
-                {label}
+                {!isTablet && label}
                 {id === "tasks" && overdueCount > 0 && (
                   <span style={{ marginLeft: "auto", background: T.hot, color: "#fff", fontSize: 9, fontWeight: 800, borderRadius: 10, padding: "1px 6px" }}>{overdueCount}</span>
                 )}
@@ -5399,7 +5810,7 @@ function AppMain() {
         </nav>
 
         {/* Lead Temperature */}
-        <div style={{ padding: "14px 16px", borderTop: `1px solid ${T.border}` }}>
+        {!isTablet && <div style={{ padding: "14px 16px", borderTop: `1px solid ${T.border}` }}>
           <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, margin: "0 0 10px" }}>Lead Health</p>
           <div style={{ display: "flex", gap: 6 }}>
             {[{ type: "hot", n: visibleLeads.filter(l => l.type === "hot").length }, { type: "warm", n: visibleLeads.filter(l => l.type === "warm").length }, { type: "cold", n: visibleLeads.filter(l => l.type === "cold").length }].map(({ type, n }) => {
@@ -5412,25 +5823,89 @@ function AppMain() {
               );
             })}
           </div>
-        </div>
+        </div>}
 
         {/* Company Info */}
-        <div style={{ padding: "12px 16px", borderTop: `1px solid ${T.border}` }}>
+        {!isTablet && <div style={{ padding: "12px 16px", borderTop: `1px solid ${T.border}` }}>
           <p style={{ color: T.muted, fontSize: 10, margin: "0 0 6px" }}>📞 +91 97265 81000</p>
           <p style={{ color: T.muted, fontSize: 10, margin: "0 0 6px" }}>📧 info@trilokinfratech.com</p>
           <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>🌐 www.trilokinfratech.com</p>
-        </div>
+        </div>}
       </div>
 
       {/* Main Content */}
-      <div style={{ flex: 1, overflow: "auto" }}>
-        {page === "dashboard" && <Dashboard leads={visibleLeads} tasks={tasks} payments={initialPayments} />}
+      <div style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column" }}>
+        {/* Top Bar: hamburger + search + notifications */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 20px", borderBottom: `1px solid ${T.border}`, background: T.surface, flexShrink: 0 }}>
+          {isMobile && <button onClick={() => setSidebarOpen(!sidebarOpen)} style={{ background: "none", border: "none", cursor: "pointer", color: T.text, padding: 4 }}><BarChart2 size={20} /></button>}
+          <div onClick={() => { setSearchOpen(true); setTimeout(() => searchRef.current?.focus(), 50); }} style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, background: T.bg, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", maxWidth: 480 }}>
+            <Search size={14} color={T.muted} />
+            <span style={{ color: T.muted, fontSize: 13 }}>Search leads, orders, payments...</span>
+            <span style={{ marginLeft: "auto", color: T.muted, fontSize: 10, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 4, padding: "2px 6px" }}>Ctrl+K</span>
+          </div>
+          <div style={{ position: "relative" }}>
+            <button onClick={() => setNotifOpen(!notifOpen)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 6, position: "relative" }}>
+              <Bell size={18} />
+              {notifications.length > 0 && <span style={{ position: "absolute", top: 2, right: 2, background: T.hot, color: "#fff", borderRadius: "50%", width: 16, height: 16, fontSize: 9, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{notifications.length}</span>}
+            </button>
+            {notifOpen && (
+              <div style={{ position: "absolute", top: "100%", right: 0, width: 360, background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, boxShadow: "0 8px 30px #00000040", zIndex: 999, maxHeight: 400, overflow: "auto" }}>
+                <div style={{ padding: "12px 16px", borderBottom: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ color: T.text, fontWeight: 700, fontSize: 14 }}>Notifications</span>
+                  <span style={{ color: T.muted, fontSize: 11 }}>{notifications.length} unread</span>
+                </div>
+                {notifications.length === 0 && <div style={{ padding: 24, textAlign: "center", color: T.muted, fontSize: 13 }}>All caught up!</div>}
+                {notifications.map(n => (
+                  <div key={n.id} style={{ padding: "10px 16px", borderBottom: `1px solid ${T.border}08`, display: "flex", gap: 10, alignItems: "flex-start" }}>
+                    <span style={{ fontSize: 18, flexShrink: 0 }}>{n.icon}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ color: n.color, fontSize: 11, fontWeight: 700, margin: 0 }}>{n.title}</p>
+                      <p style={{ color: T.text, fontSize: 12, margin: "2px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n.detail}</p>
+                      <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>{n.time}</p>
+                    </div>
+                    <button onClick={() => dismissNotif(n.id)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 14, padding: 2, flexShrink: 0 }}>✕</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Global Search Overlay */}
+        {searchOpen && (
+          <div onClick={() => setSearchOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: 9998, display: "flex", justifyContent: "center", paddingTop: 80 }}>
+            <div onClick={e => e.stopPropagation()} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, width: 560, maxHeight: 480, boxShadow: "0 12px 40px #00000060", overflow: "hidden" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px", borderBottom: `1px solid ${T.border}` }}>
+                <Search size={16} color={T.muted} />
+                <input ref={searchRef} value={globalSearch} onChange={e => setGlobalSearch(e.target.value)} placeholder="Search leads, orders, payments, quotations..." autoFocus style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 15, fontFamily: "inherit" }} />
+                <span onClick={() => setSearchOpen(false)} style={{ color: T.muted, fontSize: 11, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 4, padding: "2px 8px", cursor: "pointer" }}>ESC</span>
+              </div>
+              <div style={{ maxHeight: 380, overflow: "auto" }}>
+                {searchResults.length === 0 && globalSearch.length >= 2 && <div style={{ padding: 24, textAlign: "center", color: T.muted, fontSize: 13 }}>No results found</div>}
+                {globalSearch.length < 2 && <div style={{ padding: 24, textAlign: "center", color: T.muted, fontSize: 13 }}>Type at least 2 characters to search...</div>}
+                {searchResults.map((r, i) => (
+                  <div key={i} onClick={() => { setPage(r.page); setSearchOpen(false); setGlobalSearch(""); }} style={{ padding: "10px 18px", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, borderBottom: `1px solid ${T.border}08` }} onMouseEnter={e => e.currentTarget.style.background = T.surface} onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                    <span style={{ background: `${T.accent}20`, color: T.accent, padding: "2px 8px", borderRadius: 4, fontSize: 10, fontWeight: 700, minWidth: 65, textAlign: "center" }}>{r.type}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: 0 }}>{r.label}</p>
+                      <p style={{ color: T.muted, fontSize: 11, margin: "1px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.sub}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div style={{ flex: 1, overflow: "auto" }}>
+        {page === "dashboard" && <Dashboard leads={visibleLeads} tasks={tasks} payments={initialPayments} setPage={setPage} />}
         {page === "leads" && <Leads leads={visibleLeads} setLeads={setLeads} />}
         {page === "organizations" && <Organizations leads={visibleLeads} quotations={initialQuotations} payments={initialPayments} />}
         {page === "tasks" && <Tasks tasks={tasks} setTasks={setTasks} />}
         {page === "products" && <ProductCatalog quotations={initialQuotations} leads={visibleLeads} />}
         {page === "quotations" && <Quotations quotations={initialQuotations} leads={visibleLeads} />}
         {page === "payments" && <Payments payments={initialPayments} />}
+        {page === "orders" && <Orders leads={visibleLeads} payments={initialPayments} />}
         {page === "dispatch" && <DispatchTracking leads={visibleLeads} dispatches={dispatches} setDispatches={setDispatches} />}
         {page === "reports" && <Reports leads={visibleLeads} payments={initialPayments} />}
         {page === "agents" && <AIAgents setLeads={setLeads} importedIndiamartIds={importedIndiamartIds} setImportedIndiamartIds={setImportedIndiamartIds} />}
@@ -5440,6 +5915,7 @@ function AppMain() {
         {page === "meta" && <MetaLeadsPage leads={visibleLeads} setLeads={setLeads} />}
         {page === "activity" && <ActivityLog />}
         {page === "settings" && <SettingsPage />}
+        </div>
       </div>
 
       {/* Change Password Modal */}
@@ -5534,8 +6010,10 @@ export default function App() {
   if (!currentUser) return <LoginPage onLogin={login} />;
 
   return (
-    <AuthContext.Provider value={{ currentUser, login, logout, canView, canEdit, canExport, changePassword, auditLog: addAuditEntry }}>
-      <AppMain />
-    </AuthContext.Provider>
+    <ToastProvider>
+      <AuthContext.Provider value={{ currentUser, login, logout, canView, canEdit, canExport, changePassword, auditLog: addAuditEntry }}>
+        <AppMain />
+      </AuthContext.Provider>
+    </ToastProvider>
   );
 }

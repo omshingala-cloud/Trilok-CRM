@@ -59,6 +59,7 @@ const T = _savedTheme === "light" ? LIGHT_THEME : DARK_THEME;
 
 const stageColors = {
   "Inquiry / Lead": "#3b9eff",
+  "Site Visit": "#17a2b8",
   "Quotation Sent": "#ff8c00",
   "Negotiation": "#ff6b35",
   "Order Confirmed": "#00d97e",
@@ -642,13 +643,13 @@ const DEFAULT_COMPANY_PROFILE = {
 };
 const DEFAULT_NOTIFICATION_PREFS = { followUpReminder: true, overdueAlert: true, emailNotifications: false, reminderDaysBefore: 1 };
 const DEFAULT_LEAD_STAGES = [
-  { name: "Inquiry / Lead", color: "#3b9eff" }, { name: "Quotation Sent", color: "#ff8c00" },
+  { name: "Inquiry / Lead", color: "#3b9eff" }, { name: "Site Visit", color: "#17a2b8" }, { name: "Quotation Sent", color: "#ff8c00" },
   { name: "Negotiation", color: "#ff6b35" }, { name: "Order Confirmed", color: "#00d97e" },
   { name: "Production", color: "#9b5de5" }, { name: "Delivery", color: "#00c8e0" },
   { name: "Payment Collected", color: "#10e09a" },
 ];
 
-const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data" };
+const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data", salesTargets: "trilok_sales_targets" };
 
 const lsGet = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
 const lsSet = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
@@ -927,7 +928,7 @@ const ProductLineItems = ({ items, onChange }) => {
       {items.map((item, i) => (
         <div key={i} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, padding: 14, position: "relative" }}>
           {items.length > 1 && (
-            <button onClick={() => removeItem(i)} style={{ position: "absolute", top: 8, right: 8, background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "3px 6px", cursor: "pointer", color: T.hot }}><X size={11} /></button>
+            <button onMouseDown={e => e.stopPropagation()} onClick={() => removeItem(i)} style={{ position: "absolute", top: 8, right: 8, background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "3px 6px", cursor: "pointer", color: T.hot, zIndex: 10 }}><X size={11} /></button>
           )}
           <div style={{ marginBottom: 10 }}>
             <SearchableProductDropdown value={item.product} onChange={v => updateItem(i, "product", v)} />
@@ -3109,6 +3110,7 @@ const SalesTeamPage = ({ leads }) => {
   const sp = getSalesperson(selected);
   const spLeads = leads.filter(l => l.assignedTo === selected);
   const spPipeline = spLeads.reduce((s, l) => s + l.value, 0);
+  const salesTargets = lsGet(LS_KEYS.salesTargets, {});
 
   return (
     <div style={{ padding: 24 }}>
@@ -3152,6 +3154,28 @@ const SalesTeamPage = ({ leads }) => {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 14 }}>
             {sp.states.map(s => <span key={s} style={{ padding: "2px 8px", borderRadius: 20, background: sp.color + "18", color: sp.color, fontSize: 10, fontWeight: 600, textTransform: "capitalize" }}>{s}</span>)}
           </div>
+          {/* Monthly Sales Target */}
+          {(() => {
+            const target = salesTargets[selected] || 0;
+            const achieved = spLeads.filter(l => ["Order Confirmed", "Production", "Delivery", "Payment Collected"].includes(l.stage)).reduce((s, l) => s + l.value, 0);
+            const pct = target > 0 ? Math.min(Math.round((achieved / target) * 100), 100) : 0;
+            const barColor = pct >= 100 ? T.green : pct >= 60 ? T.warm : T.hot;
+            return (
+              <div style={{ borderTop: `1px solid ${T.border}`, paddingTop: 14, marginBottom: 14 }}>
+                <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 8px" }}>Monthly Target</p>
+                {target > 0 ? (<>
+                  <p style={{ color: T.text, fontSize: 13, fontWeight: 700, margin: "0 0 6px", fontFamily: "Space Mono, monospace" }}>{fmt(achieved)} <span style={{ color: T.muted, fontWeight: 400 }}>/ {fmt(target)}</span></p>
+                  <div style={{ height: 6, background: T.surface, borderRadius: 4, overflow: "hidden", marginBottom: 4 }}>
+                    <div style={{ height: "100%", width: `${pct}%`, background: barColor, borderRadius: 4, transition: "width 0.4s ease" }} />
+                  </div>
+                  <p style={{ color: barColor, fontSize: 11, fontWeight: 700, margin: 0 }}>{pct}% achieved</p>
+                </>) : (
+                  <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>No target set</p>
+                )}
+              </div>
+            );
+          })()}
+
           <div style={{ borderTop: `1px solid ${T.border}`, paddingTop: 14 }}>
             {[{ l: "Pipeline", v: fmt(spPipeline), c: sp.color }, { l: "Active", v: spLeads.filter(l => l.stage !== "Payment Collected").length, c: T.text }, { l: "Hot", v: spLeads.filter(l => l.type === "hot").length, c: T.hot }, { l: "Closed", v: spLeads.filter(l => l.stage === "Payment Collected").length, c: T.green }].map(m => (
               <div key={m.l} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: `1px solid ${T.border}` }}>
@@ -4929,6 +4953,21 @@ const UserManagement = () => {
             </div>
           )}
 
+          {/* Monthly Sales Target */}
+          {selTeamMember && (
+            <div style={{ marginBottom: 16, padding: "14px 16px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
+              <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Monthly Sales Target</p>
+              <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
+                <div style={{ flex: 1 }}>
+                  <Input label="Target Amount (₹)" type="number" value={lsGet(LS_KEYS.salesTargets, {})[selectedUser] || ""} onChange={e => { const targets = { ...lsGet(LS_KEYS.salesTargets, {}), [selectedUser]: Number(e.target.value) || 0 }; lsSet(LS_KEYS.salesTargets, targets); }} placeholder="e.g. 10000000" />
+                </div>
+                <div style={{ paddingBottom: 2 }}>
+                  <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>Current: <strong style={{ color: T.accent, fontFamily: "Space Mono, monospace" }}>{fmt(lsGet(LS_KEYS.salesTargets, {})[selectedUser] || 0)}</strong></p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Export Data Toggle */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", marginBottom: 16, background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
             <div>
@@ -5746,15 +5785,15 @@ function AppMain() {
             {(() => { const cp = lsGet(LS_KEYS.companyProfile, DEFAULT_COMPANY_PROFILE); const logoSrc = cp.logoData || "/logo.png"; return (
               <img src={logoSrc} alt="Trilok Infratech Logo" style={{ width: 36, height: 36, borderRadius: 8, objectFit: "contain", flexShrink: 0 }} />
             ); })()}
-            {!isTablet && <div>
+            <div style={{ display: isTablet ? "none" : "block" }}>
               <p style={{ color: T.text, fontWeight: 800, fontSize: 13, margin: 0, letterSpacing: "0.5px" }}>TRILOK INFRATECH</p>
               <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Precast CRM · Surat</p>
-            </div>}
+            </div>
           </div>
         </div>
 
         {/* Logged-in User */}
-        {!isTablet && <div style={{ padding: "10px 16px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ padding: "10px 16px", borderBottom: `1px solid ${T.border}`, display: isTablet ? "none" : "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {currentUser.salesId
               ? <SpAvatar spId={currentUser.salesId} size={28} />
@@ -5773,7 +5812,7 @@ function AppMain() {
               <LogOut size={13} />
             </button>
           </div>
-        </div>}
+        </div>
 
         {/* Nav */}
         <nav style={{ padding: "12px 10px", flex: 1, overflowY: "auto" }}>
@@ -5810,7 +5849,7 @@ function AppMain() {
         </nav>
 
         {/* Lead Temperature */}
-        {!isTablet && <div style={{ padding: "14px 16px", borderTop: `1px solid ${T.border}` }}>
+        <div style={{ padding: "14px 16px", borderTop: `1px solid ${T.border}`, display: isTablet ? "none" : "block" }}>
           <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, margin: "0 0 10px" }}>Lead Health</p>
           <div style={{ display: "flex", gap: 6 }}>
             {[{ type: "hot", n: visibleLeads.filter(l => l.type === "hot").length }, { type: "warm", n: visibleLeads.filter(l => l.type === "warm").length }, { type: "cold", n: visibleLeads.filter(l => l.type === "cold").length }].map(({ type, n }) => {
@@ -5823,14 +5862,14 @@ function AppMain() {
               );
             })}
           </div>
-        </div>}
+        </div>
 
         {/* Company Info */}
-        {!isTablet && <div style={{ padding: "12px 16px", borderTop: `1px solid ${T.border}` }}>
+        <div style={{ padding: "12px 16px", borderTop: `1px solid ${T.border}`, display: isTablet ? "none" : "block" }}>
           <p style={{ color: T.muted, fontSize: 10, margin: "0 0 6px" }}>📞 +91 97265 81000</p>
           <p style={{ color: T.muted, fontSize: 10, margin: "0 0 6px" }}>📧 info@trilokinfratech.com</p>
           <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>🌐 www.trilokinfratech.com</p>
-        </div>}
+        </div>
       </div>
 
       {/* Main Content */}

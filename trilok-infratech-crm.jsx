@@ -16,7 +16,7 @@ import {
   BarChart as BarChartIcon,
   Table, FileUp, Star, Award, ShoppingBag,
   Lock, LogOut, Eye, EyeOff, History, UserCog, Palette, Sun, Moon, Image,
-  ClipboardList
+  ClipboardList, Target
 } from "lucide-react";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -31,6 +31,17 @@ const FontLoader = () => {
     link.href = "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap";
     link.rel = "stylesheet";
     document.head.appendChild(link);
+    // Scrollbar theming
+    const style = document.createElement("style");
+    style.textContent = `
+      * { scrollbar-width: thin; scrollbar-color: #1e2d42 #0e1420; }
+      *::-webkit-scrollbar { width: 8px; height: 8px; }
+      *::-webkit-scrollbar-track { background: #0e1420; border-radius: 4px; }
+      *::-webkit-scrollbar-thumb { background: #1e2d42; border-radius: 4px; border: 2px solid #0e1420; }
+      *::-webkit-scrollbar-thumb:hover { background: #2a3f5f; }
+      *::-webkit-scrollbar-corner { background: #0e1420; }
+    `;
+    document.head.appendChild(style);
   }, []);
   return null;
 };
@@ -629,11 +640,11 @@ const DEFAULT_USERS = [
   { username: "kiran",    password: "kiran123",    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
 ];
 
-const ALL_PAGES = ["dashboard","leads","tasks","products","quotations","payments","orders","dispatch","reports","agents","elevenlabs","salesteam","indiamart","meta"];
+const ALL_PAGES = ["dashboard","leads","opportunities","tasks","products","quotations","salesorders","payments","orders","dispatch","reports","agents","elevenlabs","salesteam","indiamart","meta"];
 
 const DEFAULT_PERMISSIONS = {
   admin: { viewPages: [...ALL_PAGES, "activity", "settings"], editPages: [...ALL_PAGES, "activity", "settings"], canExport: true },
-  sales:  { viewPages: ["dashboard","leads","tasks","products","quotations","orders","dispatch","salesteam","activity"], editPages: ["leads","tasks","orders","dispatch"], canExport: false },
+  sales:  { viewPages: ["dashboard","leads","opportunities","tasks","products","quotations","salesorders","orders","dispatch","salesteam","activity"], editPages: ["leads","opportunities","tasks","salesorders","orders","dispatch"], canExport: false },
 };
 
 const DEFAULT_COMPANY_PROFILE = {
@@ -649,7 +660,7 @@ const DEFAULT_LEAD_STAGES = [
   { name: "Payment Collected", color: "#10e09a" },
 ];
 
-const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data", salesTargets: "trilok_sales_targets" };
+const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data", salesTargets: "trilok_sales_targets", organizations: "trilok_organizations", contacts: "trilok_contacts", opportunities: "trilok_opportunities", salesOrders: "trilok_sales_orders", soCounter: "trilok_so_counter" };
 
 const lsGet = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
 const lsSet = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
@@ -691,6 +702,69 @@ const initAuth = () => {
       if (p.editPages?.includes("payments") && !p.editPages.includes("orders")) { p.editPages.splice(p.editPages.indexOf("payments") + 1, 0, "orders"); m2 = true; }
     });
     if (m2) lsSet(LS_KEYS.permissions, perms2);
+  }
+  // Migration: Add "Site Visit" stage if missing
+  const savedStages = lsGet(LS_KEYS.leadStages, null);
+  if (savedStages && !savedStages.find(s => s.name === "Site Visit")) {
+    const idx = savedStages.findIndex(s => s.name === "Quotation Sent");
+    if (idx > 0) { savedStages.splice(idx, 0, { name: "Site Visit", color: "#17a2b8" }); lsSet(LS_KEYS.leadStages, savedStages); }
+  }
+  // Initialize organizations & contacts & opportunities stores
+  if (!localStorage.getItem(LS_KEYS.organizations)) lsSet(LS_KEYS.organizations, []);
+  if (!localStorage.getItem(LS_KEYS.contacts)) lsSet(LS_KEYS.contacts, []);
+  if (!localStorage.getItem(LS_KEYS.opportunities)) lsSet(LS_KEYS.opportunities, [
+    { id: "opp_1", name: "NHAI NH48 - FT Flume Supply", company: "NHAI - NH48 Project", contact: "Rajesh Mehta", phone: "+91 98765 43210", email: "rajesh.mehta@nhai.gov.in", amount: 34000000, stage: "Negotiation", probability: 60, weightedAmount: 20400000, assignedTo: "prashant", expectedClose: "2026-04-15", source: "direct", notes: "850 units FT Flume H:1200. Site survey completed.", createdDate: "2026-01-20", updatedDate: "2026-03-10" },
+    { id: "opp_2", name: "NHSRCL Bullet Train - Flume Order", company: "NHSRCL (Bullet Train)", contact: "Amit Sharma", phone: "+91 99887 66554", email: "amit.sharma@nhsrcl.in", amount: 48000000, stage: "Proposal / Price Quote", probability: 80, weightedAmount: 38400000, assignedTo: "prashant", expectedClose: "2026-04-01", source: "referral", notes: "1800 units FT Flume H:1500. 50% advance received.", createdDate: "2026-01-05", updatedDate: "2026-03-12" },
+    { id: "opp_3", name: "Surat Municipal - U Drain", company: "Surat Municipal Corporation", contact: "Priya Patel", phone: "+91 97123 45678", email: "priya.patel@suratmc.gov.in", amount: 12500000, stage: "Proposal / Quotation", probability: 40, weightedAmount: 5000000, assignedTo: "mayur", expectedClose: "2026-05-10", source: "tender", notes: "2200 units U Shape Drain 600x300. Quotation submitted.", createdDate: "2026-02-01", updatedDate: "2026-03-05" },
+    { id: "opp_4", name: "L&T Construction - Box Culvert", company: "L&T Construction", contact: "Vikram Singh", phone: "+91 98234 56789", email: "vikram.s@lnt.com", amount: 15200000, stage: "Negotiation / Review", probability: 90, weightedAmount: 13680000, assignedTo: "rahul", expectedClose: "2026-03-25", source: "direct", notes: "300 units Precast Box Culvert. Final pricing discussion.", createdDate: "2025-12-15", updatedDate: "2026-03-18" },
+    { id: "opp_5", name: "Vikram Solar - Compound Wall", company: "Vikram Solar", contact: "Sunil Agarwal", phone: "+91 96543 21098", email: "sunil@vikramsolar.com", amount: 4800000, stage: "Needs Analysis", probability: 20, weightedAmount: 960000, assignedTo: "deepak", expectedClose: "2026-06-30", source: "indiamart", notes: "1200 units RCC Prestressed Wall H:2400. Site visit pending.", createdDate: "2026-02-22", updatedDate: "2026-03-08" },
+    { id: "opp_6", name: "NTPC Power - Box Culvert", company: "NTPC - Power Project", contact: "Manoj Kumar", phone: "+91 95678 12345", email: "manoj.k@ntpc.co.in", amount: 18900000, stage: "Value Proposition", probability: 30, weightedAmount: 5670000, assignedTo: "mayur", expectedClose: "2026-05-20", source: "tender", notes: "400 units custom Box Culvert. Technical specs under review.", createdDate: "2026-02-10", updatedDate: "2026-03-14" },
+    { id: "opp_7", name: "Reliance Jamnagar - Heavy Drain", company: "Reliance Industries - Jamnagar", contact: "Deepak Joshi", phone: "+91 94567 89012", email: "deepak.j@ril.com", amount: 7600000, stage: "Closed Won", probability: 100, weightedAmount: 7600000, assignedTo: "prashant", expectedClose: "2026-02-20", source: "direct", notes: "1200 units U Shape Drain Heavy. Order completed, full payment received.", createdDate: "2025-11-10", updatedDate: "2026-02-20" },
+    { id: "opp_8", name: "DFC - Box Culvert Supply", company: "Dedicated Freight Corridor", contact: "Arun Verma", phone: "+91 93456 78901", email: "arun.v@dfccil.com", amount: 9500000, stage: "Closed Won", probability: 100, weightedAmount: 9500000, assignedTo: "rahul", expectedClose: "2026-02-15", source: "tender", notes: "180 units 1000x1000 Box Culvert. Delivered and invoiced.", createdDate: "2025-12-01", updatedDate: "2026-02-15" },
+    { id: "opp_9", name: "Godrej Plant - Boundary Wall", company: "Godrej & Boyce - Plant", contact: "Sneha Desai", phone: "+91 92345 67890", email: "sneha.d@godrej.com", amount: 2100000, stage: "Qualification", probability: 10, weightedAmount: 210000, assignedTo: "kiran", expectedClose: "2026-07-15", source: "website", notes: "800 units RCC Wall H:2100. Initial inquiry, needs site assessment.", createdDate: "2026-03-01", updatedDate: "2026-03-15" },
+    { id: "opp_10", name: "Adani Mundra - Precast Drain", company: "Adani Ports - Mundra", contact: "Harsh Patel", phone: "+91 91234 56780", email: "harsh.p@adani.com", amount: 22000000, stage: "Decision Makers", probability: 70, weightedAmount: 15400000, assignedTo: "prashant", expectedClose: "2026-04-30", source: "referral", notes: "Large precast drain order for port expansion. Awaiting board approval.", createdDate: "2026-01-15", updatedDate: "2026-03-16" },
+  ]);
+  if (!localStorage.getItem(LS_KEYS.salesOrders)) lsSet(LS_KEYS.salesOrders, []);
+  if (!localStorage.getItem(LS_KEYS.soCounter)) lsSet(LS_KEYS.soCounter, 100);
+  // Migration: add "opportunities" page to users who have "leads" access
+  const perms3 = lsGet(LS_KEYS.permissions, null);
+  if (perms3) {
+    let m3 = false;
+    Object.keys(perms3).forEach(uname => {
+      const p = perms3[uname];
+      if (p.viewPages?.includes("leads") && !p.viewPages.includes("opportunities")) { p.viewPages.splice(p.viewPages.indexOf("leads") + 1, 0, "opportunities"); m3 = true; }
+      if (p.editPages?.includes("leads") && !p.editPages.includes("opportunities")) { p.editPages.splice(p.editPages.indexOf("leads") + 1, 0, "opportunities"); m3 = true; }
+    });
+    if (m3) lsSet(LS_KEYS.permissions, perms3);
+  }
+  // Migration: add "salesorders" page to users who have "quotations" access
+  const perms4 = lsGet(LS_KEYS.permissions, null);
+  if (perms4) {
+    let m4 = false;
+    Object.keys(perms4).forEach(uname => {
+      const p = perms4[uname];
+      if (p.viewPages?.includes("quotations") && !p.viewPages.includes("salesorders")) { p.viewPages.splice(p.viewPages.indexOf("quotations") + 1, 0, "salesorders"); m4 = true; }
+      if (p.editPages?.includes("quotations") && !p.editPages.includes("salesorders")) { p.editPages.splice(p.editPages.indexOf("quotations") + 1, 0, "salesorders"); m4 = true; }
+      // Also give edit access to users who can edit orders
+      if (!p.editPages?.includes("salesorders") && p.editPages?.includes("orders")) { p.editPages.splice(p.editPages.indexOf("orders"), 0, "salesorders"); m4 = true; }
+    });
+    if (m4) lsSet(LS_KEYS.permissions, perms4);
+  }
+  // Migration: seed opportunity dummy data for existing users with empty array
+  const existingOpps = lsGet(LS_KEYS.opportunities, []);
+  if (existingOpps.length === 0) {
+    lsSet(LS_KEYS.opportunities, [
+      { id: "opp_1", name: "NHAI NH48 - FT Flume Supply", company: "NHAI - NH48 Project", contact: "Rajesh Mehta", phone: "+91 98765 43210", email: "rajesh.mehta@nhai.gov.in", amount: 34000000, stage: "Negotiation", probability: 60, weightedAmount: 20400000, assignedTo: "prashant", expectedClose: "2026-04-15", source: "direct", notes: "850 units FT Flume H:1200. Site survey completed.", createdDate: "2026-01-20", updatedDate: "2026-03-10" },
+      { id: "opp_2", name: "NHSRCL Bullet Train - Flume Order", company: "NHSRCL (Bullet Train)", contact: "Amit Sharma", phone: "+91 99887 66554", email: "amit.sharma@nhsrcl.in", amount: 48000000, stage: "Proposal / Price Quote", probability: 80, weightedAmount: 38400000, assignedTo: "prashant", expectedClose: "2026-04-01", source: "referral", notes: "1800 units FT Flume H:1500. 50% advance received.", createdDate: "2026-01-05", updatedDate: "2026-03-12" },
+      { id: "opp_3", name: "Surat Municipal - U Drain", company: "Surat Municipal Corporation", contact: "Priya Patel", phone: "+91 97123 45678", email: "priya.patel@suratmc.gov.in", amount: 12500000, stage: "Proposal / Quotation", probability: 40, weightedAmount: 5000000, assignedTo: "mayur", expectedClose: "2026-05-10", source: "tender", notes: "2200 units U Shape Drain 600x300. Quotation submitted.", createdDate: "2026-02-01", updatedDate: "2026-03-05" },
+      { id: "opp_4", name: "L&T Construction - Box Culvert", company: "L&T Construction", contact: "Vikram Singh", phone: "+91 98234 56789", email: "vikram.s@lnt.com", amount: 15200000, stage: "Negotiation / Review", probability: 90, weightedAmount: 13680000, assignedTo: "rahul", expectedClose: "2026-03-25", source: "direct", notes: "300 units Precast Box Culvert. Final pricing discussion.", createdDate: "2025-12-15", updatedDate: "2026-03-18" },
+      { id: "opp_5", name: "Vikram Solar - Compound Wall", company: "Vikram Solar", contact: "Sunil Agarwal", phone: "+91 96543 21098", email: "sunil@vikramsolar.com", amount: 4800000, stage: "Needs Analysis", probability: 20, weightedAmount: 960000, assignedTo: "deepak", expectedClose: "2026-06-30", source: "indiamart", notes: "1200 units RCC Prestressed Wall H:2400. Site visit pending.", createdDate: "2026-02-22", updatedDate: "2026-03-08" },
+      { id: "opp_6", name: "NTPC Power - Box Culvert", company: "NTPC - Power Project", contact: "Manoj Kumar", phone: "+91 95678 12345", email: "manoj.k@ntpc.co.in", amount: 18900000, stage: "Value Proposition", probability: 30, weightedAmount: 5670000, assignedTo: "mayur", expectedClose: "2026-05-20", source: "tender", notes: "400 units custom Box Culvert. Technical specs under review.", createdDate: "2026-02-10", updatedDate: "2026-03-14" },
+      { id: "opp_7", name: "Reliance Jamnagar - Heavy Drain", company: "Reliance Industries - Jamnagar", contact: "Deepak Joshi", phone: "+91 94567 89012", email: "deepak.j@ril.com", amount: 7600000, stage: "Closed Won", probability: 100, weightedAmount: 7600000, assignedTo: "prashant", expectedClose: "2026-02-20", source: "direct", notes: "1200 units U Shape Drain Heavy. Order completed, full payment received.", createdDate: "2025-11-10", updatedDate: "2026-02-20" },
+      { id: "opp_8", name: "DFC - Box Culvert Supply", company: "Dedicated Freight Corridor", contact: "Arun Verma", phone: "+91 93456 78901", email: "arun.v@dfccil.com", amount: 9500000, stage: "Closed Won", probability: 100, weightedAmount: 9500000, assignedTo: "rahul", expectedClose: "2026-02-15", source: "tender", notes: "180 units 1000x1000 Box Culvert. Delivered and invoiced.", createdDate: "2025-12-01", updatedDate: "2026-02-15" },
+      { id: "opp_9", name: "Godrej Plant - Boundary Wall", company: "Godrej & Boyce - Plant", contact: "Sneha Desai", phone: "+91 92345 67890", email: "sneha.d@godrej.com", amount: 2100000, stage: "Qualification", probability: 10, weightedAmount: 210000, assignedTo: "kiran", expectedClose: "2026-07-15", source: "website", notes: "800 units RCC Wall H:2100. Initial inquiry, needs site assessment.", createdDate: "2026-03-01", updatedDate: "2026-03-15" },
+      { id: "opp_10", name: "Adani Mundra - Precast Drain", company: "Adani Ports - Mundra", contact: "Harsh Patel", phone: "+91 91234 56780", email: "harsh.p@adani.com", amount: 22000000, stage: "Decision Makers", probability: 70, weightedAmount: 15400000, assignedTo: "prashant", expectedClose: "2026-04-30", source: "referral", notes: "Large precast drain order for port expansion. Awaiting board approval.", createdDate: "2026-01-15", updatedDate: "2026-03-16" },
+    ]);
   }
 };
 
@@ -928,7 +1002,7 @@ const ProductLineItems = ({ items, onChange }) => {
       {items.map((item, i) => (
         <div key={i} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, padding: 14, position: "relative" }}>
           {items.length > 1 && (
-            <button onMouseDown={e => e.stopPropagation()} onClick={() => removeItem(i)} style={{ position: "absolute", top: 8, right: 8, background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "3px 6px", cursor: "pointer", color: T.hot, zIndex: 10 }}><X size={11} /></button>
+            <button onClick={e => { e.preventDefault(); e.stopPropagation(); removeItem(i); }} style={{ position: "absolute", top: 8, right: 8, background: `${T.hot}20`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 7px", cursor: "pointer", color: T.hot, zIndex: 20 }}><X size={12} /></button>
           )}
           <div style={{ marginBottom: 10 }}>
             <SearchableProductDropdown value={item.product} onChange={v => updateItem(i, "product", v)} />
@@ -1129,6 +1203,12 @@ const Leads = ({ leads, setLeads }) => {
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState({});
   const [filterDupes, setFilterDupes] = useState(false);
+  const [showConvertModal, setShowConvertModal] = useState(false);
+  const [convertLead, setConvertLead] = useState(null);
+  const [convertForm, setConvertForm] = useState({});
+  const toast = useToast();
+
+  const CONVERTIBLE_STAGES = ["Inquiry / Lead", "Site Visit", "Quotation Sent", "Negotiation"];
 
   const stages = Object.keys(stageColors);
   const duplicateIds = useMemo(() => findDuplicateIds(leads), [leads]);
@@ -1145,6 +1225,59 @@ const Leads = ({ leads, setLeads }) => {
 
   const openEdit = (l) => { setSelected(l); setForm({ ...l, products: getLeadProducts(l) }); setShowModal(true); };
   const openNew = () => { setSelected(null); setForm({ type: "warm", stage: "Inquiry / Lead", value: 0, products: [{ product: "", qty: 1 }], customerType: "Government / Municipality", source: "direct", assignedTo: "prashant" }); setShowModal(true); };
+
+  const openConvert = (lead) => {
+    const existingOrgs = lsGet(LS_KEYS.organizations, []);
+    const existingOrg = existingOrgs.find(o => o.company.toLowerCase() === lead.company.toLowerCase());
+    setConvertLead(lead);
+    setConvertForm({
+      orgCompany: lead.company, orgPhone: lead.phone || "", orgEmail: lead.email || "",
+      orgLocation: lead.location || "", orgCustomerType: lead.customerType || "Government / Municipality",
+      orgGst: "", orgAddress: "", existingOrgId: existingOrg?.id || null, existingOrgName: existingOrg?.company || "",
+      contactName: lead.contact || "", contactPhone: lead.phone || "", contactEmail: lead.email || "", contactDesignation: "",
+    });
+    setShowConvertModal(true);
+  };
+
+  const executeConversion = () => {
+    if (!canEdit("leads")) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const existingOrgs = lsGet(LS_KEYS.organizations, []);
+    const existingContacts = lsGet(LS_KEYS.contacts, []);
+    let organizationId;
+    if (convertForm.existingOrgId) {
+      organizationId = convertForm.existingOrgId;
+    } else {
+      organizationId = `org_${Date.now()}`;
+      const newOrg = { id: organizationId, company: convertForm.orgCompany, phone: convertForm.orgPhone, email: convertForm.orgEmail, location: convertForm.orgLocation, customerType: convertForm.orgCustomerType, gst: convertForm.orgGst, address: convertForm.orgAddress, createdDate: today, source: "conversion" };
+      lsSet(LS_KEYS.organizations, [...existingOrgs, newOrg]);
+    }
+    const contactId = `con_${Date.now()}`;
+    const newContact = { id: contactId, name: convertForm.contactName, phone: convertForm.contactPhone, email: convertForm.contactEmail, designation: convertForm.contactDesignation, organizationId, leadId: convertLead.id, createdDate: today };
+    lsSet(LS_KEYS.contacts, [...existingContacts, newContact]);
+    // Create Opportunity from lead
+    const oppId = `opp_${Date.now()}`;
+    const oppStageInfo = OPP_STAGE_MAP["Qualification"];
+    const newOpp = {
+      id: oppId, name: `${convertLead.company} - ${getPrimaryProduct(convertLead)?.product || "Deal"}`,
+      company: convertForm.orgCompany, contact: convertForm.contactName, phone: convertForm.contactPhone, email: convertForm.contactEmail,
+      amount: convertLead.value || 0, stage: "Qualification", probability: oppStageInfo.prob,
+      weightedAmount: Math.round((convertLead.value || 0) * oppStageInfo.prob / 100),
+      assignedTo: convertLead.assignedTo || "prashant", expectedClose: "", source: "conversion",
+      notes: convertLead.notes || "", leadId: convertLead.id, organizationId, contactId,
+      createdDate: today, updatedDate: today,
+    };
+    const existingOpps = lsGet(LS_KEYS.opportunities, []);
+    lsSet(LS_KEYS.opportunities, [...existingOpps, newOpp]);
+    setLeads(leads.map(l => l.id === convertLead.id ? { ...l, converted: true, convertedDate: today, organizationId, contactId, opportunityId: oppId } : l));
+    auditLog(currentUser, "convert", "lead", convertLead.id, { company: convertLead.company, organizationId, contactId, opportunityId: oppId });
+    toast?.showToast(`Lead "${convertLead.company}" converted → Contact + Organization + Opportunity created`, "success");
+    setShowConvertModal(false);
+    setConvertLead(null);
+  };
+
+  const fc = (k, v) => setConvertForm(p => ({ ...p, [k]: v }));
+
   const save = () => {
     if (!canEdit("leads")) return;
     const assignedTo = form.assignedTo || assignSalesperson(form.location || "");
@@ -1233,6 +1366,7 @@ const Leads = ({ leads, setLeads }) => {
                   <Badge type={lead.type} />
                   <SourceBadge source={lead.source} />
                   {duplicateIds.has(lead.id) && <span style={{ color: T.warm, background: `${T.warm}18`, padding: "1px 7px", borderRadius: 10, fontSize: 9, fontWeight: 700 }}>⚠ DUPLICATE</span>}
+                  {lead.converted && <span style={{ color: T.green, background: `${T.green}18`, padding: "1px 7px", borderRadius: 10, fontSize: 9, fontWeight: 700 }}>CONVERTED</span>}
                 </div>
                 <span style={{ color: T.muted, fontSize: 11 }}>{lead.contact} · {getSalesperson(lead.assignedTo).name}</span>
               </div>
@@ -1258,6 +1392,7 @@ const Leads = ({ leads, setLeads }) => {
                 <p style={{ color: lead.nextFollowUp && new Date(lead.nextFollowUp) <= new Date() ? T.hot : T.text, fontSize: 11, margin: "2px 0 0", fontWeight: 600 }}>{lead.nextFollowUp || "—"}</p>
               </div>
               {canEdit("leads") && <div style={{ display: "flex", gap: 6 }}>
+                {!lead.converted && CONVERTIBLE_STAGES.includes(lead.stage) && <button onClick={() => openConvert(lead)} style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.green }} title="Convert Lead"><UserCheck size={12} /></button>}
                 <button onClick={() => openEdit(lead)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>
                 <button onClick={() => del(lead.id)} style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.hot }}><Trash2 size={12} /></button>
               </div>}
@@ -1333,6 +1468,64 @@ const Leads = ({ leads, setLeads }) => {
           </Card>
         </div>
       )}
+
+      {showConvertModal && convertLead && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+          <Card style={{ width: 640, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
+              <h3 style={{ color: T.text, margin: 0, fontSize: 17, fontWeight: 800 }}>Convert Lead</h3>
+              <button onClick={() => setShowConvertModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
+            </div>
+
+            <p style={{ color: T.muted, fontSize: 12, margin: "0 0 18px", lineHeight: 1.5 }}>Converting <strong style={{ color: T.text }}>{convertLead.company}</strong> will create an Organization and Contact record.</p>
+
+            {convertForm.existingOrgId && (
+              <div style={{ background: `${T.accent}12`, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "10px 14px", marginBottom: 16 }}>
+                <p style={{ color: T.accent, fontSize: 12, fontWeight: 600, margin: 0 }}><Building size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />Will link to existing organization: <strong>{convertForm.existingOrgName}</strong></p>
+              </div>
+            )}
+
+            <p style={{ color: T.accent, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Organization</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
+              <Input label="Company Name" value={convertForm.orgCompany || ""} onChange={e => fc("orgCompany", e.target.value)} disabled={!!convertForm.existingOrgId} />
+              <Input label="Phone" value={convertForm.orgPhone || ""} onChange={e => fc("orgPhone", e.target.value)} disabled={!!convertForm.existingOrgId} />
+              <Input label="Email" value={convertForm.orgEmail || ""} onChange={e => fc("orgEmail", e.target.value)} disabled={!!convertForm.existingOrgId} />
+              <Input label="Location" value={convertForm.orgLocation || ""} onChange={e => fc("orgLocation", e.target.value)} disabled={!!convertForm.existingOrgId} />
+              <Select label="Customer Type" value={convertForm.orgCustomerType || ""} onChange={e => fc("orgCustomerType", e.target.value)} disabled={!!convertForm.existingOrgId}>
+                {["Government / Municipality", "Contractors & Builders", "Real Estate Developer", "Large Manufacturing Industry", "Railways / Infrastructure", "Architects & Engineers"].map(t => <option key={t}>{t}</option>)}
+              </Select>
+              <Input label="GST Number (optional)" value={convertForm.orgGst || ""} onChange={e => fc("orgGst", e.target.value)} disabled={!!convertForm.existingOrgId} placeholder="e.g. 24AAACT1234A1Z5" />
+              <div style={{ gridColumn: "1 / -1" }}>
+                <Input label="Address (optional)" value={convertForm.orgAddress || ""} onChange={e => fc("orgAddress", e.target.value)} disabled={!!convertForm.existingOrgId} />
+              </div>
+            </div>
+
+            <p style={{ color: T.accent, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Contact Person</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
+              <Input label="Name" value={convertForm.contactName || ""} onChange={e => fc("contactName", e.target.value)} />
+              <Input label="Phone" value={convertForm.contactPhone || ""} onChange={e => fc("contactPhone", e.target.value)} />
+              <Input label="Email" value={convertForm.contactEmail || ""} onChange={e => fc("contactEmail", e.target.value)} />
+              <Input label="Designation" value={convertForm.contactDesignation || ""} onChange={e => fc("contactDesignation", e.target.value)} placeholder="e.g. Project Manager, Director" />
+            </div>
+
+            <p style={{ color: T.accent, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Opportunity Summary</p>
+            <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 14, marginBottom: 20 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div><p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Deal Value</p><p style={{ color: T.accent, fontSize: 14, fontWeight: 800, margin: "2px 0 0", fontFamily: "'Space Mono', monospace" }}>{fmt(convertLead.value)}</p></div>
+                <div><p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Stage</p><p style={{ margin: "4px 0 0" }}><StageDot stage={convertLead.stage} /></p></div>
+                <div><p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Products</p><p style={{ color: T.text, fontSize: 12, margin: "2px 0 0" }}>{getLeadProducts(convertLead).map(p => `${p.product} × ${p.qty}`).join(", ") || "—"}</p></div>
+                <div><p style={{ color: T.muted, fontSize: 10, margin: 0 }}>Salesperson</p><p style={{ color: T.text, fontSize: 12, margin: "2px 0 0" }}>{getSalesperson(convertLead.assignedTo).name}</p></div>
+              </div>
+              <p style={{ color: T.muted, fontSize: 10, margin: "10px 0 0", fontStyle: "italic" }}>The lead record will serve as the opportunity after conversion.</p>
+            </div>
+
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <Btn variant="ghost" onClick={() => setShowConvertModal(false)}>Cancel</Btn>
+              <Btn onClick={executeConversion} style={{ background: T.green, color: "#fff" }}><UserCheck size={14} /> Convert Lead</Btn>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 };
@@ -1360,6 +1553,24 @@ const Organizations = ({ leads, quotations, payments }) => {
       else if (ONGOING_STAGES.includes(l.stage)) o.ongoing++;
       else if (COMPLETED_STAGES.includes(l.stage)) o.completed++;
       else o.pipeline++;
+    });
+    // Merge explicitly created organizations (from lead conversion)
+    const explicitOrgs = lsGet(LS_KEYS.organizations, []);
+    explicitOrgs.forEach(org => {
+      if (!map[org.company]) {
+        map[org.company] = { company: org.company, contact: "", phone: org.phone, email: org.email, customerType: org.customerType, location: org.location, assignedTo: "", leads: [], totalValue: 0, upcoming: 0, ongoing: 0, completed: 0, pipeline: 0, isExplicit: true, explicitId: org.id };
+      } else {
+        map[org.company].isExplicit = true;
+        map[org.company].explicitId = org.id;
+      }
+      // Include pre-confirmed leads linked to this org
+      leads.filter(l => l.organizationId === org.id && !confirmedStages.includes(l.stage)).forEach(l => {
+        if (!map[org.company].leads.find(x => x.id === l.id)) {
+          map[org.company].leads.push(l);
+          map[org.company].totalValue += l.value;
+          map[org.company].pipeline++;
+        }
+      });
     });
     return Object.values(map).sort((a, b) => b.totalValue - a.totalValue);
   }, [leads]);
@@ -1560,8 +1771,9 @@ const Organizations = ({ leads, quotations, payments }) => {
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                   <SpAvatar spId={org.assignedTo} size={22} />
                   <span style={{ color: T.text, fontWeight: 700, fontSize: 14 }}>{org.company}</span>
+                  {org.isExplicit && <span style={{ color: T.green, background: `${T.green}18`, padding: "1px 7px", borderRadius: 10, fontSize: 9, fontWeight: 700 }}>CONVERTED</span>}
                 </div>
-                <span style={{ color: T.muted, fontSize: 11 }}>{org.contact} · {getSalesperson(org.assignedTo).name}</span>
+                <span style={{ color: T.muted, fontSize: 11 }}>{org.contact || "—"} · {org.assignedTo ? getSalesperson(org.assignedTo).name : "—"}</span>
               </div>
               <div>
                 <span style={{ color: T.accent, background: `${T.accent}18`, padding: "2px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{org.customerType}</span>
@@ -2228,10 +2440,672 @@ const Payments = ({ payments }) => {
   );
 };
 
+// ── OPPORTUNITIES ────────────────────────────────────────────────────────────
+const OPP_STAGES = [
+  { name: "Qualification", prob: 10, color: "#3b9eff" },
+  { name: "Needs Analysis", prob: 20, color: "#17a2b8" },
+  { name: "Value Proposition", prob: 30, color: "#6f42c1" },
+  { name: "Proposal / Quotation", prob: 40, color: "#ff8c00" },
+  { name: "Negotiation", prob: 60, color: "#ff6b35" },
+  { name: "Decision Makers", prob: 70, color: "#e83e8c" },
+  { name: "Perception Analysis", prob: 75, color: "#fd7e14" },
+  { name: "Proposal / Price Quote", prob: 80, color: "#20c997" },
+  { name: "Negotiation / Review", prob: 90, color: "#00d97e" },
+  { name: "Closed Won", prob: 100, color: "#10e09a" },
+  { name: "Closed Lost", prob: 0, color: "#ff4757" },
+];
+const OPP_STAGE_MAP = Object.fromEntries(OPP_STAGES.map(s => [s.name, s]));
+
+const Opportunities = ({ leads }) => {
+  const { currentUser, canEdit } = useAuth();
+  const toast = useToast();
+  const [opps, setOpps] = useState(() => lsGet(LS_KEYS.opportunities, []));
+  const [search, setSearch] = useState("");
+  const [filterStage, setFilterStage] = useState("all");
+  const [filterSales, setFilterSales] = useState("all");
+  const [selected, setSelected] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({});
+
+  useEffect(() => { lsSet(LS_KEYS.opportunities, opps); }, [opps]);
+
+  const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  const filtered = opps.filter(o => {
+    const s = search.toLowerCase();
+    const matchSearch = !s || o.name?.toLowerCase().includes(s) || o.company?.toLowerCase().includes(s) || o.contact?.toLowerCase().includes(s);
+    const matchStage = filterStage === "all" || o.stage === filterStage;
+    const matchSales = filterSales === "all" || o.assignedTo === filterSales;
+    return matchSearch && matchStage && matchSales;
+  });
+
+  const activeOpps = filtered.filter(o => o.stage !== "Closed Won" && o.stage !== "Closed Lost");
+  const closedOpps = filtered.filter(o => o.stage === "Closed Won" || o.stage === "Closed Lost");
+  const totalPipeline = activeOpps.reduce((s, o) => s + (o.amount || 0), 0);
+  const weightedPipeline = activeOpps.reduce((s, o) => s + ((o.amount || 0) * (OPP_STAGE_MAP[o.stage]?.prob || 0) / 100), 0);
+  const wonCount = opps.filter(o => o.stage === "Closed Won").length;
+  const lostCount = opps.filter(o => o.stage === "Closed Lost").length;
+  const winRate = wonCount + lostCount > 0 ? Math.round((wonCount / (wonCount + lostCount)) * 100) : 0;
+
+  const openNew = () => {
+    setSelected(null);
+    setForm({ name: "", company: "", contact: "", phone: "", email: "", amount: 0, stage: "Qualification", assignedTo: currentUser.salesId || "prashant", expectedClose: "", source: "direct", notes: "", leadId: null, organizationId: null, contactId: null });
+    setShowModal(true);
+  };
+
+  const openEdit = (opp) => { setSelected(opp); setForm({ ...opp }); setShowModal(true); };
+
+  const save = () => {
+    if (!canEdit("opportunities")) return;
+    if (!form.name?.trim()) { toast?.showToast("Opportunity name is required", "error"); return; }
+    const stageInfo = OPP_STAGE_MAP[form.stage] || OPP_STAGES[0];
+    const normalized = { ...form, probability: stageInfo.prob, weightedAmount: Math.round((form.amount || 0) * stageInfo.prob / 100) };
+    if (selected) {
+      setOpps(opps.map(o => o.id === selected.id ? { ...o, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) } : o));
+      toast?.showToast(`Opportunity "${form.name}" updated`, "success");
+    } else {
+      const newOpp = { ...normalized, id: `opp_${Date.now()}`, createdDate: new Date().toISOString().slice(0, 10), updatedDate: new Date().toISOString().slice(0, 10) };
+      setOpps([...opps, newOpp]);
+      toast?.showToast(`Opportunity "${form.name}" created`, "success");
+    }
+    setShowModal(false);
+  };
+
+  const del = (id) => {
+    if (!canEdit("opportunities")) return;
+    setOpps(opps.filter(o => o.id !== id));
+    toast?.showToast("Opportunity deleted", "success");
+  };
+
+  const updateStage = (opp, newStage) => {
+    if (!canEdit("opportunities")) return;
+    const stageInfo = OPP_STAGE_MAP[newStage] || OPP_STAGES[0];
+    setOpps(opps.map(o => o.id === opp.id ? { ...o, stage: newStage, probability: stageInfo.prob, weightedAmount: Math.round((o.amount || 0) * stageInfo.prob / 100), updatedDate: new Date().toISOString().slice(0, 10) } : o));
+    toast?.showToast(`Stage updated to "${newStage}"`, "success");
+  };
+
+  const getSp = (id) => SALES_TEAM.find(s => s.id === id) || { name: id || "Unassigned" };
+  const linkedLead = (opp) => leads.find(l => l.id === opp.leadId);
+
+  return (
+    <div style={{ padding: 24 }}>
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Opportunities</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{opps.length} total · Pipeline: {fmt(totalPipeline)} · Weighted: {fmt(Math.round(weightedPipeline))}</p>
+        </div>
+        {canEdit("opportunities") && <Btn onClick={openNew}><Plus size={15} /> New Opportunity</Btn>}
+      </div>
+
+      {/* KPI Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 20 }}>
+        {[
+          { label: "TOTAL PIPELINE", value: fmt(totalPipeline), sub: `${activeOpps.length} active deals`, icon: "💰", accent: T.accent },
+          { label: "WEIGHTED REVENUE", value: fmt(Math.round(weightedPipeline)), sub: "Probability adjusted", icon: "⚖️", accent: "#20c997" },
+          { label: "WIN RATE", value: `${winRate}%`, sub: `${wonCount} won · ${lostCount} lost`, icon: "🏆", accent: "#00d97e" },
+          { label: "AVG DEAL SIZE", value: fmt(activeOpps.length > 0 ? Math.round(totalPipeline / activeOpps.length) : 0), sub: `${activeOpps.length} open deals`, icon: "📊", accent: "#ff8c00" },
+        ].map((kpi, i) => (
+          <Card key={i} style={{ padding: 16 }}>
+            <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: 0 }}>{kpi.label}</p>
+            <p style={{ color: kpi.accent, fontSize: 22, fontWeight: 800, margin: "6px 0 2px" }}>{kpi.value}</p>
+            <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>{kpi.sub}</p>
+          </Card>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search opportunity, company, contact..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterStage} onChange={e => setFilterStage(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Stages</option>
+          {OPP_STAGES.map(s => <option key={s.name} value={s.name}>{s.name} ({s.prob}%)</option>)}
+        </select>
+        <select value={filterSales} onChange={e => setFilterSales(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Salespersons</option>
+          {SALES_TEAM.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </div>
+
+      {/* Stage Progress Bar */}
+      <Card style={{ padding: 16, marginBottom: 20 }}>
+        <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Pipeline by Stage</p>
+        <div style={{ display: "flex", gap: 4, height: 28, borderRadius: 6, overflow: "hidden" }}>
+          {OPP_STAGES.filter(s => s.name !== "Closed Lost").map(s => {
+            const count = opps.filter(o => o.stage === s.name).length;
+            if (count === 0) return null;
+            return (
+              <div key={s.name} title={`${s.name}: ${count} deals`} style={{ flex: count, background: s.color, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 10, fontWeight: 700, minWidth: count > 0 ? 24 : 0, cursor: "default" }}>
+                {count}
+              </div>
+            );
+          })}
+          {opps.length === 0 && <div style={{ flex: 1, background: T.border, borderRadius: 6 }} />}
+        </div>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8 }}>
+          {OPP_STAGES.map(s => {
+            const count = opps.filter(o => o.stage === s.name).length;
+            if (count === 0) return null;
+            return (
+              <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 10, color: T.muted }}>
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: s.color }} />
+                {s.name} ({count})
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Active Opportunities */}
+      {activeOpps.length > 0 && (
+        <>
+          <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>ACTIVE ({activeOpps.length})</p>
+          <div style={{ display: "grid", gap: 10, marginBottom: 20 }}>
+            {activeOpps.map(opp => {
+              const stageInfo = OPP_STAGE_MAP[opp.stage] || OPP_STAGES[0];
+              const sp = getSp(opp.assignedTo);
+              return (
+                <Card key={opp.id} style={{ padding: 16, cursor: "pointer", transition: "border-color 0.15s", borderColor: selected?.id === opp.id ? T.accent : undefined }} onClick={() => openEdit(opp)}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                        <p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: 0 }}>{opp.name}</p>
+                        {opp.leadId && <span style={{ background: `${T.accent}15`, color: T.accent, fontSize: 9, fontWeight: 700, padding: "2px 6px", borderRadius: 4 }}>FROM LEAD</span>}
+                      </div>
+                      <p style={{ color: T.muted, fontSize: 12, margin: "2px 0" }}>{opp.company} · {opp.contact || "—"} · {sp.name}</p>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
+                        <span style={{ background: `${stageInfo.color}18`, color: stageInfo.color, fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 5, border: `1px solid ${stageInfo.color}30` }}>{opp.stage}</span>
+                        <span style={{ background: `${stageInfo.color}12`, color: stageInfo.color, fontSize: 10, fontWeight: 600, padding: "2px 6px", borderRadius: 4 }}>{stageInfo.prob}%</span>
+                        {opp.expectedClose && <span style={{ color: T.muted, fontSize: 11 }}>Close: {opp.expectedClose}</span>}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: "right", flexShrink: 0 }}>
+                      <p style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{fmt(opp.amount || 0)}</p>
+                      <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>Weighted: {fmt(opp.weightedAmount || 0)}</p>
+                    </div>
+                  </div>
+                  {/* Mini stage progress */}
+                  <div style={{ marginTop: 10, height: 4, borderRadius: 2, background: T.border, overflow: "hidden" }}>
+                    <div style={{ height: "100%", width: `${stageInfo.prob}%`, background: stageInfo.color, borderRadius: 2, transition: "width 0.3s" }} />
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {/* Closed Opportunities */}
+      {closedOpps.length > 0 && (
+        <>
+          <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>CLOSED ({closedOpps.length})</p>
+          <div style={{ display: "grid", gap: 10, marginBottom: 20 }}>
+            {closedOpps.map(opp => {
+              const isWon = opp.stage === "Closed Won";
+              return (
+                <Card key={opp.id} style={{ padding: 14, cursor: "pointer", opacity: 0.85 }} onClick={() => openEdit(opp)}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: 0 }}>{opp.name}</p>
+                      <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{opp.company} · {getSp(opp.assignedTo).name}</p>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: 0 }}>{fmt(opp.amount || 0)}</p>
+                      <span style={{ background: isWon ? "#10e09a20" : "#ff475720", color: isWon ? "#10e09a" : "#ff4757", fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 5 }}>{isWon ? "WON" : "LOST"}</span>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {filtered.length === 0 && (
+        <Card style={{ padding: 40, textAlign: "center" }}>
+          <Target size={32} color={T.muted} style={{ marginBottom: 12, opacity: 0.4 }} />
+          <p style={{ color: T.muted, fontSize: 14, margin: 0 }}>No opportunities yet</p>
+          <p style={{ color: T.muted, fontSize: 12, margin: "4px 0 0" }}>Convert leads or create opportunities manually</p>
+        </Card>
+      )}
+
+      {/* Create / Edit Modal */}
+      {showModal && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+          <Card style={{ width: 520, maxHeight: "85vh", overflow: "auto", padding: 28 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+              <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{selected ? "Edit Opportunity" : "New Opportunity"}</h3>
+              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4 }}><X size={16} /></button>
+            </div>
+            <div style={{ display: "grid", gap: 12 }}>
+              <Input label="Opportunity Name *" value={form.name || ""} onChange={e => f("name", e.target.value)} placeholder="e.g. NHAI NH48 Box Culvert Supply" />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <Input label="Company" value={form.company || ""} onChange={e => f("company", e.target.value)} placeholder="Organization name" />
+                <Input label="Contact Person" value={form.contact || ""} onChange={e => f("contact", e.target.value)} placeholder="Decision maker" />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <Input label="Phone" value={form.phone || ""} onChange={e => f("phone", e.target.value)} placeholder="+91..." />
+                <Input label="Email" value={form.email || ""} onChange={e => f("email", e.target.value)} placeholder="email@company.com" />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <Input label="Amount (₹)" type="number" value={form.amount || ""} onChange={e => f("amount", Number(e.target.value) || 0)} placeholder="Deal value" />
+                <div>
+                  <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Sales Stage</label>
+                  <select value={form.stage || "Qualification"} onChange={e => { f("stage", e.target.value); const si = OPP_STAGE_MAP[e.target.value]; if (si) { f("probability", si.prob); f("weightedAmount", Math.round((form.amount || 0) * si.prob / 100)); } }} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, fontFamily: "inherit" }}>
+                    {OPP_STAGES.map(s => <option key={s.name} value={s.name}>{s.name} ({s.prob}%)</option>)}
+                  </select>
+                </div>
+              </div>
+              {/* Probability & Weighted display */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Probability</label>
+                  <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px" }}>
+                    <span style={{ color: (OPP_STAGE_MAP[form.stage] || OPP_STAGES[0]).color, fontSize: 16, fontWeight: 800 }}>{(OPP_STAGE_MAP[form.stage] || OPP_STAGES[0]).prob}%</span>
+                  </div>
+                </div>
+                <div>
+                  <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Weighted Value</label>
+                  <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px" }}>
+                    <span style={{ color: T.accent, fontSize: 14, fontWeight: 700 }}>{fmt(Math.round((form.amount || 0) * (OPP_STAGE_MAP[form.stage]?.prob || 0) / 100))}</span>
+                  </div>
+                </div>
+                <Input label="Expected Close" type="date" value={form.expectedClose || ""} onChange={e => f("expectedClose", e.target.value)} />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Assigned To</label>
+                  <select value={form.assignedTo || ""} onChange={e => f("assignedTo", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, fontFamily: "inherit" }}>
+                    {SALES_TEAM.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Source</label>
+                  <select value={form.source || "direct"} onChange={e => f("source", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, fontFamily: "inherit" }}>
+                    <option value="direct">🤝 Direct</option><option value="reference">👥 Reference</option><option value="indiamart">🏪 IndiaMart</option><option value="meta">📘 Meta Ads</option><option value="justdial">📞 JustDial</option><option value="website">🌐 Website</option><option value="conversion">🔄 Lead Conversion</option>
+                  </select>
+                </div>
+              </div>
+              <Input label="Notes" value={form.notes || ""} onChange={e => f("notes", e.target.value)} placeholder="Additional details..." />
+              {form.leadId && (
+                <div style={{ background: `${T.accent}08`, border: `1px solid ${T.accent}20`, borderRadius: 8, padding: 10 }}>
+                  <p style={{ color: T.accent, fontSize: 11, fontWeight: 700, margin: 0 }}>🔗 Linked to Lead: {linkedLead(form)?.company || form.company} (ID: {form.leadId})</p>
+                </div>
+              )}
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 20, gap: 10 }}>
+              {selected && canEdit("opportunities") && (
+                <button onClick={() => { del(selected.id); setShowModal(false); }} style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 8, padding: "10px 16px", cursor: "pointer", color: T.hot, fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>Delete</button>
+              )}
+              <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
+                <button onClick={() => setShowModal(false)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>Cancel</button>
+                {canEdit("opportunities") && <Btn onClick={save}>{selected ? "Update" : "Create"}</Btn>}
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── SALES ORDERS ─────────────────────────────────────────────────────────────
+const SO_STATUSES = [
+  { name: "Created", color: "#3b9eff" },
+  { name: "Approved", color: "#17a2b8" },
+  { name: "In Production", color: "#9b5de5" },
+  { name: "Ready to Dispatch", color: "#ff8c00" },
+  { name: "Dispatched", color: "#00c8e0" },
+  { name: "Delivered", color: "#00d97e" },
+  { name: "Invoiced", color: "#10e09a" },
+  { name: "Cancelled", color: "#ff4757" },
+];
+const SO_STATUS_COLOR = Object.fromEntries(SO_STATUSES.map(s => [s.name, s.color]));
+
+const getNextSONumber = () => {
+  const counter = lsGet(LS_KEYS.soCounter, 100) + 1;
+  lsSet(LS_KEYS.soCounter, counter);
+  return `SO${counter}`;
+};
+
+const SalesOrdersPage = ({ leads, quotations }) => {
+  const { currentUser, canEdit } = useAuth();
+  const toast = useToast();
+  const [salesOrders, setSalesOrders] = useState(() => lsGet(LS_KEYS.salesOrders, []));
+  const [search, setSearch] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterSales, setFilterSales] = useState("all");
+  const [selected, setSelected] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({});
+
+  useEffect(() => { lsSet(LS_KEYS.salesOrders, salesOrders); }, [salesOrders]);
+
+  const opps = lsGet(LS_KEYS.opportunities, []);
+  const orgs = useMemo(() => {
+    const map = {};
+    // From explicitly created organizations (lead conversion)
+    lsGet(LS_KEYS.organizations, []).forEach(o => { if (o.company) map[o.company] = { id: o.id, company: o.company, phone: o.phone || "", email: o.email || "", location: o.location || "" }; });
+    // From leads (all companies)
+    leads.forEach(l => { if (l.company && !map[l.company]) map[l.company] = { id: `lead_org_${l.company}`, company: l.company, phone: l.phone || "", email: l.email || "", location: l.location || "" }; });
+    // From opportunities
+    opps.forEach(o => { if (o.company && !map[o.company]) map[o.company] = { id: `opp_org_${o.company}`, company: o.company, phone: o.phone || "", email: o.email || "", location: "" }; });
+    return Object.values(map).sort((a, b) => a.company.localeCompare(b.company));
+  }, [leads, opps]);
+
+  const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  const filtered = salesOrders.filter(so => {
+    const s = search.toLowerCase();
+    const matchSearch = !s || so.soNumber?.toLowerCase().includes(s) || so.company?.toLowerCase().includes(s) || so.contact?.toLowerCase().includes(s) || so.items?.some(it => it.product?.toLowerCase().includes(s));
+    const matchStatus = filterStatus === "all" || so.status === filterStatus;
+    const matchSales = filterSales === "all" || so.assignedTo === filterSales;
+    return matchSearch && matchStatus && matchSales;
+  });
+
+  const activeOrders = filtered.filter(so => so.status !== "Cancelled");
+  const totalValue = activeOrders.reduce((s, so) => s + (so.grandTotal || 0), 0);
+  const totalPaid = activeOrders.reduce((s, so) => s + (so.paidAmount || 0), 0);
+
+  const openNew = () => {
+    setSelected(null);
+    setForm({
+      company: "", contact: "", phone: "", email: "", location: "",
+      items: [{ product: "", size: "", qty: 1, rate: 0 }],
+      subtotal: 0, discount: 0, gstPercent: 18, gstAmount: 0, grandTotal: 0,
+      status: "Created", assignedTo: currentUser.salesId || "prashant",
+      opportunityId: "", quotationId: "", organizationId: "",
+      poNumber: "", poDate: "", deliveryDate: "", paymentTerms: "",
+      notes: "", paidAmount: 0,
+    });
+    setShowModal(true);
+  };
+
+  const openEdit = (so) => { setSelected(so); setForm({ ...so }); setShowModal(true); };
+
+  const recalc = (items, discount, gstPercent) => {
+    const subtotal = items.reduce((s, it) => s + (it.qty || 0) * (it.rate || 0), 0);
+    const discounted = subtotal - (discount || 0);
+    const gstAmount = Math.round(discounted * (gstPercent || 0) / 100);
+    const grandTotal = discounted + gstAmount;
+    return { subtotal, gstAmount, grandTotal };
+  };
+
+  const updateItem = (idx, key, val) => {
+    const newItems = form.items.map((it, i) => i === idx ? { ...it, [key]: val } : it);
+    const calc = recalc(newItems, form.discount, form.gstPercent);
+    setForm(p => ({ ...p, items: newItems, ...calc }));
+  };
+
+  const addItem = () => {
+    const newItems = [...form.items, { product: "", size: "", qty: 1, rate: 0 }];
+    setForm(p => ({ ...p, items: newItems }));
+  };
+
+  const removeItem = (idx) => {
+    if (form.items.length <= 1) return;
+    const newItems = form.items.filter((_, i) => i !== idx);
+    const calc = recalc(newItems, form.discount, form.gstPercent);
+    setForm(p => ({ ...p, items: newItems, ...calc }));
+  };
+
+  const save = () => {
+    if (!canEdit("salesorders")) return;
+    if (!form.company?.trim()) { toast?.showToast("Company is required", "error"); return; }
+    const calc = recalc(form.items, form.discount, form.gstPercent);
+    const normalized = { ...form, ...calc };
+    if (selected) {
+      setSalesOrders(salesOrders.map(so => so.id === selected.id ? { ...so, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) } : so));
+      toast?.showToast(`Sales Order ${selected.soNumber} updated`, "success");
+    } else {
+      const soNumber = getNextSONumber();
+      const newSO = { ...normalized, id: `so_${Date.now()}`, soNumber, createdDate: new Date().toISOString().slice(0, 10), updatedDate: new Date().toISOString().slice(0, 10) };
+      setSalesOrders([...salesOrders, newSO]);
+      toast?.showToast(`Sales Order ${soNumber} created`, "success");
+    }
+    setShowModal(false);
+  };
+
+  const del = (id) => {
+    if (!canEdit("salesorders")) return;
+    setSalesOrders(salesOrders.filter(so => so.id !== id));
+    toast?.showToast("Sales Order deleted", "success");
+  };
+
+  const getSp = (id) => SALES_TEAM.find(s => s.id === id) || { name: id || "Unassigned" };
+
+  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" };
+  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+
+  return (
+    <div style={{ padding: 24 }}>
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Sales Orders</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{salesOrders.length} total · Active Value: {fmt(totalValue)}</p>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => { const rows = filtered.map(so => [so.soNumber, so.company, so.contact, so.items?.map(i => `${i.product} x${i.qty}`).join("; "), so.subtotal, so.discount, so.gstAmount, so.grandTotal, so.paidAmount, (so.grandTotal || 0) - (so.paidAmount || 0), so.status, so.poNumber || "—", so.assignedTo ? getSp(so.assignedTo).name : "—", so.createdDate]); exportCSV("sales-orders.csv", ["SO#","Company","Contact","Items","Subtotal","Discount","GST","Grand Total","Paid","Pending","Status","PO#","Salesperson","Created"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
+            <Download size={14} /> Export
+          </button>
+          {canEdit("salesorders") && <Btn onClick={openNew}><Plus size={15} /> New Sales Order</Btn>}
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 18 }}>
+        {[
+          { label: "TOTAL ORDERS", value: activeOrders.length, sub: `${filtered.filter(s => s.status === "Cancelled").length} cancelled`, accent: T.accent },
+          { label: "ORDER VALUE", value: fmt(totalValue), sub: "Active orders", accent: "#00d97e" },
+          { label: "AMOUNT RECEIVED", value: fmt(totalPaid), sub: `${totalValue > 0 ? Math.round(totalPaid / totalValue * 100) : 0}% collected`, accent: "#00c8e0" },
+          { label: "PENDING", value: fmt(totalValue - totalPaid), sub: "Outstanding balance", accent: "#ff8c00" },
+        ].map((kpi, i) => (
+          <Card key={i} style={{ padding: 16 }}>
+            <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: 0 }}>{kpi.label}</p>
+            <p style={{ color: kpi.accent, fontSize: 22, fontWeight: 800, margin: "6px 0 2px" }}>{kpi.value}</p>
+            <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>{kpi.sub}</p>
+          </Card>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SO#, company, product..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Status</option>
+          {SO_STATUSES.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}
+        </select>
+        <select value={filterSales} onChange={e => setFilterSales(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Salespersons</option>
+          {SALES_TEAM.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </div>
+
+      {/* Orders Table */}
+      <Card style={{ overflow: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr>
+            <th style={thS}>SO #</th>
+            <th style={thS}>Company</th>
+            <th style={thS}>Items</th>
+            <th style={thS}>Grand Total</th>
+            <th style={thS}>Paid</th>
+            <th style={thS}>Pending</th>
+            <th style={thS}>Status</th>
+            <th style={thS}>PO #</th>
+            <th style={thS}>Salesperson</th>
+            <th style={thS}>Created</th>
+          </tr></thead>
+          <tbody>
+            {filtered.map(so => {
+              const pending = (so.grandTotal || 0) - (so.paidAmount || 0);
+              const statusColor = SO_STATUS_COLOR[so.status] || T.accent;
+              return (
+                <tr key={so.id} style={{ cursor: "pointer" }} onClick={() => openEdit(so)}>
+                  <td style={{ ...tdS, fontWeight: 700, color: T.accent }}>{so.soNumber}</td>
+                  <td style={tdS}><span style={{ fontWeight: 600 }}>{so.company}</span>{so.contact && <><br/><span style={{ color: T.muted, fontSize: 11 }}>{so.contact}</span></>}</td>
+                  <td style={{ ...tdS, fontSize: 12 }}>{so.items?.map(i => `${i.product} ×${i.qty}`).join(", ") || "—"}</td>
+                  <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontWeight: 600 }}>{fmt(so.grandTotal || 0)}</td>
+                  <td style={{ ...tdS, fontFamily: "Space Mono, monospace", color: so.paidAmount > 0 ? "#00c8e0" : T.muted }}>{fmt(so.paidAmount || 0)}</td>
+                  <td style={{ ...tdS, fontFamily: "Space Mono, monospace", color: pending > 0 ? "#ff8c00" : "#00d97e" }}>{fmt(pending)}</td>
+                  <td style={tdS}><span style={{ background: `${statusColor}20`, color: statusColor, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600 }}>{so.status}</span></td>
+                  <td style={{ ...tdS, fontSize: 12 }}>{so.poNumber || "—"}</td>
+                  <td style={{ ...tdS, fontSize: 12 }}>{getSp(so.assignedTo).name}</td>
+                  <td style={{ ...tdS, fontSize: 12, color: T.muted }}>{so.createdDate}</td>
+                </tr>
+              );
+            })}
+            {filtered.length === 0 && <tr><td colSpan={10} style={{ padding: 40, textAlign: "center", color: T.muted }}>No sales orders yet. Create one to get started.</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+
+      {/* Create / Edit Modal */}
+      {showModal && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+          <Card style={{ width: 900, maxHeight: "92vh", overflow: "auto", padding: 24 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{selected ? `Edit ${selected.soNumber}` : "New Sales Order"}</h3>
+              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4 }}><X size={16} /></button>
+            </div>
+            <div style={{ display: "grid", gap: 10 }}>
+              {/* Link to Opportunity / Quote / Org */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Link Opportunity</label>
+                  <select value={form.opportunityId || ""} disabled={!!(form.quotationId || form.organizationId)} onChange={e => { const opp = opps.find(o => o.id === e.target.value); if (opp) { setForm(p => ({ ...p, opportunityId: e.target.value, quotationId: "", organizationId: "", company: opp.company, contact: opp.contact || "", phone: opp.phone || "", email: opp.email || "", assignedTo: opp.assignedTo || p.assignedTo })); } else { setForm(p => ({ ...p, opportunityId: "", company: "", contact: "", phone: "", email: "", location: "" })); } }} style={{ width: "100%", background: (form.quotationId || form.organizationId) ? T.card : T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 10px", color: (form.quotationId || form.organizationId) ? T.muted : T.text, fontSize: 12, fontFamily: "inherit", opacity: (form.quotationId || form.organizationId) ? 0.5 : 1 }}>
+                    <option value="">— None —</option>
+                    {opps.filter(o => o.stage !== "Closed Lost").map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Link Quotation</label>
+                  <select value={form.quotationId || ""} disabled={!!(form.opportunityId || form.organizationId)} onChange={e => { const qt = quotations.find(q => q.id === e.target.value); if (qt) { const newItems = [{ product: qt.product || "", qty: qt.qty || 1, rate: qt.rate || 0 }]; const calc = recalc(newItems, form.discount, form.gstPercent); setForm(p => ({ ...p, quotationId: e.target.value, opportunityId: "", organizationId: "", company: qt.company || "", items: newItems, ...calc })); } else { setForm(p => ({ ...p, quotationId: "", company: "", items: [{ product: "", qty: 1, rate: 0 }], subtotal: 0, gstAmount: 0, grandTotal: 0 })); } }} style={{ width: "100%", background: (form.opportunityId || form.organizationId) ? T.card : T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 10px", color: (form.opportunityId || form.organizationId) ? T.muted : T.text, fontSize: 12, fontFamily: "inherit", opacity: (form.opportunityId || form.organizationId) ? 0.5 : 1 }}>
+                    <option value="">— None —</option>
+                    {quotations.map(q => <option key={q.id} value={q.id}>{q.id} — {q.company}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Link Organization</label>
+                  <select value={form.organizationId || ""} disabled={!!(form.opportunityId || form.quotationId)} onChange={e => { const org = orgs.find(o => o.id === e.target.value); if (org) { setForm(p => ({ ...p, organizationId: e.target.value, opportunityId: "", quotationId: "", company: org.company, phone: org.phone || "", email: org.email || "", location: org.location || "" })); } else { setForm(p => ({ ...p, organizationId: "", company: "", phone: "", email: "", location: "" })); } }} style={{ width: "100%", background: (form.opportunityId || form.quotationId) ? T.card : T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 10px", color: (form.opportunityId || form.quotationId) ? T.muted : T.text, fontSize: 12, fontFamily: "inherit", opacity: (form.opportunityId || form.quotationId) ? 0.5 : 1 }}>
+                    <option value="">— None —</option>
+                    {orgs.map(o => <option key={o.id} value={o.id}>{o.company}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              {/* Company details - compact 5-col row */}
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1.5fr 1fr 1.5fr 1fr", gap: 10 }}>
+                <Input label="Company *" value={form.company || ""} onChange={e => f("company", e.target.value)} placeholder="Organization name" />
+                <Input label="Contact Person" value={form.contact || ""} onChange={e => f("contact", e.target.value)} placeholder="Contact name" />
+                <Input label="Phone" value={form.phone || ""} onChange={e => f("phone", e.target.value)} placeholder="+91..." />
+                <Input label="Email" value={form.email || ""} onChange={e => f("email", e.target.value)} placeholder="email@co.com" />
+                <Input label="Location" value={form.location || ""} onChange={e => f("location", e.target.value)} placeholder="City / Site" />
+              </div>
+
+              {/* Line Items */}
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <label style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>Line Items</label>
+                  <button onClick={addItem} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 4 }}><Plus size={12} /> Add Item</button>
+                </div>
+                <div style={{ display: "grid", gap: 6 }}>
+                  {form.items?.map((item, idx) => (
+                    <div key={idx} style={{ display: "grid", gridTemplateColumns: "3fr 80px 100px 32px", gap: 6, alignItems: "center" }}>
+                      <select value={item.product || ""} onChange={e => updateItem(idx, "product", e.target.value)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit" }}>
+                        <option value="">Select product</option>
+                        {PRODUCT_LIST.map((p, pi) => <option key={`${p.name}_${pi}`} value={p.name}>{p.name}</option>)}
+                      </select>
+                      <input type="number" value={item.qty || ""} onChange={e => updateItem(idx, "qty", Number(e.target.value) || 0)} placeholder="Qty" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
+                      <input type="number" value={item.rate || ""} onChange={e => updateItem(idx, "rate", Number(e.target.value) || 0)} placeholder="Rate ₹" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
+                      <button onClick={e => { e.preventDefault(); e.stopPropagation(); removeItem(idx); }} style={{ background: `${T.hot}20`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 7px", cursor: "pointer", color: T.hot, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={12} /></button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Totals */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10, background: T.surface, borderRadius: 8, padding: 12, border: `1px solid ${T.border}` }}>
+                <div>
+                  <label style={{ color: T.muted, fontSize: 10, fontWeight: 600, textTransform: "uppercase" }}>Subtotal</label>
+                  <p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: "4px 0 0" }}>{fmt(form.subtotal || 0)}</p>
+                </div>
+                <div>
+                  <label style={{ color: T.muted, fontSize: 10, fontWeight: 600, textTransform: "uppercase" }}>Discount</label>
+                  <input type="number" value={form.discount || ""} onChange={e => { const d = Number(e.target.value) || 0; const calc = recalc(form.items, d, form.gstPercent); setForm(p => ({ ...p, discount: d, ...calc })); }} placeholder="₹0" style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 8px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none", marginTop: 4 }} />
+                </div>
+                <div>
+                  <label style={{ color: T.muted, fontSize: 10, fontWeight: 600, textTransform: "uppercase" }}>GST ({form.gstPercent || 0}%)</label>
+                  <p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: "4px 0 0" }}>{fmt(form.gstAmount || 0)}</p>
+                </div>
+                <div>
+                  <label style={{ color: T.accent, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>Grand Total</label>
+                  <p style={{ color: T.accent, fontSize: 18, fontWeight: 800, margin: "4px 0 0" }}>{fmt(form.grandTotal || 0)}</p>
+                </div>
+              </div>
+
+              {/* Status, PO, Delivery, Payment - compact 2 rows */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Status</label>
+                  <select value={form.status || "Created"} onChange={e => f("status", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, fontFamily: "inherit" }}>
+                    {SO_STATUSES.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}
+                  </select>
+                </div>
+                <Input label="PO Number" value={form.poNumber || ""} onChange={e => f("poNumber", e.target.value)} placeholder="e.g. PO/2026/045" />
+                <Input label="PO Date" type="date" value={form.poDate || ""} onChange={e => f("poDate", e.target.value)} />
+                <Input label="Delivery Date" type="date" value={form.deliveryDate || ""} onChange={e => f("deliveryDate", e.target.value)} />
+                <Input label="Amount Paid (₹)" type="number" value={form.paidAmount || ""} onChange={e => f("paidAmount", Number(e.target.value) || 0)} placeholder="0" />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 2fr", gap: 10 }}>
+                <div>
+                  <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Assigned To</label>
+                  <select value={form.assignedTo || ""} onChange={e => f("assignedTo", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, fontFamily: "inherit" }}>
+                    {SALES_TEAM.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+                <Input label="Payment Terms" value={form.paymentTerms || ""} onChange={e => f("paymentTerms", e.target.value)} placeholder="e.g. 30 days" />
+                <Input label="Notes" value={form.notes || ""} onChange={e => f("notes", e.target.value)} placeholder="Additional details..." />
+              </div>
+
+              {/* Linked records info */}
+              {(form.opportunityId || form.quotationId || form.organizationId) && (
+                <div style={{ background: `${T.accent}08`, border: `1px solid ${T.accent}20`, borderRadius: 8, padding: 10, display: "flex", gap: 12, flexWrap: "wrap" }}>
+                  {form.opportunityId && <span style={{ color: T.accent, fontSize: 11, fontWeight: 600 }}>🎯 Opportunity: {opps.find(o => o.id === form.opportunityId)?.name || form.opportunityId}</span>}
+                  {form.quotationId && <span style={{ color: T.accent, fontSize: 11, fontWeight: 600 }}>📋 Quote: {form.quotationId}</span>}
+                  {form.organizationId && <span style={{ color: T.accent, fontSize: 11, fontWeight: 600 }}>🏢 Org: {orgs.find(o => o.id === form.organizationId)?.company || form.organizationId}</span>}
+                </div>
+              )}
+            </div>
+
+            {/* Actions */}
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 20, gap: 10 }}>
+              {selected && canEdit("salesorders") && (
+                <button onClick={() => { del(selected.id); setShowModal(false); }} style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 8, padding: "10px 16px", cursor: "pointer", color: T.hot, fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>Delete</button>
+              )}
+              <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
+                <button onClick={() => setShowModal(false)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>Cancel</button>
+                {canEdit("salesorders") && <Btn onClick={save}>{selected ? "Update" : "Create SO"}</Btn>}
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ── ORDERS ───────────────────────────────────────────────────────────────────
 const fmtFull = (n) => { if (!n && n !== 0) return "₹0"; const abs = Math.abs(n); const sign = n < 0 ? "-" : ""; return `${sign}₹${abs.toLocaleString("en-IN")}`; };
 const ORDER_STAGES = ["Order Confirmed", "Production", "Delivery", "Payment Collected"];
-const Orders = ({ leads, payments }) => {
+const Orders = ({ leads, payments, salesOrders: soList }) => {
   const stages = lsGet(LS_KEYS.leadStages, DEFAULT_LEAD_STAGES);
   const stageColor = Object.fromEntries(stages.map(s => [s.name, s.color]));
   const [search, setSearch] = useState("");
@@ -2267,6 +3141,9 @@ const Orders = ({ leads, payments }) => {
   const updateMeta = (id, updates) => {
     setOrderMeta(prev => ({ ...prev, [id]: { ...prev[id], ...updates } }));
   };
+
+  const allSOs = soList || lsGet(LS_KEYS.salesOrders, []);
+  const getLinkedSO = (order) => allSOs.find(so => so.company === order.company && so.status !== "Cancelled") || null;
 
   const toast = useToast();
   // Detail/Edit modal state
@@ -2308,7 +3185,7 @@ const Orders = ({ leads, payments }) => {
           <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Orders</h2>
           <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Confirmed & finalized orders with payment tracking</p>
         </div>
-        <button onClick={() => { const rows = filtered.map(o => { const m = getMeta(o.id); return [o.company, o.contact, getLeadProducts(o).map(p => p.product).join("; "), getTotalQty(o), m.actualAmount || o.value || 0, m.advanceAmount || 0, (m.actualAmount || o.value || 0) - (m.advanceAmount || 0), o.stage, m.paymentConfirmed ? "Yes" : "No", m.poFileName || "—"]; }); exportCSV("orders.csv", ["Company","Contact","Products","Qty","Order Value","Advance Paid","Pending","Stage","Payment Confirmed","PO File"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
+        <button onClick={() => { const rows = filtered.map(o => { const m = getMeta(o.id); const so = getLinkedSO(o); return [so?.soNumber || "—", o.company, o.contact, getLeadProducts(o).map(p => p.product).join("; "), getTotalQty(o), m.actualAmount || o.value || 0, m.advanceAmount || 0, (m.actualAmount || o.value || 0) - (m.advanceAmount || 0), o.stage, m.paymentConfirmed ? "Yes" : "No", m.poFileName || "—"]; }); exportCSV("orders.csv", ["SO #","Company","Contact","Products","Qty","Order Value","Advance Paid","Pending","Stage","Payment Confirmed","PO File"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
           <Download size={14} /> Export CSV
         </button>
       </div>
@@ -2354,6 +3231,7 @@ const Orders = ({ leads, payments }) => {
       <Card style={{ overflow: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead><tr>
+            <th style={thS}>SO #</th>
             <th style={thS}>Company</th>
             <th style={thS}>Products</th>
             <th style={thS}>Qty</th>
@@ -2374,6 +3252,7 @@ const Orders = ({ leads, payments }) => {
               const prods = getLeadProducts(o);
               return (
                 <tr key={o.id} style={{ cursor: "pointer" }} onClick={() => openDetail(o)}>
+                  <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontSize: 11 }}>{(() => { const so = getLinkedSO(o); return so ? <span style={{ color: T.accent, fontWeight: 600 }}>{so.soNumber}</span> : <span style={{ color: T.muted }}>—</span>; })()}</td>
                   <td style={tdS}><span style={{ fontWeight: 600 }}>{o.company}</span><br/><span style={{ color: T.muted, fontSize: 11 }}>{o.contact}</span></td>
                   <td style={tdS}>{prods.map(p => p.product).join(", ") || "—"}</td>
                   <td style={tdS}>{getTotalQty(o)} {getLeadUnit(o)}</td>
@@ -2387,7 +3266,7 @@ const Orders = ({ leads, payments }) => {
                 </tr>
               );
             })}
-            {filtered.length === 0 && <tr><td colSpan={10} style={{ padding: 32, textAlign: "center", color: T.muted }}>No orders found.</td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={11} style={{ padding: 32, textAlign: "center", color: T.muted }}>No orders found.</td></tr>}
           </tbody>
         </table>
       </Card>
@@ -2399,7 +3278,7 @@ const Orders = ({ leads, payments }) => {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <div>
                 <h3 style={{ color: T.text, fontSize: 18, fontWeight: 800, margin: 0 }}>{selected.company}</h3>
-                <p style={{ color: T.muted, fontSize: 12, margin: "4px 0 0" }}>Order #{selected.id} · {selected.stage}</p>
+                <p style={{ color: T.muted, fontSize: 12, margin: "4px 0 0" }}>Order #{selected.id} · {selected.stage}{(() => { const so = getLinkedSO(selected); return so ? <span style={{ color: T.accent, marginLeft: 8 }}> · SO: {so.soNumber}</span> : null; })()}</p>
               </div>
               <button onClick={() => setSelected(null)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
             </div>
@@ -2413,6 +3292,16 @@ const Orders = ({ leads, payments }) => {
               <div><span style={{ color: T.muted }}>Created:</span> <span style={{ color: T.text }}>{selected.createdDate}</span></div>
               <div><span style={{ color: T.muted }}>Last Contact:</span> <span style={{ color: T.text }}>{selected.lastContact}</span></div>
             </div>
+
+            {/* Linked Sales Order */}
+            {(() => { const so = getLinkedSO(selected); return so ? (
+              <div style={{ background: `${T.accent}08`, border: `1px solid ${T.accent}20`, borderRadius: 8, padding: 14, marginBottom: 16, display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10 }}>
+                <div><span style={{ color: T.muted, fontSize: 10, textTransform: "uppercase", fontWeight: 600 }}>Sales Order</span><br/><span style={{ color: T.accent, fontSize: 13, fontWeight: 700, fontFamily: "Space Mono, monospace" }}>{so.soNumber}</span></div>
+                <div><span style={{ color: T.muted, fontSize: 10, textTransform: "uppercase", fontWeight: 600 }}>SO Status</span><br/><span style={{ color: T.text, fontSize: 13, fontWeight: 600 }}>{so.status}</span></div>
+                <div><span style={{ color: T.muted, fontSize: 10, textTransform: "uppercase", fontWeight: 600 }}>Grand Total</span><br/><span style={{ color: T.green, fontSize: 13, fontWeight: 700, fontFamily: "Space Mono, monospace" }}>{fmtFull(so.grandTotal || 0)}</span></div>
+                <div><span style={{ color: T.muted, fontSize: 10, textTransform: "uppercase", fontWeight: 600 }}>PO Number</span><br/><span style={{ color: T.text, fontSize: 13 }}>{so.poNumber || "—"}</span></div>
+              </div>
+            ) : null; })()}
 
             {/* Products */}
             <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 8px" }}>Products</p>
@@ -4725,6 +5614,7 @@ const UserManagement = () => {
   const [editPhone, setEditPhone] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [contactMsg, setContactMsg] = useState("");
+  const [editTarget, setEditTarget] = useState(() => lsGet(LS_KEYS.salesTargets, {})["prashant"] || "");
 
   if (currentUser?.role !== "admin") return <div style={{ padding: 48, textAlign: "center", color: T.muted }}>Access denied. Admin only.</div>;
 
@@ -4741,6 +5631,7 @@ const UserManagement = () => {
     setEditStates(sp ? sp.states.join(", ") : "");
     setEditPhone(sp?.phone || "");
     setEditEmail(sp?.email || "");
+    setEditTarget(lsGet(LS_KEYS.salesTargets, {})[uname] || "");
   };
 
   // Initialize fields for first selected user
@@ -4959,10 +5850,10 @@ const UserManagement = () => {
               <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Monthly Sales Target</p>
               <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
                 <div style={{ flex: 1 }}>
-                  <Input label="Target Amount (₹)" type="number" value={lsGet(LS_KEYS.salesTargets, {})[selectedUser] || ""} onChange={e => { const targets = { ...lsGet(LS_KEYS.salesTargets, {}), [selectedUser]: Number(e.target.value) || 0 }; lsSet(LS_KEYS.salesTargets, targets); }} placeholder="e.g. 10000000" />
+                  <Input label="Target Amount (₹)" type="number" value={editTarget} onChange={e => { setEditTarget(e.target.value); const targets = { ...lsGet(LS_KEYS.salesTargets, {}), [selectedUser]: Number(e.target.value) || 0 }; lsSet(LS_KEYS.salesTargets, targets); }} placeholder="e.g. 10000000" />
                 </div>
                 <div style={{ paddingBottom: 2 }}>
-                  <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>Current: <strong style={{ color: T.accent, fontFamily: "Space Mono, monospace" }}>{fmt(lsGet(LS_KEYS.salesTargets, {})[selectedUser] || 0)}</strong></p>
+                  <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>Current: <strong style={{ color: T.accent, fontFamily: "Space Mono, monospace" }}>{fmt(Number(editTarget) || 0)}</strong></p>
                 </div>
               </div>
             </div>
@@ -5688,7 +6579,8 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
 // ── APP MAIN (Protected by Auth) ─────────────────────────────────────────────
 function AppMain() {
   const { currentUser, logout, canView, canEdit, canExport, changePassword } = useAuth();
-  const [leads, setLeads] = useState(initialLeads);
+  const [leads, setLeads] = useState(() => lsGet("trilok_leads", initialLeads));
+  useEffect(() => { lsSet("trilok_leads", leads); }, [leads]);
   const [tasks, setTasks] = useState(initialTasks);
   const [importedIndiamartIds, setImportedIndiamartIds] = useState(new Set());
   const [dispatches, setDispatches] = useState(initialDispatches);
@@ -5702,12 +6594,14 @@ function AppMain() {
   const navItems = [
     { id: "dashboard", icon: LayoutDashboard, label: "Dashboard" },
     { id: "leads", icon: TrendingUp, label: "Leads & Deals" },
+    { id: "opportunities", icon: Target, label: "Opportunities" },
     { id: "organizations", icon: Building, label: "Organizations" },
     { id: "tasks", icon: CheckSquare, label: "Follow-up Tasks" },
     { id: "products", icon: Package, label: "Product Catalog" },
     { id: "quotations", icon: FileText, label: "Quotations" },
+    { id: "salesorders", icon: ClipboardList, label: "Sales Orders" },
     { id: "payments", icon: CreditCard, label: "Payments" },
-    { id: "orders", icon: ClipboardList, label: "Orders" },
+    { id: "orders", icon: Layers, label: "Orders" },
     { id: "dispatch", icon: Truck, label: "Dispatch & Supply" },
     { id: "reports", icon: BarChart2, label: "Reports" },
     { id: "agents", icon: Bot, label: "AI Agents" },
@@ -5939,12 +6833,14 @@ function AppMain() {
         <div style={{ flex: 1, overflow: "auto" }}>
         {page === "dashboard" && <Dashboard leads={visibleLeads} tasks={tasks} payments={initialPayments} setPage={setPage} />}
         {page === "leads" && <Leads leads={visibleLeads} setLeads={setLeads} />}
+        {page === "opportunities" && <Opportunities leads={visibleLeads} />}
         {page === "organizations" && <Organizations leads={visibleLeads} quotations={initialQuotations} payments={initialPayments} />}
         {page === "tasks" && <Tasks tasks={tasks} setTasks={setTasks} />}
         {page === "products" && <ProductCatalog quotations={initialQuotations} leads={visibleLeads} />}
         {page === "quotations" && <Quotations quotations={initialQuotations} leads={visibleLeads} />}
+        {page === "salesorders" && <SalesOrdersPage leads={visibleLeads} quotations={initialQuotations} />}
         {page === "payments" && <Payments payments={initialPayments} />}
-        {page === "orders" && <Orders leads={visibleLeads} payments={initialPayments} />}
+        {page === "orders" && <Orders leads={visibleLeads} payments={initialPayments} salesOrders={lsGet(LS_KEYS.salesOrders, [])} />}
         {page === "dispatch" && <DispatchTracking leads={visibleLeads} dispatches={dispatches} setDispatches={setDispatches} />}
         {page === "reports" && <Reports leads={visibleLeads} payments={initialPayments} />}
         {page === "agents" && <AIAgents setLeads={setLeads} importedIndiamartIds={importedIndiamartIds} setImportedIndiamartIds={setImportedIndiamartIds} />}

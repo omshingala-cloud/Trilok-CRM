@@ -6,7 +6,7 @@ import {
   Bell, ArrowUpRight, ArrowDownRight, CheckCircle, Bot,
   Zap, Settings, Key, Play, ChevronDown, ChevronRight,
   Globe, Link, RefreshCw, AlertCircle, Layers, Ruler,
-  Building, MapPin, Phone, Mail, ExternalLink, Copy,
+  Building, MapPin, Phone, Mail, MailX, ExternalLink, Copy,
   ToggleLeft, ToggleRight, Database, MessageSquare, Shield,
   Inbox, Clock, Download, Upload, Wifi, WifiOff,
   CheckCheck, UserPlus, Filter, Tag, Activity,
@@ -16,7 +16,7 @@ import {
   BarChart as BarChartIcon,
   Table, FileUp, Star, Award, ShoppingBag,
   Lock, LogOut, Eye, EyeOff, History, UserCog, Palette, Sun, Moon, Image,
-  ClipboardList, Target
+  ClipboardList, Target, Printer
 } from "lucide-react";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -565,15 +565,22 @@ const initialTasks = [
   { id: 10, title: "Send project completion certificate to DFC", dueDate: "2026-03-10", priority: "low", done: true, company: "Dedicated Freight Corridor" },
 ];
 
-const initialQuotations = [
-  { id: "TI-Q-2026-001", company: "NHAI - NH48 Project", product: "FT Flume", size: "H:1200", qty: 850, rate: 40000, total: 34000000, status: "Negotiating", date: "2026-02-18", validTill: "2026-03-18" },
-  { id: "TI-Q-2026-002", company: "Surat Municipal Corporation", product: "U Shape Drain (Light)", size: "600×300", qty: 2200, rate: 5682, total: 12500000, status: "Pending", date: "2026-02-20", validTill: "2026-03-20" },
-  { id: "TI-Q-2026-003", company: "NTPC - Power Project", product: "Precast Box Culvert", size: "Custom", qty: 400, rate: 47250, total: 18900000, status: "Under Review", date: "2026-02-15", validTill: "2026-03-15" },
-  { id: "TI-Q-2026-004", company: "NHSRCL (Bullet Train)", product: "FT Flume", size: "H:1500", qty: 1800, rate: 26667, total: 48000000, status: "Accepted", date: "2026-02-10", validTill: "2026-03-10" },
-  { id: "TI-Q-2026-005", company: "Vikram Solar", product: "Compound Wall (RCC Prestressed)", size: "H:2400", qty: 1200, rate: 4000, total: 4800000, status: "Negotiating", date: "2026-02-22", validTill: "2026-03-22" },
-  { id: "TI-Q-2026-006", company: "Godrej & Boyce - Plant", product: "Compound Wall (RCC Prestressed)", size: "H:2100", qty: 800, rate: 2625, total: 2100000, status: "Pending", date: "2026-02-08", validTill: "2026-03-08" },
-  { id: "TI-Q-2026-007", company: "Dedicated Freight Corridor", product: "Precast Box Culvert", size: "1000×1000", qty: 180, rate: 52778, total: 9500000, status: "Accepted", date: "2026-01-10", validTill: "2026-02-10" },
+const SEED_QUOTATIONS = [
+  { id: "TI-Q-2026-001", company: "NHAI - NH48 Project", contact: "", phone: "", email: "", items: [{ product: "FT Flume", size: "H:1200", qty: 850, rate: 40000, discount: 0, amount: 34000000 }], subtotal: 34000000, discount: 0, gstPercent: 18, gstAmount: 6120000, grandTotal: 40120000, status: "Negotiating", date: "2026-02-18", validTill: "2026-03-18", assignedTo: "prashant", notes: "" },
+  { id: "TI-Q-2026-002", company: "Surat Municipal Corporation", contact: "", phone: "", email: "", items: [{ product: "U Shape Drain (Light)", size: "600×300", qty: 2200, rate: 5682, discount: 0, amount: 12500400 }], subtotal: 12500400, discount: 0, gstPercent: 18, gstAmount: 2250072, grandTotal: 14750472, status: "Pending", date: "2026-02-20", validTill: "2026-03-20", assignedTo: "prashant", notes: "" },
+  { id: "TI-Q-2026-003", company: "NTPC - Power Project", contact: "", phone: "", email: "", items: [{ product: "Precast Box Culvert", size: "Custom", qty: 400, rate: 47250, discount: 0, amount: 18900000 }], subtotal: 18900000, discount: 0, gstPercent: 18, gstAmount: 3402000, grandTotal: 22302000, status: "Under Review", date: "2026-02-15", validTill: "2026-03-15", assignedTo: "mayur", notes: "" },
+  { id: "TI-Q-2026-004", company: "NHSRCL (Bullet Train)", contact: "", phone: "", email: "", items: [{ product: "FT Flume", size: "H:1500", qty: 1800, rate: 26667, discount: 0, amount: 48000600 }], subtotal: 48000600, discount: 0, gstPercent: 18, gstAmount: 8640108, grandTotal: 56640708, status: "Accepted", date: "2026-02-10", validTill: "2026-03-10", assignedTo: "prashant", notes: "" },
+  { id: "TI-Q-2026-005", company: "Vikram Solar", contact: "", phone: "", email: "", items: [{ product: "Compound Wall (RCC Prestressed)", size: "H:2400", qty: 1200, rate: 4000, discount: 0, amount: 4800000 }], subtotal: 4800000, discount: 0, gstPercent: 18, gstAmount: 864000, grandTotal: 5664000, status: "Negotiating", date: "2026-02-22", validTill: "2026-03-22", assignedTo: "rahul", notes: "" },
+  { id: "TI-Q-2026-006", company: "Godrej & Boyce - Plant", contact: "", phone: "", email: "", items: [{ product: "Compound Wall (RCC Prestressed)", size: "H:2100", qty: 800, rate: 2625, discount: 0, amount: 2100000 }], subtotal: 2100000, discount: 0, gstPercent: 18, gstAmount: 378000, grandTotal: 2478000, status: "Pending", date: "2026-02-08", validTill: "2026-03-08", assignedTo: "rahul", notes: "" },
+  { id: "TI-Q-2026-007", company: "Dedicated Freight Corridor", contact: "", phone: "", email: "", items: [{ product: "Precast Box Culvert", size: "1000×1000", qty: 180, rate: 52778, discount: 0, amount: 9500040 }], subtotal: 9500040, discount: 0, gstPercent: 18, gstAmount: 1710007, grandTotal: 11210047, status: "Accepted", date: "2026-01-10", validTill: "2026-02-10", assignedTo: "mayur", notes: "" },
 ];
+
+const getNextQNumber = () => {
+  const count = lsGet(LS_KEYS.qCounter, 7);
+  const next = count + 1;
+  lsSet(LS_KEYS.qCounter, next);
+  return `TI-Q-${new Date().getFullYear()}-${String(next).padStart(3, "0")}`;
+};
 
 const initialPayments = [
   { id: "TI-INV-001", company: "NHSRCL (Bullet Train)", amount: 24000000, type: "Advance (50%)", status: "Received", date: "2026-02-12", dueDate: "2026-02-12" },
@@ -640,11 +647,11 @@ const DEFAULT_USERS = [
   { username: "kiran",    password: "kiran123",    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
 ];
 
-const ALL_PAGES = ["dashboard","leads","opportunities","tasks","products","quotations","salesorders","payments","orders","dispatch","reports","salesteam"];
+const ALL_PAGES = ["dashboard","leads","opportunities","contacts","tasks","products","quotations","salesorders","payments","orders","dispatch","reports","salesteam"];
 
 const DEFAULT_PERMISSIONS = {
   admin: { viewPages: [...ALL_PAGES, "activity", "settings"], editPages: [...ALL_PAGES, "activity", "settings"], canExport: true },
-  sales:  { viewPages: ["dashboard","leads","opportunities","tasks","products","quotations","salesorders","orders","dispatch","salesteam","activity"], editPages: ["leads","opportunities","tasks","salesorders","orders","dispatch"], canExport: false },
+  sales:  { viewPages: ["dashboard","leads","opportunities","contacts","tasks","products","quotations","salesorders","orders","dispatch","salesteam","activity"], editPages: ["leads","opportunities","contacts","tasks","salesorders","orders","dispatch"], canExport: false },
 };
 
 const DEFAULT_COMPANY_PROFILE = {
@@ -660,7 +667,26 @@ const DEFAULT_LEAD_STAGES = [
   { name: "Payment Collected", color: "#10e09a" },
 ];
 
-const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data", salesTargets: "trilok_sales_targets", organizations: "trilok_organizations", contacts: "trilok_contacts", opportunities: "trilok_opportunities", salesOrders: "trilok_sales_orders", soCounter: "trilok_so_counter" };
+const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data", salesTargets: "trilok_sales_targets", organizations: "trilok_organizations", contacts: "trilok_contacts", opportunities: "trilok_opportunities", salesOrders: "trilok_sales_orders", soCounter: "trilok_so_counter", termsConditions: "trilok_terms_conditions", quotations: "trilok_quotations", qCounter: "trilok_q_counter" };
+
+const DEFAULT_TERMS = {
+  quotation: [
+    "Payment: 50% advance along with PO, balance before dispatch.",
+    "Delivery: 4-6 weeks from date of confirmed order and advance receipt.",
+    "Rates are Ex-Factory, Surat. Transport charges extra as applicable.",
+    "GST @18% is applicable and charged extra as shown above.",
+    "Product manufactured using High-Performance Concrete grade M50 to M75.",
+  ],
+  salesOrder: [
+    "Payment: As per agreed payment terms mentioned in this Sales Order.",
+    "Delivery: As per delivery schedule mentioned above. Delays due to force majeure excluded.",
+    "Rates are Ex-Factory, Surat. Transport / loading charges extra as applicable.",
+    "GST @18% is applicable and charged extra as shown above.",
+    "Product manufactured as per IS standards using High-Performance Concrete grade M50 to M75.",
+    "Any variation in quantity beyond ±5% will be billed at the agreed rate.",
+    "Cancellation after production start will attract 25% cancellation charges.",
+  ],
+};
 
 const lsGet = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
 const lsSet = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
@@ -765,6 +791,17 @@ const initAuth = () => {
       { id: "opp_9", name: "Godrej Plant - Boundary Wall", company: "Godrej & Boyce - Plant", contact: "Sneha Desai", phone: "+91 92345 67890", email: "sneha.d@godrej.com", amount: 2100000, stage: "Qualification", probability: 10, weightedAmount: 210000, assignedTo: "kiran", expectedClose: "2026-07-15", source: "website", notes: "800 units RCC Wall H:2100. Initial inquiry, needs site assessment.", createdDate: "2026-03-01", updatedDate: "2026-03-15" },
       { id: "opp_10", name: "Adani Mundra - Precast Drain", company: "Adani Ports - Mundra", contact: "Harsh Patel", phone: "+91 91234 56780", email: "harsh.p@adani.com", amount: 22000000, stage: "Decision Makers", probability: 70, weightedAmount: 15400000, assignedTo: "prashant", expectedClose: "2026-04-30", source: "referral", notes: "Large precast drain order for port expansion. Awaiting board approval.", createdDate: "2026-01-15", updatedDate: "2026-03-16" },
     ]);
+  }
+  // Migration: add "contacts" page to users who have "leads" access
+  const perms5 = lsGet(LS_KEYS.permissions, null);
+  if (perms5) {
+    let m5 = false;
+    Object.keys(perms5).forEach(uname => {
+      const p = perms5[uname];
+      if (p.viewPages?.includes("leads") && !p.viewPages.includes("contacts")) { p.viewPages.splice(p.viewPages.indexOf("organizations") + 1, 0, "contacts"); m5 = true; }
+      if (p.editPages?.includes("leads") && !p.editPages.includes("contacts")) { p.editPages.push("contacts"); m5 = true; }
+    });
+    if (m5) lsSet(LS_KEYS.permissions, perms5);
   }
 };
 
@@ -1690,10 +1727,10 @@ const Organizations = ({ leads, quotations, payments }) => {
                   {orgQuotations.map(q => (
                     <tr key={q.id} style={{ borderBottom: `1px solid ${T.border}` }}>
                       <td style={{ padding: "8px 12px", color: T.accent, fontSize: 12, fontFamily: "Space Mono, monospace" }}>{q.id}</td>
-                      <td style={{ padding: "8px 12px", color: T.text, fontSize: 12 }}>{q.product} [{q.size}]</td>
-                      <td style={{ padding: "8px 12px", color: T.text, fontSize: 12 }}>{q.qty}</td>
-                      <td style={{ padding: "8px 12px", color: T.text, fontSize: 12 }}>{fmt(q.rate)}</td>
-                      <td style={{ padding: "8px 12px", color: T.accent, fontSize: 12, fontWeight: 700 }}>{fmt(q.total)}</td>
+                      <td style={{ padding: "8px 12px", color: T.text, fontSize: 12 }}>{q.items?.map(it => it.product).filter(Boolean).join(", ") || "—"}</td>
+                      <td style={{ padding: "8px 12px", color: T.text, fontSize: 12 }}>{q.items?.reduce((s, it) => s + (it.qty || 0), 0) || 0}</td>
+                      <td style={{ padding: "8px 12px", color: T.text, fontSize: 12 }}>{q.items?.length === 1 ? fmt(q.items[0].rate) : `${q.items?.length || 0} items`}</td>
+                      <td style={{ padding: "8px 12px", color: T.accent, fontSize: 12, fontWeight: 700 }}>{fmt(q.grandTotal || q.subtotal || 0)}</td>
                       <td style={{ padding: "8px 12px" }}><span style={{ color: q.status === "Accepted" ? T.green : q.status === "Rejected" ? T.hot : T.warm, background: q.status === "Accepted" ? `${T.green}18` : q.status === "Rejected" ? `${T.hot}18` : `${T.warm}18`, padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{q.status.toUpperCase()}</span></td>
                       <td style={{ padding: "8px 12px", color: T.muted, fontSize: 11 }}>{q.date}</td>
                       <td style={{ padding: "8px 12px", color: T.muted, fontSize: 11 }}>{q.validTill}</td>
@@ -1979,8 +2016,14 @@ const numberToWords = (n) => {
 const fmtINR = (n) => `₹${Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const generateQuotationHTML = (q) => {
-  const gst = q.total * 0.18;
-  const grandTotal = q.total + gst;
+  const items = q.items || [{ product: q.product || "", size: q.size || "", qty: q.qty || 0, rate: q.rate || 0, discount: 0, amount: q.total || 0 }];
+  const subtotal = q.subtotal || items.reduce((s, it) => s + ((it.qty || 0) * (it.rate || 0) - (it.discount || 0)), 0);
+  const discount = q.discount || 0;
+  const gstPercent = q.gstPercent || 18;
+  const discounted = subtotal - discount;
+  const gstAmount = q.gstAmount || Math.round(discounted * gstPercent / 100);
+  const grandTotal = q.grandTotal || (discounted + gstAmount);
+  const itemRows = items.map((it, i) => `<tr><td>${i + 1}</td><td>${it.product || "—"}</td><td>${it.size || "—"}</td><td>${it.qty}</td><td>${fmtINR(it.rate)}</td><td>${it.discount ? fmtINR(it.discount) : "—"}</td><td>${fmtINR((it.qty || 0) * (it.rate || 0) - (it.discount || 0))}</td></tr>`).join("");
   return `<!DOCTYPE html><html><head><title>Quotation ${q.id}</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
@@ -1998,6 +2041,7 @@ const generateQuotationHTML = (q) => {
   .totals{text-align:right;margin-top:8px}
   .totals td{border:none;padding:4px 10px;font-size:12px}
   .totals .grand{font-size:14px;font-weight:bold;color:#1a6fb5;border-top:2px solid #1a6fb5}
+  .totals .disc{color:#e65100}
   .words{background:#f5f8fc;padding:10px 14px;border-radius:4px;font-size:12px;margin-bottom:18px}
   .terms{font-size:11px;color:#555}
   .terms li{margin-bottom:3px}
@@ -2024,26 +2068,19 @@ const generateQuotationHTML = (q) => {
 <div class="section">
   <h3>Bill To</h3>
   <p><strong>${q.company}</strong></p>
+  ${q.contact ? `<p>${q.contact}</p>` : ""}
+  ${q.phone ? `<p>${q.phone}${q.email ? " | " + q.email : ""}</p>` : ""}
 </div>
 <div class="section">
   <h3>Product Details</h3>
   <table>
-    <thead><tr><th>Sr.</th><th>Product Description</th><th>Size</th><th>Qty</th><th>Unit</th><th>Rate (₹)</th><th>Amount (₹)</th></tr></thead>
-    <tbody>
-      <tr>
-        <td>1</td>
-        <td>${q.product}</td>
-        <td>${q.size}</td>
-        <td>${q.qty}</td>
-        <td>${PRODUCTS[q.product]?.unit || "nos"}</td>
-        <td>${fmtINR(q.rate)}</td>
-        <td>${fmtINR(q.total)}</td>
-      </tr>
-    </tbody>
+    <thead><tr><th>Sr.</th><th>Product Description</th><th>Size</th><th>Qty</th><th>Rate (₹)</th><th>Discount (₹)</th><th>Amount (₹)</th></tr></thead>
+    <tbody>${itemRows}</tbody>
   </table>
   <table class="totals">
-    <tr><td>Subtotal:</td><td>${fmtINR(q.total)}</td></tr>
-    <tr><td>GST (18%):</td><td>${fmtINR(gst)}</td></tr>
+    <tr><td>Subtotal:</td><td>${fmtINR(subtotal)}</td></tr>
+    ${discount > 0 ? `<tr class="disc"><td>Discount:</td><td>-${fmtINR(discount)}</td></tr>` : ""}
+    <tr><td>GST (${gstPercent}%):</td><td>${fmtINR(gstAmount)}</td></tr>
     <tr class="grand"><td>Grand Total:</td><td>${fmtINR(grandTotal)}</td></tr>
   </table>
 </div>
@@ -2051,12 +2088,7 @@ const generateQuotationHTML = (q) => {
 <div class="section">
   <h3>Terms & Conditions</h3>
   <ol class="terms">
-    <li>Payment: 50% advance along with PO, balance before dispatch.</li>
-    <li>Delivery: 4-6 weeks from date of confirmed order and advance receipt.</li>
-    <li>Rates are Ex-Factory, Surat. Transport charges extra as applicable.</li>
-    <li>GST @18% is applicable and charged extra as shown above.</li>
-    <li>Product manufactured using High-Performance Concrete grade M50 to M75.</li>
-    <li>This quotation is valid till ${q.validTill}.</li>
+    ${(() => { const tc = q.termsConditions ? q.termsConditions.split("\n").filter(t => t.trim()) : (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation); return [...tc, "This quotation is valid till " + q.validTill + "."].map(t => "<li>" + t + "</li>").join(""); })()}
   </ol>
 </div>
 <div class="footer">
@@ -2138,34 +2170,309 @@ ${p.status === "Received" ? `<div class="section"><h3>Payment Received</h3><p>Pa
 </body></html>`;
 };
 
-const Quotations = ({ quotations, leads }) => {
+const generateSOHTML = (so) => {
+  const items = so.items || [];
+  const subtotal = so.subtotal || items.reduce((s, it) => s + (it.qty || 0) * (it.rate || 0), 0);
+  const discount = so.discount || 0;
+  const gstPercent = so.gstPercent || 18;
+  const discounted = subtotal - discount;
+  const gstAmount = so.gstAmount || Math.round(discounted * gstPercent / 100);
+  const grandTotal = so.grandTotal || (discounted + gstAmount);
+  const itemRows = items.map((it, i) => `<tr><td>${i + 1}</td><td>${it.product || "—"}</td><td>${it.qty}</td><td>${fmtINR(it.rate)}</td><td>${fmtINR((it.qty || 0) * (it.rate || 0))}</td></tr>`).join("");
+  const tc = so.termsConditions ? so.termsConditions.split("\n").filter(t => t.trim()) : (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).salesOrder || DEFAULT_TERMS.salesOrder);
+  return `<!DOCTYPE html><html><head><title>Sales Order ${so.soNumber}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;color:#222;padding:30px 40px;font-size:13px;line-height:1.5}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1a6fb5;padding-bottom:14px;margin-bottom:20px}
+  .logo-area h1{color:#1a6fb5;font-size:22px;margin-bottom:2px}
+  .logo-area p{font-size:11px;color:#555}
+  .so-info{text-align:right;font-size:12px}
+  .so-info h2{color:#1a6fb5;font-size:16px;margin-bottom:6px}
+  .section{margin-bottom:18px}
+  .section h3{font-size:13px;color:#1a6fb5;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:8px}
+  table{width:100%;border-collapse:collapse;margin-bottom:14px}
+  th{background:#1a6fb5;color:#fff;padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase}
+  td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px}
+  .totals{text-align:right;margin-top:8px}
+  .totals td{border:none;padding:4px 10px;font-size:12px}
+  .totals .grand{font-size:14px;font-weight:bold;color:#1a6fb5;border-top:2px solid #1a6fb5}
+  .totals .disc{color:#e65100}
+  .words{background:#f5f8fc;padding:10px 14px;border-radius:4px;font-size:12px;margin-bottom:18px}
+  .terms{font-size:11px;color:#555}
+  .terms li{margin-bottom:3px}
+  .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:14px}
+  .meta-grid p{margin:0}
+  .meta-grid strong{color:#1a6fb5}
+  .footer{border-top:2px solid #1a6fb5;padding-top:12px;margin-top:30px;display:flex;justify-content:space-between;font-size:11px;color:#555}
+  .stamp{text-align:right;padding-top:40px}
+  .stamp p{border-top:1px solid #333;display:inline-block;padding-top:4px;font-weight:bold;color:#222}
+  @media print{body{padding:20px 30px}button{display:none!important}}
+</style></head><body>
+<div class="header">
+  <div class="logo-area">
+    <h1>TRILOK INFRATECH</h1>
+    <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
+    <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
+    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
+  </div>
+  <div class="so-info">
+    <h2>SALES ORDER</h2>
+    <p><strong>SO No:</strong> ${so.soNumber}</p>
+    <p><strong>Date:</strong> ${so.createdDate}</p>
+    <p><strong>Status:</strong> ${so.status}</p>
+    ${so.poNumber ? `<p><strong>PO No:</strong> ${so.poNumber}</p>` : ""}
+    ${so.deliveryDate ? `<p><strong>Delivery:</strong> ${so.deliveryDate}</p>` : ""}
+  </div>
+</div>
+<div class="section">
+  <h3>Customer Details</h3>
+  <p><strong>${so.company}</strong></p>
+  ${so.contact ? `<p>${so.contact}</p>` : ""}
+  ${so.phone ? `<p>${so.phone}${so.email ? " | " + so.email : ""}</p>` : ""}
+  ${so.location ? `<p>${so.location}</p>` : ""}
+</div>
+<div class="section">
+  <h3>Order Items</h3>
+  <table>
+    <thead><tr><th>Sr.</th><th>Product</th><th>Qty</th><th>Rate (₹)</th><th>Amount (₹)</th></tr></thead>
+    <tbody>${itemRows}</tbody>
+  </table>
+  <table class="totals">
+    <tr><td>Subtotal:</td><td>${fmtINR(subtotal)}</td></tr>
+    ${discount > 0 ? `<tr class="disc"><td>Discount:</td><td>-${fmtINR(discount)}</td></tr>` : ""}
+    <tr><td>GST (${gstPercent}%):</td><td>${fmtINR(gstAmount)}</td></tr>
+    <tr class="grand"><td>Grand Total:</td><td>${fmtINR(grandTotal)}</td></tr>
+  </table>
+</div>
+<div class="words"><strong>Amount in Words:</strong> ${numberToWords(grandTotal)}</div>
+${so.paymentTerms ? `<div class="meta-grid"><p><strong>Payment Terms:</strong> ${so.paymentTerms}</p></div>` : ""}
+<div class="section">
+  <h3>Terms & Conditions</h3>
+  <ol class="terms">${tc.map(t => "<li>" + t + "</li>").join("")}</ol>
+</div>
+<div class="footer">
+  <div><strong>Bank Details:</strong><br/>Trilok Infratech<br/>HDFC Bank, Surat</div>
+  <div class="stamp"><p>For Trilok Infratech<br/>Authorized Signatory</p></div>
+</div>
+</body></html>`;
+};
+
+const generatePOHTML = (order, meta, linkedSO) => {
+  const prods = getLeadProducts(order);
+  const actual = meta.actualAmount || order.value || 0;
+  const advance = meta.advanceAmount || 0;
+  const pending = actual - advance;
+  const poNumber = linkedSO?.poNumber || `PO-${order.id}`;
+  const itemRows = prods.map((p, i) => `<tr><td>${i + 1}</td><td>${p.product || "—"}</td><td>${p.size || "—"}</td><td>${p.qty || 0} ${order.products?.[0]?.unit || "RMT"}</td><td>${fmtINR(p.rate || 0)}</td><td>${fmtINR((p.qty || 0) * (p.rate || 0))}</td></tr>`).join("");
+  const tc = lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS);
+  const tcLines = tc.salesOrder || DEFAULT_TERMS.salesOrder;
+  return `<!DOCTYPE html><html><head><title>Purchase Order ${poNumber}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;color:#222;padding:30px 40px;font-size:13px;line-height:1.5}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1a6fb5;padding-bottom:14px;margin-bottom:20px}
+  .logo-area h1{color:#1a6fb5;font-size:22px;margin-bottom:2px}
+  .logo-area p{font-size:11px;color:#555}
+  .po-info{text-align:right;font-size:12px}
+  .po-info h2{color:#1a6fb5;font-size:16px;margin-bottom:6px}
+  .section{margin-bottom:18px}
+  .section h3{font-size:13px;color:#1a6fb5;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:8px}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+  .two-col .box{background:#f5f8fc;padding:12px 14px;border-radius:6px;font-size:12px}
+  .two-col .box h4{color:#1a6fb5;font-size:12px;margin-bottom:6px;text-transform:uppercase}
+  .two-col .box p{margin:2px 0}
+  table{width:100%;border-collapse:collapse;margin-bottom:14px}
+  th{background:#1a6fb5;color:#fff;padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase}
+  td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px}
+  .totals{text-align:right;margin-top:8px}
+  .totals td{border:none;padding:4px 10px;font-size:12px}
+  .totals .grand{font-size:14px;font-weight:bold;color:#1a6fb5;border-top:2px solid #1a6fb5}
+  .words{background:#f5f8fc;padding:10px 14px;border-radius:4px;font-size:12px;margin-bottom:18px}
+  .terms{font-size:11px;color:#555}
+  .terms li{margin-bottom:3px}
+  .footer{border-top:2px solid #1a6fb5;padding-top:12px;margin-top:30px;display:flex;justify-content:space-between;font-size:11px;color:#555}
+  .stamp{text-align:right;padding-top:40px}
+  .stamp p{border-top:1px solid #333;display:inline-block;padding-top:4px;font-weight:bold;color:#222}
+  @media print{body{padding:20px 30px}button{display:none!important}}
+</style></head><body>
+<div class="header">
+  <div class="logo-area">
+    <h1>TRILOK INFRATECH</h1>
+    <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
+    <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
+    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
+  </div>
+  <div class="po-info">
+    <h2>PURCHASE ORDER</h2>
+    <p><strong>PO No:</strong> ${poNumber}</p>
+    <p><strong>Date:</strong> ${order.createdDate || new Date().toISOString().slice(0, 10)}</p>
+    <p><strong>Status:</strong> ${order.stage}</p>
+    ${linkedSO ? `<p><strong>SO Ref:</strong> ${linkedSO.soNumber}</p>` : ""}
+  </div>
+</div>
+<div class="two-col">
+  <div class="box">
+    <h4>Vendor / Supplier</h4>
+    <p><strong>${order.company}</strong></p>
+    ${order.contact ? `<p>${order.contact}</p>` : ""}
+    ${order.phone ? `<p>Phone: ${order.phone}</p>` : ""}
+    ${order.email ? `<p>Email: ${order.email}</p>` : ""}
+    ${order.location ? `<p>${order.location}</p>` : ""}
+  </div>
+  <div class="box">
+    <h4>Payment Summary</h4>
+    <p><strong>Order Value:</strong> ${fmtINR(actual)}</p>
+    <p><strong>Advance Paid:</strong> ${fmtINR(advance)}</p>
+    <p><strong>Pending:</strong> ${fmtINR(pending)}</p>
+    <p><strong>Payment:</strong> ${meta.paymentConfirmed ? "Confirmed" : "Pending"}</p>
+  </div>
+</div>
+<div class="section">
+  <h3>Order Items</h3>
+  <table>
+    <thead><tr><th>Sr.</th><th>Product</th><th>Size</th><th>Qty</th><th>Rate (₹)</th><th>Amount (₹)</th></tr></thead>
+    <tbody>${itemRows}</tbody>
+  </table>
+  <table class="totals">
+    <tr class="grand"><td>Order Total:</td><td>${fmtINR(actual)}</td></tr>
+  </table>
+</div>
+<div class="words"><strong>Amount in Words:</strong> ${numberToWords(actual)}</div>
+<div class="section">
+  <h3>Terms & Conditions</h3>
+  <ol class="terms">${tcLines.map(t => "<li>" + t + "</li>").join("")}</ol>
+</div>
+<div class="footer">
+  <div><strong>Bank Details:</strong><br/>Trilok Infratech<br/>HDFC Bank, Surat</div>
+  <div class="stamp"><p>For Trilok Infratech<br/>Authorized Signatory</p></div>
+</div>
+</body></html>`;
+};
+
+const Quotations = ({ quotations, setQuotations, leads }) => {
+  const { currentUser, canEdit } = useAuth();
+  const toast = useToast();
   const [searchQ, setSearchQ] = useState("");
   const [filterQStatus, setFilterQStatus] = useState("all");
-  const [filterQProduct, setFilterQProduct] = useState("all");
   const [viewQ, setViewQ] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [form, setForm] = useState({});
+
   const statusColor = { Pending: T.warm, "Under Review": T.cold, Negotiating: "#ff6b35", Accepted: T.green, Rejected: T.hot };
-  const total = quotations.reduce((s, q) => s + q.total, 0);
-  const accepted = quotations.filter(q => q.status === "Accepted").reduce((s, q) => s + q.total, 0);
+  const totalQuoted = quotations.reduce((s, q) => s + (q.grandTotal || q.subtotal || 0), 0);
+  const accepted = quotations.filter(q => q.status === "Accepted").reduce((s, q) => s + (q.grandTotal || q.subtotal || 0), 0);
 
   const filteredQ = quotations.filter(q => {
     const s = searchQ.toLowerCase();
-    return (s === "" || q.company.toLowerCase().includes(s) || q.id.toLowerCase().includes(s) || q.product.toLowerCase().includes(s)) &&
-      (filterQStatus === "all" || q.status === filterQStatus) &&
-      (filterQProduct === "all" || q.product === filterQProduct);
+    const matchSearch = !s || q.id?.toLowerCase().includes(s) || q.company?.toLowerCase().includes(s) || q.items?.some(it => it.product?.toLowerCase().includes(s));
+    const matchStatus = filterQStatus === "all" || q.status === filterQStatus;
+    return matchSearch && matchStatus;
   });
+
+  const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  const recalcQ = (items, discount, gstPercent) => {
+    const subtotal = items.reduce((s, it) => s + ((it.qty || 0) * (it.rate || 0) - (it.discount || 0)), 0);
+    const discounted = subtotal - (discount || 0);
+    const gstAmount = Math.round(discounted * (gstPercent || 0) / 100);
+    const grandTotal = discounted + gstAmount;
+    return { subtotal, gstAmount, grandTotal };
+  };
+
+  const updateItem = (idx, key, val) => {
+    const newItems = form.items.map((it, i) => {
+      if (i !== idx) return it;
+      const updated = { ...it, [key]: val };
+      updated.amount = (updated.qty || 0) * (updated.rate || 0) - (updated.discount || 0);
+      return updated;
+    });
+    const calc = recalcQ(newItems, form.discount, form.gstPercent);
+    setForm(p => ({ ...p, items: newItems, ...calc }));
+  };
+
+  const addItem = () => setForm(p => ({ ...p, items: [...p.items, { product: "", size: "", qty: 1, rate: 0, discount: 0, amount: 0 }] }));
+
+  const removeItem = (idx) => {
+    if (form.items.length <= 1) return;
+    const newItems = form.items.filter((_, i) => i !== idx);
+    const calc = recalcQ(newItems, form.discount, form.gstPercent);
+    setForm(p => ({ ...p, items: newItems, ...calc }));
+  };
+
+  const openNew = () => {
+    setSelected(null);
+    const tc = lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation;
+    setForm({
+      company: "", contact: "", phone: "", email: "",
+      items: [{ product: "", size: "", qty: 1, rate: 0, discount: 0, amount: 0 }],
+      subtotal: 0, discount: 0, gstPercent: 18, gstAmount: 0, grandTotal: 0,
+      status: "Pending", date: new Date().toISOString().slice(0, 10),
+      validTill: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+      assignedTo: currentUser.salesId || "prashant", notes: "",
+      termsConditions: tc.join("\n"),
+    });
+    setShowModal(true);
+  };
+
+  const openEdit = (q) => {
+    setSelected(q);
+    setForm({ ...q, termsConditions: q.termsConditions || "" });
+    setShowModal(true);
+  };
+
+  const save = () => {
+    if (!canEdit("quotations")) return;
+    if (!form.company?.trim()) { toast?.showToast("Company is required", "error"); return; }
+    const calc = recalcQ(form.items, form.discount, form.gstPercent);
+    const normalized = { ...form, ...calc };
+    if (selected) {
+      setQuotations(quotations.map(q => q.id === selected.id ? { ...q, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) } : q));
+      toast?.showToast(`Quotation ${selected.id} updated`, "success");
+    } else {
+      const qId = getNextQNumber();
+      const newQ = { ...normalized, id: qId, createdDate: new Date().toISOString().slice(0, 10) };
+      setQuotations([...quotations, newQ]);
+      toast?.showToast(`Quotation ${qId} created`, "success");
+    }
+    setShowModal(false);
+  };
+
+  const del = (id) => {
+    if (!canEdit("quotations")) return;
+    setQuotations(quotations.filter(q => q.id !== id));
+    toast?.showToast("Quotation deleted", "success");
+  };
+
+  const getSp = (id) => SALES_TEAM.find(s => s.id === id) || { name: id || "—" };
+  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" };
+  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const lbl = { color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 };
 
   return (
     <div style={{ padding: 24 }}>
-      <div style={{ marginBottom: 20 }}>
-        <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Quotation Tracker</h2>
-        <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{quotations.length} quotations · Conversion rate: {total > 0 ? Math.round(accepted / total * 100) : 0}%</p>
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Quotation Tracker</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{quotations.length} quotations · Conversion: {totalQuoted > 0 ? Math.round(accepted / totalQuoted * 100) : 0}%</p>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => { const rows = filteredQ.map(q => [q.id, q.company, q.items?.length || 1, q.subtotal, q.discount, q.gstAmount, q.grandTotal, q.status, q.date, q.validTill, getSp(q.assignedTo).name]); exportCSV("quotations.csv", ["Quote ID","Company","Items","Subtotal","Discount","GST","Grand Total","Status","Date","Valid Till","Salesperson"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
+            <Download size={14} /> Export CSV
+          </button>
+          <Btn onClick={openNew}><Plus size={14} /> New Quotation</Btn>
+        </div>
       </div>
+
+      {/* KPI Cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 18 }}>
         {[
-          { label: "Total Quoted", v: fmt(total), c: T.accent },
+          { label: "Total Quoted", v: fmt(totalQuoted), c: T.accent },
           { label: "Accepted", v: fmt(accepted), c: T.green },
           { label: "Awaiting Decision", v: quotations.filter(q => !["Accepted", "Rejected"].includes(q.status)).length, c: T.warm },
-          { label: "Conversion", v: `${total > 0 ? Math.round(accepted / total * 100) : 0}%`, c: T.purple },
+          { label: "Conversion", v: `${totalQuoted > 0 ? Math.round(accepted / totalQuoted * 100) : 0}%`, c: T.purple },
         ].map(s => (
           <Card key={s.label} style={{ padding: "16px 20px" }}>
             <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>{s.label}</p>
@@ -2173,6 +2480,8 @@ const Quotations = ({ quotations, leads }) => {
           </Card>
         ))}
       </div>
+
+      {/* Filters */}
       <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
           <Search size={14} color={T.muted} />
@@ -2182,50 +2491,158 @@ const Quotations = ({ quotations, leads }) => {
           <option value="all">All Status</option>
           {Object.keys(statusColor).map(s => <option key={s}>{s}</option>)}
         </select>
-        <select value={filterQProduct} onChange={e => setFilterQProduct(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-          <option value="all">All Products</option>
-          {Object.keys(PRODUCTS).map(p => <option key={p}>{p}</option>)}
-        </select>
       </div>
+
+      {/* Table */}
       <Card>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
-            <tr style={{ borderBottom: `1px solid ${T.border}` }}>
-              {["Quote ID", "Company", "Product", "Size", "Qty", "Rate", "Total", "Status", "Valid Till", ""].map(h => (
-                <th key={h} style={{ padding: "12px 14px", color: T.muted, fontSize: 10, fontWeight: 700, textAlign: "left", textTransform: "uppercase", letterSpacing: "0.8px" }}>{h}</th>
+            <tr>
+              {["Quote ID", "Company", "Items", "Subtotal", "Discount", "GST", "Grand Total", "Status", "Salesperson", "Valid Till", ""].map(h => (
+                <th key={h} style={thS}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {filteredQ.map((q, i) => (
-              <tr key={q.id} style={{ borderBottom: `1px solid ${T.border}`, background: i % 2 === 0 ? "transparent" : "#ffffff03" }}>
-                <td style={{ padding: "11px 14px", color: T.accent, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{q.id}</td>
-                <td style={{ padding: "11px 14px", color: T.text, fontSize: 13, fontWeight: 700 }}>{q.company}</td>
-                <td style={{ padding: "11px 14px", color: T.muted, fontSize: 12 }}>{q.product}</td>
-                <td style={{ padding: "11px 14px", color: T.cyan, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{q.size}</td>
-                <td style={{ padding: "11px 14px", color: T.text, fontSize: 12 }}>{q.qty}</td>
-                <td style={{ padding: "11px 14px", color: T.text, fontSize: 12 }}>{fmt(q.rate)}</td>
-                <td style={{ padding: "11px 14px", color: T.accent, fontSize: 13, fontWeight: 800, fontFamily: "Space Mono, monospace" }}>{fmt(q.total)}</td>
-                <td style={{ padding: "11px 14px" }}>
+              <tr key={q.id} style={{ background: i % 2 === 0 ? "transparent" : "#ffffff03" }}>
+                <td style={{ ...tdS, color: T.accent, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{q.id}</td>
+                <td style={{ ...tdS, fontWeight: 700 }}>{q.company}</td>
+                <td style={{ ...tdS, fontSize: 12, color: T.muted }}>{q.items?.map(it => it.product).filter(Boolean).join(", ") || "—"}</td>
+                <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{fmt(q.subtotal || 0)}</td>
+                <td style={{ ...tdS, color: q.discount ? T.warm : T.muted, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{q.discount ? fmt(q.discount) : "—"}</td>
+                <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{fmt(q.gstAmount || 0)}</td>
+                <td style={{ ...tdS, color: T.accent, fontWeight: 800, fontFamily: "Space Mono, monospace" }}>{fmt(q.grandTotal || 0)}</td>
+                <td style={tdS}>
                   <span style={{ color: statusColor[q.status], background: `${statusColor[q.status]}18`, padding: "3px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700 }}>{q.status}</span>
                 </td>
-                <td style={{ padding: "11px 14px", color: q.validTill && new Date(q.validTill) < new Date() ? T.hot : T.muted, fontSize: 12 }}>{q.validTill}</td>
-                <td style={{ padding: "11px 10px" }}>
+                <td style={{ ...tdS, fontSize: 12 }}>{getSp(q.assignedTo).name}</td>
+                <td style={{ ...tdS, color: q.validTill && new Date(q.validTill) < new Date() ? T.hot : T.muted, fontSize: 12 }}>{q.validTill}</td>
+                <td style={{ ...tdS, padding: "8px 8px" }}>
                   <div style={{ display: "flex", gap: 4 }}>
-                    <button onClick={() => setViewQ(q)} title="View Quotation" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button>
-                    <button onClick={() => printDocument(generateQuotationHTML(q))} title="Print / Save as PDF" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
+                    <button onClick={() => setViewQ(q)} title="View" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button>
+                    <button onClick={() => openEdit(q)} title="Edit" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><Edit3 size={13} /></button>
+                    <button onClick={() => printDocument(generateQuotationHTML(q))} title="Print" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
+                    <button onClick={() => del(q.id)} title="Delete" style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><X size={13} /></button>
                   </div>
                 </td>
               </tr>
             ))}
-            {filteredQ.length === 0 && <tr><td colSpan={10} style={{ padding: 32, textAlign: "center", color: T.muted }}>No quotations found.</td></tr>}
+            {filteredQ.length === 0 && <tr><td colSpan={11} style={{ padding: 32, textAlign: "center", color: T.muted }}>No quotations found.</td></tr>}
           </tbody>
         </table>
       </Card>
 
+      {/* Create/Edit Modal */}
+      {showModal && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+          <Card style={{ width: 820, maxHeight: "92vh", overflow: "auto", padding: 28 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+              <h3 style={{ color: T.text, fontSize: 18, fontWeight: 800, margin: 0 }}>{selected ? `Edit ${selected.id}` : "New Quotation"}</h3>
+              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+            </div>
+
+            {/* Company Details */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+              <Input label="Company *" value={form.company} onChange={e => f("company", e.target.value)} placeholder="Organization name" />
+              <Input label="Contact Person" value={form.contact} onChange={e => f("contact", e.target.value)} placeholder="Contact name" />
+              <Input label="Phone" value={form.phone} onChange={e => f("phone", e.target.value)} placeholder="+91..." />
+              <Input label="Email" value={form.email} onChange={e => f("email", e.target.value)} placeholder="email@co.com" />
+            </div>
+
+            {/* Line Items */}
+            <p style={lbl}>Line Items</p>
+            <div style={{ background: T.surface, borderRadius: 10, border: `1px solid ${T.border}`, padding: 12, marginBottom: 14 }}>
+              {form.items?.map((it, idx) => (
+                <div key={idx} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 0.7fr 1fr 1fr 1fr 36px", gap: 8, marginBottom: 8, alignItems: "end" }}>
+                  <div>
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Product</p>}
+                    <select value={it.product} onChange={e => updateItem(idx, "product", e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }}>
+                      <option value="">Select product</option>
+                      {PRODUCT_LIST.map((p, pi) => <option key={`${p.name}_${pi}`} value={p.name}>{p.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Size</p>}
+                    <input value={it.size || ""} onChange={e => updateItem(idx, "size", e.target.value)} placeholder="Size" style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+                  </div>
+                  <div>
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Qty</p>}
+                    <input type="number" value={it.qty} onChange={e => updateItem(idx, "qty", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+                  </div>
+                  <div>
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Rate (₹)</p>}
+                    <input type="number" value={it.rate} onChange={e => updateItem(idx, "rate", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+                  </div>
+                  <div>
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Item Discount (₹)</p>}
+                    <input type="number" value={it.discount || 0} onChange={e => updateItem(idx, "discount", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+                  </div>
+                  <div>
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Amount</p>}
+                    <div style={{ padding: "8px 10px", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 12, color: T.accent, fontWeight: 700, fontFamily: "Space Mono, monospace" }}>{fmt((it.qty || 0) * (it.rate || 0) - (it.discount || 0))}</div>
+                  </div>
+                  <div>
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>&nbsp;</p>}
+                    <button onClick={() => removeItem(idx)} disabled={form.items.length <= 1} style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "7px", cursor: form.items.length <= 1 ? "not-allowed" : "pointer", color: T.hot, opacity: form.items.length <= 1 ? 0.3 : 1 }}><X size={13} /></button>
+                  </div>
+                </div>
+              ))}
+              <button onClick={addItem} style={{ background: `${T.accent}15`, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "6px 14px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 600, fontFamily: "inherit", marginTop: 4 }}><Plus size={11} style={{ verticalAlign: "middle", marginRight: 4 }} />Add Item</button>
+            </div>
+
+            {/* Totals */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12, marginBottom: 16, padding: 14, background: T.surface, borderRadius: 10, border: `1px solid ${T.border}` }}>
+              <div>
+                <p style={lbl}>Subtotal</p>
+                <p style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0, fontFamily: "Space Mono, monospace" }}>{fmt(form.subtotal || 0)}</p>
+              </div>
+              <div>
+                <p style={lbl}>Discount (₹)</p>
+                <input type="number" value={form.discount || 0} onChange={e => { const d = +e.target.value; const calc = recalcQ(form.items, d, form.gstPercent); setForm(p => ({ ...p, discount: d, ...calc })); }} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+              </div>
+              <div>
+                <p style={lbl}>GST ({form.gstPercent || 18}%)</p>
+                <p style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0, fontFamily: "Space Mono, monospace" }}>{fmt(form.gstAmount || 0)}</p>
+              </div>
+              <div>
+                <p style={{ ...lbl, color: T.accent }}>Grand Total</p>
+                <p style={{ color: T.accent, fontSize: 20, fontWeight: 800, margin: 0, fontFamily: "Space Mono, monospace" }}>{fmt(form.grandTotal || 0)}</p>
+              </div>
+            </div>
+
+            {/* Status & Details */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
+              <Select label="Status" value={form.status} onChange={e => f("status", e.target.value)}>
+                {Object.keys(statusColor).map(s => <option key={s} value={s}>{s}</option>)}
+              </Select>
+              <Input label="Date" type="date" value={form.date} onChange={e => f("date", e.target.value)} />
+              <Input label="Valid Till" type="date" value={form.validTill} onChange={e => f("validTill", e.target.value)} />
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+              <Select label="Assigned To" value={form.assignedTo} onChange={e => f("assignedTo", e.target.value)}>
+                {SALES_TEAM.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </Select>
+              <Input label="Notes" value={form.notes} onChange={e => f("notes", e.target.value)} placeholder="Additional details..." />
+            </div>
+
+            {/* T&C */}
+            <p style={lbl}>Terms & Conditions</p>
+            <textarea value={form.termsConditions || ""} onChange={e => f("termsConditions", e.target.value)} rows={4} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", resize: "vertical", marginBottom: 16, boxSizing: "border-box" }} placeholder="One term per line..." />
+
+            {/* Actions */}
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+              <button onClick={() => setShowModal(false)} style={{ padding: "9px 20px", borderRadius: 8, border: `1px solid ${T.border}`, background: T.surface, cursor: "pointer", color: T.muted, fontSize: 13, fontFamily: "inherit" }}>Cancel</button>
+              <Btn onClick={save}>{selected ? "Update Quotation" : "Create Quotation"}</Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* View Modal (print-ready) */}
       {viewQ && (
         <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
-          <div style={{ background: "#fff", borderRadius: 12, width: 720, maxHeight: "90vh", overflow: "auto", padding: 36, color: "#222" }}>
+          <div style={{ background: "#fff", borderRadius: 12, width: 750, maxHeight: "90vh", overflow: "auto", padding: 36, color: "#222" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "3px solid #1a6fb5", paddingBottom: 14, marginBottom: 20 }}>
               <div>
                 <h2 style={{ color: "#1a6fb5", fontSize: 22, margin: "0 0 2px" }}>TRILOK INFRATECH</h2>
@@ -2242,38 +2659,43 @@ const Quotations = ({ quotations, leads }) => {
             </div>
             <div style={{ marginBottom: 16 }}>
               <p style={{ fontSize: 13, color: "#1a6fb5", fontWeight: 700, borderBottom: "1px solid #ddd", paddingBottom: 4, marginBottom: 6 }}>Bill To</p>
-              <p style={{ fontWeight: 700, fontSize: 14 }}>{viewQ.company}</p>
+              <p style={{ fontWeight: 700, fontSize: 14, margin: "0 0 2px" }}>{viewQ.company}</p>
+              {viewQ.contact && <p style={{ fontSize: 12, margin: 0, color: "#555" }}>{viewQ.contact}</p>}
+              {viewQ.phone && <p style={{ fontSize: 12, margin: 0, color: "#555" }}>{viewQ.phone} {viewQ.email ? `| ${viewQ.email}` : ""}</p>}
             </div>
             <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
               <thead>
                 <tr style={{ background: "#1a6fb5" }}>
-                  {["Sr.", "Product", "Size", "Qty", "Unit", "Rate (₹)", "Amount (₹)"].map(h => (
+                  {["Sr.", "Product", "Size", "Qty", "Rate (₹)", "Discount (₹)", "Amount (₹)"].map(h => (
                     <th key={h} style={{ padding: "8px 10px", color: "#fff", fontSize: 11, textAlign: "left" }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                <tr style={{ borderBottom: "1px solid #e0e0e0" }}>
-                  <td style={{ padding: "8px 10px", fontSize: 12 }}>1</td>
-                  <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600 }}>{viewQ.product}</td>
-                  <td style={{ padding: "8px 10px", fontSize: 12 }}>{viewQ.size}</td>
-                  <td style={{ padding: "8px 10px", fontSize: 12 }}>{viewQ.qty}</td>
-                  <td style={{ padding: "8px 10px", fontSize: 12 }}>{PRODUCTS[viewQ.product]?.unit || "nos"}</td>
-                  <td style={{ padding: "8px 10px", fontSize: 12 }}>{fmtINR(viewQ.rate)}</td>
-                  <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 700 }}>{fmtINR(viewQ.total)}</td>
-                </tr>
+                {(viewQ.items || []).map((it, idx) => (
+                  <tr key={idx} style={{ borderBottom: "1px solid #e0e0e0" }}>
+                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{idx + 1}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600 }}>{it.product || "—"}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{it.size || "—"}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{it.qty}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{fmtINR(it.rate)}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12, color: it.discount ? "#e65100" : "#999" }}>{it.discount ? fmtINR(it.discount) : "—"}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 700 }}>{fmtINR((it.qty || 0) * (it.rate || 0) - (it.discount || 0))}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
             <div style={{ textAlign: "right", marginBottom: 14 }}>
-              <p style={{ fontSize: 12 }}>Subtotal: <strong>{fmtINR(viewQ.total)}</strong></p>
-              <p style={{ fontSize: 12 }}>GST (18%): <strong>{fmtINR(viewQ.total * 0.18)}</strong></p>
-              <p style={{ fontSize: 14, fontWeight: 700, color: "#1a6fb5", borderTop: "2px solid #1a6fb5", display: "inline-block", paddingTop: 4 }}>Grand Total: {fmtINR(viewQ.total * 1.18)}</p>
+              <p style={{ fontSize: 12 }}>Subtotal: <strong>{fmtINR(viewQ.subtotal || 0)}</strong></p>
+              {(viewQ.discount || 0) > 0 && <p style={{ fontSize: 12, color: "#e65100" }}>Discount: <strong>-{fmtINR(viewQ.discount)}</strong></p>}
+              <p style={{ fontSize: 12 }}>GST ({viewQ.gstPercent || 18}%): <strong>{fmtINR(viewQ.gstAmount || 0)}</strong></p>
+              <p style={{ fontSize: 14, fontWeight: 700, color: "#1a6fb5", borderTop: "2px solid #1a6fb5", display: "inline-block", paddingTop: 4 }}>Grand Total: {fmtINR(viewQ.grandTotal || 0)}</p>
             </div>
             <div style={{ background: "#f5f8fc", padding: "10px 14px", borderRadius: 4, fontSize: 12, marginBottom: 18 }}>
-              <strong>Amount in Words:</strong> {numberToWords(viewQ.total * 1.18)}
+              <strong>Amount in Words:</strong> {numberToWords(viewQ.grandTotal || 0)}
             </div>
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 16 }}>
-              <button onClick={() => setViewQ(null)} style={{ padding: "8px 18px", borderRadius: 6, border: `1px solid #ddd`, background: "#f5f5f5", cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>Close</button>
+              <button onClick={() => setViewQ(null)} style={{ padding: "8px 18px", borderRadius: 6, border: "1px solid #ddd", background: "#f5f5f5", cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>Close</button>
               <button onClick={() => printDocument(generateQuotationHTML(viewQ))} style={{ padding: "8px 18px", borderRadius: 6, border: "none", background: "#1a6fb5", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}><FileText size={14} /> Print / Save PDF</button>
             </div>
           </div>
@@ -2752,6 +3174,220 @@ const Opportunities = ({ leads }) => {
   );
 };
 
+// ── CONTACTS MODULE ──────────────────────────────────────────────────────────
+const ContactsPage = () => {
+  const { canEdit } = useAuth();
+  const toast = useToast();
+  const [contacts, setContacts] = useState(() => lsGet(LS_KEYS.contacts, []));
+  const [search, setSearch] = useState("");
+  const [filterOrg, setFilterOrg] = useState("all");
+  const [showModal, setShowModal] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [form, setForm] = useState({});
+
+  useEffect(() => { lsSet(LS_KEYS.contacts, contacts); }, [contacts]);
+
+  const orgs = lsGet(LS_KEYS.organizations, []);
+  const orgMap = useMemo(() => {
+    const m = {};
+    orgs.forEach(o => { m[o.id] = o.company; });
+    return m;
+  }, [orgs]);
+  const orgNames = [...new Set(orgs.map(o => o.company).filter(Boolean))].sort();
+
+  const filtered = contacts.filter(c => {
+    const s = search.toLowerCase();
+    const matchSearch = !s || c.name?.toLowerCase().includes(s) || c.email?.toLowerCase().includes(s) || c.phone?.toLowerCase().includes(s) || c.designation?.toLowerCase().includes(s);
+    const matchOrg = filterOrg === "all" || orgMap[c.organizationId] === filterOrg;
+    return matchSearch && matchOrg;
+  });
+
+  const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  const openNew = () => {
+    setSelected(null);
+    setForm({
+      name: "", phone: "", email: "", designation: "", department: "",
+      organizationId: "", notes: "",
+      doNotCall: false, emailOptOut: false,
+      preferredContact: "phone",
+      createdDate: new Date().toISOString().slice(0, 10),
+    });
+    setShowModal(true);
+  };
+
+  const openEdit = (c) => { setSelected(c); setForm({ ...c }); setShowModal(true); };
+
+  const save = () => {
+    if (!form.name?.trim()) { toast?.showToast("Contact name is required", "error"); return; }
+    if (selected) {
+      setContacts(contacts.map(c => c.id === selected.id ? { ...c, ...form, updatedDate: new Date().toISOString().slice(0, 10) } : c));
+      toast?.showToast(`Contact "${form.name}" updated`, "success");
+    } else {
+      const newC = { ...form, id: `ct_${Date.now()}`, createdDate: new Date().toISOString().slice(0, 10) };
+      setContacts([...contacts, newC]);
+      toast?.showToast(`Contact "${form.name}" created`, "success");
+    }
+    setShowModal(false);
+  };
+
+  const del = (id) => {
+    setContacts(contacts.filter(c => c.id !== id));
+    toast?.showToast("Contact deleted", "success");
+  };
+
+  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" };
+  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+
+  return (
+    <div style={{ padding: 24 }}>
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Contacts</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{contacts.length} contacts · {contacts.filter(c => c.doNotCall).length} DNC · {contacts.filter(c => c.emailOptOut).length} Email Opt-Out</p>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => { const rows = filtered.map(c => [c.name, c.phone, c.email, c.designation, c.department, orgMap[c.organizationId] || "—", c.preferredContact, c.doNotCall ? "Yes" : "No", c.emailOptOut ? "Yes" : "No", c.createdDate]); exportCSV("contacts.csv", ["Name","Phone","Email","Designation","Department","Organization","Preferred Contact","DNC","Email Opt-Out","Created"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
+            <Download size={14} /> Export CSV
+          </button>
+          <Btn onClick={openNew}><Plus size={14} /> Add Contact</Btn>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 18 }}>
+        {[
+          { label: "Total Contacts", v: contacts.length, c: T.accent },
+          { label: "With Organization", v: contacts.filter(c => c.organizationId).length, c: T.green },
+          { label: "Do Not Call", v: contacts.filter(c => c.doNotCall).length, c: T.hot },
+          { label: "Email Opt-Out", v: contacts.filter(c => c.emailOptOut).length, c: T.warm },
+        ].map(s => (
+          <Card key={s.label} style={{ padding: "16px 20px" }}>
+            <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>{s.label}</p>
+            <p style={{ color: s.c, fontSize: 22, fontWeight: 800, margin: "6px 0 0", fontFamily: "'Space Mono', monospace" }}>{s.v}</p>
+          </Card>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, email, designation..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterOrg} onChange={e => setFilterOrg(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Organizations</option>
+          {orgNames.map(o => <option key={o} value={o}>{o}</option>)}
+        </select>
+      </div>
+
+      {/* Table */}
+      <Card>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr>
+            <th style={thS}>Name</th>
+            <th style={thS}>Phone</th>
+            <th style={thS}>Email</th>
+            <th style={thS}>Designation</th>
+            <th style={thS}>Organization</th>
+            <th style={thS}>Pref</th>
+            <th style={thS}>Flags</th>
+            <th style={thS}></th>
+          </tr></thead>
+          <tbody>
+            {filtered.map((c, i) => (
+              <tr key={c.id} style={{ background: i % 2 === 0 ? "transparent" : "#ffffff03" }}>
+                <td style={{ ...tdS, fontWeight: 700 }}>{c.name}</td>
+                <td style={{ ...tdS, fontSize: 12 }}>{c.phone || "—"}</td>
+                <td style={{ ...tdS, fontSize: 12 }}>{c.email || "—"}</td>
+                <td style={{ ...tdS, fontSize: 12, color: T.muted }}>{c.designation || "—"}</td>
+                <td style={{ ...tdS, fontSize: 12 }}>{orgMap[c.organizationId] || <span style={{ color: T.muted }}>—</span>}</td>
+                <td style={tdS}><span style={{ color: c.preferredContact === "email" ? T.accent : T.green, background: c.preferredContact === "email" ? `${T.accent}18` : `${T.green}18`, padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700 }}>{(c.preferredContact || "phone").toUpperCase()}</span></td>
+                <td style={tdS}>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    {c.doNotCall && <span style={{ color: T.hot, background: `${T.hot}18`, padding: "2px 7px", borderRadius: 10, fontSize: 9, fontWeight: 700 }}>DNC</span>}
+                    {c.emailOptOut && <span style={{ color: T.warm, background: `${T.warm}18`, padding: "2px 7px", borderRadius: 10, fontSize: 9, fontWeight: 700 }}>NO EMAIL</span>}
+                  </div>
+                </td>
+                <td style={{ ...tdS, padding: "8px 8px" }}>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button onClick={() => openEdit(c)} title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
+                    <button onClick={() => del(c.id)} title="Delete" style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><X size={13} /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {filtered.length === 0 && <tr><td colSpan={8} style={{ padding: 40, textAlign: "center", color: T.muted }}>No contacts yet. Add one or convert a lead to create contacts.</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+
+      {/* Create/Edit Modal */}
+      {showModal && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+          <Card style={{ width: 600, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+              <h3 style={{ color: T.text, fontSize: 18, fontWeight: 800, margin: 0 }}>{selected ? `Edit Contact` : "Add Contact"}</h3>
+              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+              <Input label="Full Name *" value={form.name} onChange={e => f("name", e.target.value)} placeholder="Contact name" />
+              <Input label="Phone" value={form.phone} onChange={e => f("phone", e.target.value)} placeholder="+91..." />
+              <Input label="Email" value={form.email} onChange={e => f("email", e.target.value)} placeholder="email@company.com" />
+              <Input label="Designation" value={form.designation} onChange={e => f("designation", e.target.value)} placeholder="e.g. Project Manager" />
+              <Input label="Department" value={form.department} onChange={e => f("department", e.target.value)} placeholder="e.g. Procurement" />
+              <div>
+                <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>Organization</label>
+                <select value={form.organizationId || ""} onChange={e => f("organizationId", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none" }}>
+                  <option value="">— None —</option>
+                  {orgs.map(o => <option key={o.id} value={o.id}>{o.company}</option>)}
+                </select>
+              </div>
+            </div>
+
+            {/* Communication Preferences */}
+            <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 10 }}>Communication Preferences</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
+              <div>
+                <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>Preferred Contact</label>
+                <select value={form.preferredContact || "phone"} onChange={e => f("preferredContact", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none" }}>
+                  <option value="phone">Phone</option>
+                  <option value="email">Email</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="in-person">In Person</option>
+                </select>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "9px 12px", background: form.doNotCall ? `${T.hot}15` : T.surface, border: `1px solid ${form.doNotCall ? T.hot + "40" : T.border}`, borderRadius: 8 }}>
+                  <input type="checkbox" checked={form.doNotCall || false} onChange={e => f("doNotCall", e.target.checked)} />
+                  <PhoneOff size={14} color={form.doNotCall ? T.hot : T.muted} />
+                  <span style={{ color: form.doNotCall ? T.hot : T.muted, fontSize: 12, fontWeight: 600 }}>Do Not Call</span>
+                </label>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "9px 12px", background: form.emailOptOut ? `${T.warm}15` : T.surface, border: `1px solid ${form.emailOptOut ? T.warm + "40" : T.border}`, borderRadius: 8 }}>
+                  <input type="checkbox" checked={form.emailOptOut || false} onChange={e => f("emailOptOut", e.target.checked)} />
+                  <MailX size={14} color={form.emailOptOut ? T.warm : T.muted} />
+                  <span style={{ color: form.emailOptOut ? T.warm : T.muted, fontSize: 12, fontWeight: 600 }}>Email Opt-Out</span>
+                </label>
+              </div>
+            </div>
+
+            <Input label="Notes" value={form.notes || ""} onChange={e => f("notes", e.target.value)} placeholder="Additional notes..." />
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
+              <button onClick={() => setShowModal(false)} style={{ padding: "9px 20px", borderRadius: 8, border: `1px solid ${T.border}`, background: T.surface, cursor: "pointer", color: T.muted, fontSize: 13, fontFamily: "inherit" }}>Cancel</button>
+              <Btn onClick={save}>{selected ? "Update Contact" : "Create Contact"}</Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ── SALES ORDERS ─────────────────────────────────────────────────────────────
 const SO_STATUSES = [
   { name: "Created", color: "#3b9eff" },
@@ -2820,6 +3456,7 @@ const SalesOrdersPage = ({ leads, quotations }) => {
       opportunityId: "", quotationId: "", organizationId: "",
       poNumber: "", poDate: "", deliveryDate: "", paymentTerms: "",
       notes: "", paidAmount: 0,
+      termsConditions: (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).salesOrder || DEFAULT_TERMS.salesOrder).join("\n"),
     });
     setShowModal(true);
   };
@@ -2942,15 +3579,16 @@ const SalesOrdersPage = ({ leads, quotations }) => {
             <th style={thS}>PO #</th>
             <th style={thS}>Salesperson</th>
             <th style={thS}>Created</th>
+            <th style={thS}></th>
           </tr></thead>
           <tbody>
             {filtered.map(so => {
               const pending = (so.grandTotal || 0) - (so.paidAmount || 0);
               const statusColor = SO_STATUS_COLOR[so.status] || T.accent;
               return (
-                <tr key={so.id} style={{ cursor: "pointer" }} onClick={() => openEdit(so)}>
-                  <td style={{ ...tdS, fontWeight: 700, color: T.accent }}>{so.soNumber}</td>
-                  <td style={tdS}><span style={{ fontWeight: 600 }}>{so.company}</span>{so.contact && <><br/><span style={{ color: T.muted, fontSize: 11 }}>{so.contact}</span></>}</td>
+                <tr key={so.id}>
+                  <td style={{ ...tdS, fontWeight: 700, color: T.accent, cursor: "pointer" }} onClick={() => openEdit(so)}>{so.soNumber}</td>
+                  <td style={{ ...tdS, cursor: "pointer" }} onClick={() => openEdit(so)}><span style={{ fontWeight: 600 }}>{so.company}</span>{so.contact && <><br/><span style={{ color: T.muted, fontSize: 11 }}>{so.contact}</span></>}</td>
                   <td style={{ ...tdS, fontSize: 12 }}>{so.items?.map(i => `${i.product} ×${i.qty}`).join(", ") || "—"}</td>
                   <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontWeight: 600 }}>{fmt(so.grandTotal || 0)}</td>
                   <td style={{ ...tdS, fontFamily: "Space Mono, monospace", color: so.paidAmount > 0 ? "#00c8e0" : T.muted }}>{fmt(so.paidAmount || 0)}</td>
@@ -2959,10 +3597,17 @@ const SalesOrdersPage = ({ leads, quotations }) => {
                   <td style={{ ...tdS, fontSize: 12 }}>{so.poNumber || "—"}</td>
                   <td style={{ ...tdS, fontSize: 12 }}>{getSp(so.assignedTo).name}</td>
                   <td style={{ ...tdS, fontSize: 12, color: T.muted }}>{so.createdDate}</td>
+                  <td style={{ ...tdS, padding: "8px 8px" }}>
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <button onClick={() => openEdit(so)} title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
+                      <button onClick={() => printDocument(generateSOHTML(so))} title="Print PDF" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
+                      <button onClick={() => del(so.id)} title="Delete" style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><X size={13} /></button>
+                    </div>
+                  </td>
                 </tr>
               );
             })}
-            {filtered.length === 0 && <tr><td colSpan={10} style={{ padding: 40, textAlign: "center", color: T.muted }}>No sales orders yet. Create one to get started.</td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={11} style={{ padding: 40, textAlign: "center", color: T.muted }}>No sales orders yet. Create one to get started.</td></tr>}
           </tbody>
         </table>
       </Card>
@@ -2987,7 +3632,7 @@ const SalesOrdersPage = ({ leads, quotations }) => {
                 </div>
                 <div>
                   <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Link Quotation</label>
-                  <select value={form.quotationId || ""} disabled={!!(form.opportunityId || form.organizationId)} onChange={e => { const qt = quotations.find(q => q.id === e.target.value); if (qt) { const newItems = [{ product: qt.product || "", qty: qt.qty || 1, rate: qt.rate || 0 }]; const calc = recalc(newItems, form.discount, form.gstPercent); setForm(p => ({ ...p, quotationId: e.target.value, opportunityId: "", organizationId: "", company: qt.company || "", items: newItems, ...calc })); } else { setForm(p => ({ ...p, quotationId: "", company: "", items: [{ product: "", qty: 1, rate: 0 }], subtotal: 0, gstAmount: 0, grandTotal: 0 })); } }} style={{ width: "100%", background: (form.opportunityId || form.organizationId) ? T.card : T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 10px", color: (form.opportunityId || form.organizationId) ? T.muted : T.text, fontSize: 12, fontFamily: "inherit", opacity: (form.opportunityId || form.organizationId) ? 0.5 : 1 }}>
+                  <select value={form.quotationId || ""} disabled={!!(form.opportunityId || form.organizationId)} onChange={e => { const qt = quotations.find(q => q.id === e.target.value); if (qt) { const newItems = qt.items?.map(it => ({ product: it.product || "", qty: it.qty || 1, rate: it.rate || 0 })) || [{ product: "", qty: 1, rate: 0 }]; const calc = recalc(newItems, qt.discount || 0, qt.gstPercent || 18); setForm(p => ({ ...p, quotationId: e.target.value, opportunityId: "", organizationId: "", company: qt.company || "", contact: qt.contact || "", phone: qt.phone || "", email: qt.email || "", items: newItems, discount: qt.discount || 0, gstPercent: qt.gstPercent || 18, ...calc })); } else { setForm(p => ({ ...p, quotationId: "", company: "", items: [{ product: "", qty: 1, rate: 0 }], subtotal: 0, gstAmount: 0, grandTotal: 0 })); } }} style={{ width: "100%", background: (form.opportunityId || form.organizationId) ? T.card : T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 10px", color: (form.opportunityId || form.organizationId) ? T.muted : T.text, fontSize: 12, fontFamily: "inherit", opacity: (form.opportunityId || form.organizationId) ? 0.5 : 1 }}>
                     <option value="">— None —</option>
                     {quotations.map(q => <option key={q.id} value={q.id}>{q.id} — {q.company}</option>)}
                   </select>
@@ -3073,6 +3718,13 @@ const SalesOrdersPage = ({ leads, quotations }) => {
                 </div>
                 <Input label="Payment Terms" value={form.paymentTerms || ""} onChange={e => f("paymentTerms", e.target.value)} placeholder="e.g. 30 days" />
                 <Input label="Notes" value={form.notes || ""} onChange={e => f("notes", e.target.value)} placeholder="Additional details..." />
+              </div>
+
+              {/* Terms & Conditions */}
+              <div style={{ marginTop: 10 }}>
+                <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 6px" }}>Terms & Conditions</p>
+                <textarea value={form.termsConditions || ""} onChange={e => f("termsConditions", e.target.value)} rows={5} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", resize: "vertical" }} placeholder="One term per line..." />
+                <p style={{ color: T.muted, fontSize: 10, margin: "4px 0 0" }}>Auto-populated from Settings → Terms & Conditions. Edit per-order if needed.</p>
               </div>
 
               {/* Linked records info */}
@@ -3411,6 +4063,7 @@ const Orders = ({ leads, payments, salesOrders: soList }) => {
 
             {/* Save / Close */}
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <button onClick={() => { const so = getLinkedSO(selected); printDocument(generatePOHTML(selected, getMeta(selected.id), so)); }} style={{ display: "flex", alignItems: "center", gap: 6, background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 8, padding: "10px 16px", cursor: "pointer", color: T.green, fontSize: 13, fontWeight: 600 }}><Printer size={14} /> Print PO</button>
               <button onClick={() => setSelected(null)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Cancel</button>
               <button onClick={saveDetail} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}>Save Changes</button>
             </div>
@@ -3528,9 +4181,9 @@ const ProductCatalog = ({ quotations, leads }) => {
     const prod = selectedProduct;
     const cc = categoryColor[prod.category] || T.muted;
     const quoteProducts = CATEGORY_TO_QUOTE[prod.category] || [];
-    const productQuotations = quotations.filter(q => quoteProducts.includes(q.product));
-    const totalQuotedValue = productQuotations.reduce((s, q) => s + q.total, 0);
-    const acceptedValue = productQuotations.filter(q => q.status === "Accepted").reduce((s, q) => s + q.total, 0);
+    const productQuotations = quotations.filter(q => q.items?.some(it => quoteProducts.includes(it.product)) || quoteProducts.includes(q.product));
+    const totalQuotedValue = productQuotations.reduce((s, q) => s + (q.grandTotal || q.subtotal || 0), 0);
+    const acceptedValue = productQuotations.filter(q => q.status === "Accepted").reduce((s, q) => s + (q.grandTotal || q.subtotal || 0), 0);
     const pendingCount = productQuotations.filter(q => !["Accepted", "Rejected"].includes(q.status)).length;
     const statusColor = { Pending: T.warm, "Under Review": T.cold, Negotiating: "#ff6b35", Accepted: T.green, Rejected: T.hot };
 
@@ -3705,10 +4358,10 @@ const ProductCatalog = ({ quotations, leads }) => {
                       <tr key={q.id} style={{ borderBottom: `1px solid ${T.border}`, background: i % 2 === 0 ? "transparent" : "#ffffff03" }}>
                         <td style={{ padding: "11px 14px", color: T.accent, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{q.id}</td>
                         <td style={{ padding: "11px 14px", color: T.text, fontSize: 13, fontWeight: 700 }}>{q.company}</td>
-                        <td style={{ padding: "11px 14px", color: T.cyan, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{q.size}</td>
-                        <td style={{ padding: "11px 14px", color: T.text, fontSize: 12 }}>{q.qty}</td>
-                        <td style={{ padding: "11px 14px", color: T.text, fontSize: 12 }}>{fmt(q.rate)}</td>
-                        <td style={{ padding: "11px 14px", color: T.accent, fontSize: 13, fontWeight: 800, fontFamily: "Space Mono, monospace" }}>{fmt(q.total)}</td>
+                        <td style={{ padding: "11px 14px", color: T.cyan, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{q.items?.[0]?.size || "—"}</td>
+                        <td style={{ padding: "11px 14px", color: T.text, fontSize: 12 }}>{q.items?.reduce((s, it) => s + (it.qty || 0), 0) || 0}</td>
+                        <td style={{ padding: "11px 14px", color: T.text, fontSize: 12 }}>{q.items?.length === 1 ? fmt(q.items[0].rate) : `${q.items?.length || 0} items`}</td>
+                        <td style={{ padding: "11px 14px", color: T.accent, fontSize: 13, fontWeight: 800, fontFamily: "Space Mono, monospace" }}>{fmt(q.grandTotal || q.subtotal || 0)}</td>
                         <td style={{ padding: "11px 14px" }}><span style={{ color: statusColor[q.status] || T.muted, background: `${statusColor[q.status] || T.muted}18`, padding: "3px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700 }}>{q.status}</span></td>
                         <td style={{ padding: "11px 14px" }}>{sp ? <span style={{ color: T.text, fontSize: 12 }}>{sp.name}</span> : <span style={{ color: T.muted, fontSize: 12 }}>--</span>}</td>
                       </tr>
@@ -4707,6 +5360,7 @@ const IndiaMartPanel = ({ onImport, importedIds }) => {
 
 // ── AI AGENTS ─────────────────────────────────────────────────────────────────
 const AIAgents = ({ setLeads, importedIndiamartIds, setImportedIndiamartIds }) => {
+  const toast = useToast();
   const [agents, setAgents] = useState([
     { id: 1, name: "Follow-up Reminder Agent", description: "Auto-sends WhatsApp/email reminders for overdue follow-ups", endpoint: "", apiKey: "", enabled: false, type: "webhook", icon: Bell },
     { id: 2, name: "Quotation Generator AI", description: "Generates formal quotation PDFs based on lead data using AI", endpoint: "", apiKey: "", enabled: false, type: "openai", icon: FileText },
@@ -4826,7 +5480,7 @@ const AIAgents = ({ setLeads, importedIndiamartIds, setImportedIndiamartIds }) =
           );
         })}
       </div>
-      <Card style={{ padding: 18, marginTop: 10, border: `2px dashed ${T.border}`, background: "transparent", cursor: "pointer", textAlign: "center" }}>
+      <Card onClick={() => toast?.showToast("Custom integrations coming soon!", "info")} style={{ padding: 18, marginTop: 10, border: `2px dashed ${T.border}`, background: "transparent", cursor: "pointer", textAlign: "center" }}>
         <p style={{ color: T.muted, fontSize: 13, margin: 0 }}><Plus size={13} style={{ verticalAlign: "middle", marginRight: 6 }} />Add Custom Integration</p>
       </Card>
     </div>
@@ -5952,6 +6606,9 @@ const SettingsPage = ({ aiProps }) => {
   const [newStageName, setNewStageName] = useState("");
   const [newStageColor, setNewStageColor] = useState("#1a8cff");
   const [pipelineSaveMsg, setPipelineSaveMsg] = useState("");
+  const [tcQuote, setTcQuote] = useState(() => lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation);
+  const [tcSO, setTcSO] = useState(() => lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).salesOrder || DEFAULT_TERMS.salesOrder);
+  const [tcSaveMsg, setTcSaveMsg] = useState("");
 
   if (currentUser?.role !== "admin") return <div style={{ padding: 48, textAlign: "center", color: T.muted }}>Access denied. Admin only.</div>;
 
@@ -5961,6 +6618,7 @@ const SettingsPage = ({ aiProps }) => {
     { id: "pipeline", label: "Lead Pipeline", icon: Layers },
     { id: "notifications", label: "Notifications", icon: Bell },
     { id: "users", label: "User Management", icon: UserCog },
+    { id: "terms", label: "Terms & Conditions", icon: FileText },
     { id: "ai", label: "AI", icon: Bot },
   ];
 
@@ -6216,6 +6874,47 @@ const SettingsPage = ({ aiProps }) => {
 
       {/* ─── User Management Tab ─── */}
       {activeTab === "users" && <UserManagement />}
+
+      {/* ─── Terms & Conditions Tab ─── */}
+      {activeTab === "terms" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+          <Card style={{ padding: 24 }}>
+            <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 6px" }}>Quotation Terms & Conditions</p>
+            <p style={{ color: T.muted, fontSize: 12, margin: "0 0 14px" }}>These terms auto-populate on every new quotation PDF. One term per line.</p>
+            {tcQuote.map((term, i) => (
+              <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                <span style={{ color: T.muted, fontSize: 11, fontWeight: 700, minWidth: 20 }}>{i + 1}.</span>
+                <input value={term} onChange={e => { const u = [...tcQuote]; u[i] = e.target.value; setTcQuote(u); }} style={{ flex: 1, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
+                <button onClick={() => setTcQuote(tcQuote.filter((_, j) => j !== i))} style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "6px 8px", cursor: "pointer", color: T.hot, fontFamily: "inherit" }} title="Remove"><X size={12} /></button>
+              </div>
+            ))}
+            <button onClick={() => setTcQuote([...tcQuote, ""])} style={{ background: `${T.accent}15`, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "6px 14px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 600, fontFamily: "inherit", marginTop: 4 }}><Plus size={11} style={{ verticalAlign: "middle", marginRight: 4 }} />Add Term</button>
+          </Card>
+
+          <Card style={{ padding: 24 }}>
+            <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 6px" }}>Sales Order Terms & Conditions</p>
+            <p style={{ color: T.muted, fontSize: 12, margin: "0 0 14px" }}>These terms auto-populate on every new Sales Order. One term per line.</p>
+            {tcSO.map((term, i) => (
+              <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                <span style={{ color: T.muted, fontSize: 11, fontWeight: 700, minWidth: 20 }}>{i + 1}.</span>
+                <input value={term} onChange={e => { const u = [...tcSO]; u[i] = e.target.value; setTcSO(u); }} style={{ flex: 1, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
+                <button onClick={() => setTcSO(tcSO.filter((_, j) => j !== i))} style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "6px 8px", cursor: "pointer", color: T.hot, fontFamily: "inherit" }} title="Remove"><X size={12} /></button>
+              </div>
+            ))}
+            <button onClick={() => setTcSO([...tcSO, ""])} style={{ background: `${T.accent}15`, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "6px 14px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 600, fontFamily: "inherit", marginTop: 4 }}><Plus size={11} style={{ verticalAlign: "middle", marginRight: 4 }} />Add Term</button>
+          </Card>
+
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            <button onClick={() => {
+              lsSet(LS_KEYS.termsConditions, { quotation: tcQuote.filter(t => t.trim()), salesOrder: tcSO.filter(t => t.trim()) });
+              setTcSaveMsg("Terms & Conditions saved!");
+              setTimeout(() => setTcSaveMsg(""), 2000);
+            }} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 24px", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Save Terms</button>
+            <button onClick={() => { setTcQuote(DEFAULT_TERMS.quotation); setTcSO(DEFAULT_TERMS.salesOrder); }} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 24px", color: T.muted, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Reset to Defaults</button>
+            {tcSaveMsg && <span style={{ color: T.green, fontSize: 12, fontWeight: 600 }}>{tcSaveMsg}</span>}
+          </div>
+        </div>
+      )}
 
       {/* ─── AI Tab ─── */}
       {activeTab === "ai" && (
@@ -6614,6 +7313,8 @@ function AppMain() {
   const [tasks, setTasks] = useState(initialTasks);
   const [importedIndiamartIds, setImportedIndiamartIds] = useState(new Set());
   const [dispatches, setDispatches] = useState(initialDispatches);
+  const [quotations, setQuotations] = useState(() => lsGet(LS_KEYS.quotations, SEED_QUOTATIONS));
+  useEffect(() => { lsSet(LS_KEYS.quotations, quotations); }, [quotations]);
   const [showPwModal, setShowPwModal] = useState(false);
   const [pwForm, setPwForm] = useState({ oldPw: "", newPw: "", confirmPw: "" });
   const [pwChangeMsg, setPwChangeMsg] = useState("");
@@ -6626,6 +7327,7 @@ function AppMain() {
     { id: "leads", icon: TrendingUp, label: "Leads & Deals" },
     { id: "opportunities", icon: Target, label: "Opportunities" },
     { id: "organizations", icon: Building, label: "Organizations" },
+    { id: "contacts", icon: UserCheck, label: "Contacts" },
     { id: "tasks", icon: CheckSquare, label: "Follow-up Tasks" },
     { id: "products", icon: Package, label: "Product Catalog" },
     { id: "quotations", icon: FileText, label: "Quotations" },
@@ -6664,7 +7366,7 @@ function AppMain() {
     const q = globalSearch.toLowerCase();
     const results = [];
     visibleLeads.filter(l => l.company.toLowerCase().includes(q) || l.contact?.toLowerCase().includes(q) || l.product?.toLowerCase().includes(q)).slice(0, 5).forEach(l => results.push({ type: "Lead", label: l.company, sub: `${l.stage} · ${l.contact}`, page: "leads", id: l.id }));
-    initialQuotations.filter(qn => qn.company.toLowerCase().includes(q) || qn.product?.toLowerCase().includes(q)).slice(0, 3).forEach(qn => results.push({ type: "Quotation", label: qn.company, sub: `${qn.product} · ${qn.status}`, page: "quotations", id: qn.id }));
+    quotations.filter(qn => qn.company.toLowerCase().includes(q) || qn.items?.some(it => it.product?.toLowerCase().includes(q))).slice(0, 3).forEach(qn => results.push({ type: "Quotation", label: qn.company, sub: `${(qn.items?.[0]?.product || "—")} · ${qn.status}`, page: "quotations", id: qn.id }));
     initialPayments.filter(p => p.company.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)).slice(0, 3).forEach(p => results.push({ type: "Payment", label: p.company, sub: `${p.id} · ${p.status}`, page: "payments", id: p.id }));
     const orderStages = ["Order Confirmed", "Production", "Delivery", "Payment Collected"];
     visibleLeads.filter(l => orderStages.includes(l.stage) && (l.company.toLowerCase().includes(q) || l.contact?.toLowerCase().includes(q))).slice(0, 3).forEach(l => results.push({ type: "Order", label: l.company, sub: `${l.stage} · ${l.contact}`, page: "orders", id: l.id }));
@@ -6860,11 +7562,12 @@ function AppMain() {
         {page === "dashboard" && <Dashboard leads={visibleLeads} tasks={tasks} payments={initialPayments} setPage={setPage} />}
         {page === "leads" && <Leads leads={visibleLeads} setLeads={setLeads} />}
         {page === "opportunities" && <Opportunities leads={visibleLeads} />}
-        {page === "organizations" && <Organizations leads={visibleLeads} quotations={initialQuotations} payments={initialPayments} />}
+        {page === "organizations" && <Organizations leads={visibleLeads} quotations={quotations} payments={initialPayments} />}
+        {page === "contacts" && <ContactsPage />}
         {page === "tasks" && <Tasks tasks={tasks} setTasks={setTasks} />}
-        {page === "products" && <ProductCatalog quotations={initialQuotations} leads={visibleLeads} />}
-        {page === "quotations" && <Quotations quotations={initialQuotations} leads={visibleLeads} />}
-        {page === "salesorders" && <SalesOrdersPage leads={visibleLeads} quotations={initialQuotations} />}
+        {page === "products" && <ProductCatalog quotations={quotations} leads={visibleLeads} />}
+        {page === "quotations" && <Quotations quotations={quotations} setQuotations={setQuotations} leads={visibleLeads} />}
+        {page === "salesorders" && <SalesOrdersPage leads={visibleLeads} quotations={quotations} />}
         {page === "payments" && <Payments payments={initialPayments} />}
         {page === "orders" && <Orders leads={visibleLeads} payments={initialPayments} salesOrders={lsGet(LS_KEYS.salesOrders, [])} />}
         {page === "dispatch" && <DispatchTracking leads={visibleLeads} dispatches={dispatches} setDispatches={setDispatches} />}

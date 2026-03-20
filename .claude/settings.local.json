@@ -14,7 +14,9 @@
       "Bash(curl -s -X POST http://localhost:3001/api/auth/login -H \"Content-Type: application/json\" -d '{\"\"username\"\":\"\"admin\"\",\"\"password\"\":\"\"admin123\"\"}')",
       "Bash(taskkill //F //IM node.exe)",
       "WebFetch(domain:www.trilokinfratech.com)",
-      "Bash(\"C:/Users/omshi/Desktop/files CRM/logo_b64.txt\")"
+      "Bash(\"C:/Users/omshi/Desktop/files CRM/logo_b64.txt\")",
+      "Bash(grep -n \"page === \"\"quotations\"\"\\\\|page === ''quotations''\" \"/c/Users/omshi/Desktop/files CRM/trilok-infratech-crm.jsx\")",
+      "Bash(npx vite:*)"
     ]
   }
 }

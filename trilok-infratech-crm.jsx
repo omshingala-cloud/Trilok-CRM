@@ -640,7 +640,7 @@ const DEFAULT_USERS = [
   { username: "kiran",    password: "kiran123",    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
 ];
 
-const ALL_PAGES = ["dashboard","leads","opportunities","tasks","products","quotations","salesorders","payments","orders","dispatch","reports","agents","elevenlabs","salesteam","indiamart","meta"];
+const ALL_PAGES = ["dashboard","leads","opportunities","tasks","products","quotations","salesorders","payments","orders","dispatch","reports","salesteam"];
 
 const DEFAULT_PERMISSIONS = {
   admin: { viewPages: [...ALL_PAGES, "activity", "settings"], editPages: [...ALL_PAGES, "activity", "settings"], canExport: true },
@@ -5643,8 +5643,7 @@ const UserManagement = () => {
   const pageLabels = {
     dashboard: "Dashboard", leads: "Leads & Deals", tasks: "Follow-up Tasks", products: "Product Catalog",
     quotations: "Quotations", payments: "Payments", dispatch: "Dispatch & Supply", reports: "Reports",
-    agents: "AI Agents", elevenlabs: "AI Calling", salesteam: "Sales Team", indiamart: "IndiaMart",
-    meta: "Meta Leads", activity: "Activity Log", settings: "Settings",
+    salesteam: "Sales Team", activity: "Activity Log", settings: "Settings",
   };
 
   const togglePerm = (type, page) => {
@@ -5940,9 +5939,10 @@ const UserManagement = () => {
 };
 
 // ── SETTINGS PAGE ────────────────────────────────────────────────────────────
-const SettingsPage = () => {
+const SettingsPage = ({ aiProps }) => {
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("company");
+  const [aiSubTab, setAiSubTab] = useState("agents");
   const [companyProfile, setCompanyProfile] = useState(() => lsGet(LS_KEYS.companyProfile, DEFAULT_COMPANY_PROFILE));
   const [companySaveMsg, setCompanySaveMsg] = useState("");
   const [notifPrefs, setNotifPrefs] = useState(() => lsGet(LS_KEYS.notificationPrefs, DEFAULT_NOTIFICATION_PREFS));
@@ -5961,6 +5961,7 @@ const SettingsPage = () => {
     { id: "pipeline", label: "Lead Pipeline", icon: Layers },
     { id: "notifications", label: "Notifications", icon: Bell },
     { id: "users", label: "User Management", icon: UserCog },
+    { id: "ai", label: "AI", icon: Bot },
   ];
 
   const saveCompanyProfile = () => {
@@ -6025,7 +6026,7 @@ const SettingsPage = () => {
     <div style={{ padding: 24 }}>
       <div style={{ marginBottom: 18 }}>
         <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Settings</h2>
-        <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Manage company profile, pipeline, notifications, and users</p>
+        <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Manage company profile, pipeline, notifications, users, and AI integrations</p>
       </div>
 
       {/* Tab Bar */}
@@ -6215,6 +6216,35 @@ const SettingsPage = () => {
 
       {/* ─── User Management Tab ─── */}
       {activeTab === "users" && <UserManagement />}
+
+      {/* ─── AI Tab ─── */}
+      {activeTab === "ai" && (
+        <div>
+          <div style={{ display: "flex", gap: 0, marginBottom: 20, borderBottom: `1px solid ${T.border}` }}>
+            {[
+              { id: "agents", icon: Bot, label: "AI Agents" },
+              { id: "elevenlabs", icon: Headphones, label: "AI Calling" },
+              { id: "indiamart", icon: ShoppingBag, label: "IndiaMart" },
+              { id: "meta", icon: Globe, label: "Meta Leads" },
+            ].map(tab => {
+              const Icon = tab.icon;
+              const active = aiSubTab === tab.id;
+              return (
+                <button key={tab.id} onClick={() => setAiSubTab(tab.id)} style={{
+                  display: "flex", alignItems: "center", gap: 7, padding: "8px 16px", border: "none", cursor: "pointer",
+                  background: active ? `${T.accent}15` : "transparent", color: active ? T.accent : T.muted,
+                  fontSize: 12, fontWeight: active ? 700 : 500, fontFamily: "inherit", borderRadius: 8,
+                  borderBottom: active ? `2px solid ${T.accent}` : "2px solid transparent",
+                }}><Icon size={14} /> {tab.label}</button>
+              );
+            })}
+          </div>
+          {aiSubTab === "agents" && <AIAgents setLeads={aiProps.setLeads} importedIndiamartIds={aiProps.importedIndiamartIds} setImportedIndiamartIds={aiProps.setImportedIndiamartIds} />}
+          {aiSubTab === "elevenlabs" && <ElevenLabsPage leads={aiProps.leads} payments={aiProps.payments} />}
+          {aiSubTab === "indiamart" && <IndiaMart leads={aiProps.leads} setLeads={aiProps.setLeads} />}
+          {aiSubTab === "meta" && <MetaLeadsPage leads={aiProps.leads} setLeads={aiProps.setLeads} />}
+        </div>
+      )}
     </div>
   );
 };
@@ -6604,11 +6634,7 @@ function AppMain() {
     { id: "orders", icon: Layers, label: "Orders" },
     { id: "dispatch", icon: Truck, label: "Dispatch & Supply" },
     { id: "reports", icon: BarChart2, label: "Reports" },
-    { id: "agents", icon: Bot, label: "AI Agents" },
-    { id: "elevenlabs", icon: Headphones, label: "AI Calling" },
     { id: "salesteam", icon: Users, label: "Sales Team" },
-    { id: "indiamart", icon: ShoppingBag, label: "IndiaMart" },
-    { id: "meta", icon: Globe, label: "Meta Leads" },
     { id: "activity", icon: History, label: "Activity Log" },
     ...(currentUser.role === "admin" ? [{ id: "settings", icon: Settings, label: "Settings" }] : []),
   ];
@@ -6843,13 +6869,9 @@ function AppMain() {
         {page === "orders" && <Orders leads={visibleLeads} payments={initialPayments} salesOrders={lsGet(LS_KEYS.salesOrders, [])} />}
         {page === "dispatch" && <DispatchTracking leads={visibleLeads} dispatches={dispatches} setDispatches={setDispatches} />}
         {page === "reports" && <Reports leads={visibleLeads} payments={initialPayments} />}
-        {page === "agents" && <AIAgents setLeads={setLeads} importedIndiamartIds={importedIndiamartIds} setImportedIndiamartIds={setImportedIndiamartIds} />}
-        {page === "elevenlabs" && <ElevenLabsPage leads={visibleLeads} payments={initialPayments} />}
         {page === "salesteam" && <SalesTeamPage leads={leads} />}
-        {page === "indiamart" && <IndiaMart leads={visibleLeads} setLeads={setLeads} />}
-        {page === "meta" && <MetaLeadsPage leads={visibleLeads} setLeads={setLeads} />}
         {page === "activity" && <ActivityLog />}
-        {page === "settings" && <SettingsPage />}
+        {page === "settings" && <SettingsPage aiProps={{ leads: visibleLeads, setLeads, payments: initialPayments, importedIndiamartIds, setImportedIndiamartIds }} />}
         </div>
       </div>
 

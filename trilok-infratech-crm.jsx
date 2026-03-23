@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, createContext, useContext } from "react";
+import { useState, useEffect, useMemo, useRef, createContext, useContext, Fragment } from "react";
 import {
   LayoutDashboard, Users, TrendingUp, FileText, CreditCard,
   CheckSquare, BarChart2, Plus, Search, X, Flame, Droplets,
@@ -16,7 +16,10 @@ import {
   BarChart as BarChartIcon,
   Table, FileUp, Star, Award, ShoppingBag,
   Lock, LogOut, Eye, EyeOff, History, UserCog, Palette, Sun, Moon, Image,
-  ClipboardList, Target, Printer
+  ClipboardList, Target, Printer, Calendar, CalendarDays, ChevronLeft,
+  Repeat, Send, FileCheck, MailOpen, Trash, RotateCcw,
+  MessageCircle, Paperclip, Hash, Save, Code, FileDown, Crown,
+  Bookmark, List, ChevronUp
 } from "lucide-react";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -69,11 +72,20 @@ const _savedTheme = (() => { try { return localStorage.getItem("trilok_theme") |
 const T = _savedTheme === "light" ? LIGHT_THEME : DARK_THEME;
 
 const stageColors = {
-  "Inquiry / Lead": "#3b9eff",
-  "Site Visit": "#17a2b8",
-  "Quotation Sent": "#ff8c00",
-  "Negotiation": "#ff6b35",
-  "Order Confirmed": "#00d97e",
+  "Inquiry": "#3b9eff",
+  "Follow Up": "#5b8def",
+  "Planning Site Visit": "#17a2b8",
+  "Site Visited": "#0dcaf0",
+  "Office Visited": "#20c997",
+  "Under Discussion": "#6f42c1",
+  "Quotation Shared": "#ff8c00",
+  "BOQ Submit": "#e67700",
+  "Size Note Confirm": "#fd7e14",
+  "Pre Qualified": "#ffc107",
+  "Qualified": "#d4a017",
+  "Hot": "#ff4757",
+  "Purchase Order": "#00d97e",
+  "Order Confirmed": "#28a745",
   "Production": "#9b5de5",
   "Delivery": "#00c8e0",
   "Payment Collected": "#10e09a",
@@ -539,16 +551,16 @@ const KNOWN_CLIENTS = [
 
 // ── Mock Data ─────────────────────────────────────────────────────────────────
 const initialLeads = [
-  { id: 1, company: "NHAI - NH48 Project", contact: "Dir. R.K. Verma", phone: "+91 11234 56789", email: "rk.verma@nhai.gov.in", type: "hot", stage: "Negotiation", value: 34000000, products: [{ product: "FT Flume", size: "H:1200", qty: 850 }], product: "FT Flume", productSize: "H:1200", qty: 850, location: "Delhi / Rajasthan", lastContact: "2026-02-28", nextFollowUp: "2026-03-03", notes: "Price negotiation ongoing. Decision by next week.", customerType: "Government / Municipality", source: "direct", assignedTo: "mayur", createdDate: "2026-02-15", quotationSentDate: "2026-02-18" },
+  { id: 1, company: "NHAI - NH48 Project", contact: "Dir. R.K. Verma", phone: "+91 11234 56789", email: "rk.verma@nhai.gov.in", type: "hot", stage: "Hot", value: 34000000, products: [{ product: "FT Flume", size: "H:1200", qty: 850 }], product: "FT Flume", productSize: "H:1200", qty: 850, location: "Delhi / Rajasthan", lastContact: "2026-02-28", nextFollowUp: "2026-03-03", notes: "Price negotiation ongoing. Decision by next week.", customerType: "Government / Municipality", source: "direct", assignedTo: "mayur", createdDate: "2026-02-15", quotationSentDate: "2026-02-18" },
   { id: 2, company: "L&T Construction", contact: "Kavita Patel", phone: "+91 22987 65432", email: "kavita.p@lntecc.com", type: "hot", stage: "Production", value: 15200000, products: [{ product: "Precast Box Culvert", size: "1200×1000", qty: 300 }], product: "Precast Box Culvert", productSize: "1200×1000", qty: 300, location: "Pune", lastContact: "2026-02-27", nextFollowUp: "2026-03-04", notes: "Production 60% complete. On schedule.", customerType: "Contractors & Builders", source: "reference", assignedTo: "rahul", createdDate: "2026-02-01", quotationSentDate: "2026-02-08" },
   { id: 3, company: "Reliance Industries - Jamnagar", contact: "Vivek Mishra", phone: "+91 22567 89123", email: "vivek.m@ril.com", type: "hot", stage: "Delivery", value: 7600000, products: [{ product: "U Shape Drain (Heavy)", size: "600×600", qty: 1200 }], product: "U Shape Drain (Heavy)", productSize: "600×600", qty: 1200, location: "Jamnagar, Gujarat", lastContact: "2026-02-28", nextFollowUp: "2026-03-01", notes: "Final batch dispatch tomorrow.", customerType: "Large Manufacturing Industry", source: "direct", assignedTo: "prashant", createdDate: "2026-01-28", quotationSentDate: "2026-02-05" },
-  { id: 4, company: "Surat Municipal Corporation", contact: "IAS Priya Sharma", phone: "+91 261 000 1234", email: "priya.s@suratmunicipal.gov.in", type: "warm", stage: "Quotation Sent", value: 12500000, products: [{ product: "U Shape Drain (Light)", size: "600×300", qty: 2200 }], product: "U Shape Drain (Light)", productSize: "600×300", qty: 2200, location: "Surat, Gujarat", lastContact: "2026-02-25", nextFollowUp: "2026-03-05", notes: "Government drainage project. Awaiting approval.", customerType: "Government / Municipality", source: "indiamart", assignedTo: "prashant", createdDate: "2026-02-18", quotationSentDate: "2026-02-20" },
-  { id: 5, company: "Adani Wilmar - Mundra", contact: "Sanjay Joshi", phone: "+91 79456 78901", email: "s.joshi@adaniwilmar.com", type: "warm", stage: "Inquiry / Lead", value: 6300000, products: [{ product: "Earth Retaining Wall", size: "H:1800", qty: 500 }], product: "Earth Retaining Wall", productSize: "H:1800", qty: 500, location: "Mundra, Gujarat", lastContact: "2026-02-20", nextFollowUp: "2026-03-06", notes: "Plant boundary wall requirement. Site visit planned.", customerType: "Large Manufacturing Industry", source: "meta", assignedTo: "prashant", createdDate: "2026-02-18", quotationSentDate: null },
-  { id: 6, company: "Vikram Solar", contact: "Anand Mehta", phone: "+91 79234 56789", email: "anand@vikramsolar.com", type: "warm", stage: "Negotiation", value: 4800000, products: [{ product: "Compound Wall (RCC Prestressed)", size: "H:2400", qty: 1200 }], product: "Compound Wall (RCC Prestressed)", productSize: "H:2400", qty: 1200, location: "Rajkot, Gujarat", lastContact: "2026-02-22", nextFollowUp: "2026-03-07", notes: "Solar farm compound wall. Competitive pricing needed.", customerType: "Large Manufacturing Industry", source: "justdial", assignedTo: "prashant", createdDate: "2026-02-16", quotationSentDate: "2026-02-22" },
-  { id: 7, company: "NTPC - Power Project", contact: "Dir. S. Kumar", phone: "+91 11456 78901", email: "s.kumar@ntpc.co.in", type: "warm", stage: "Quotation Sent", value: 18900000, products: [{ product: "Precast Box Culvert", size: "Custom", qty: 400 }], product: "Precast Box Culvert", productSize: "Custom", qty: 400, location: "Bhopal, Madhya Pradesh", lastContact: "2026-02-19", nextFollowUp: "2026-03-08", notes: "Custom sizes needed. Engineer meeting on 10 Mar.", customerType: "Government / Municipality", source: "direct", assignedTo: "deepak", createdDate: "2026-02-10", quotationSentDate: "2026-02-15" },
-  { id: 8, company: "Tata Motors - Sanand Plant", contact: "Rohan Shah", phone: "+91 79345 67890", email: "r.shah@tatamotors.com", type: "cold", stage: "Inquiry / Lead", value: 3200000, products: [{ product: "U Shape Drain (Heavy)", size: "450×450", qty: 600 }], product: "U Shape Drain (Heavy)", productSize: "450×450", qty: 600, location: "Sanand, Gujarat", lastContact: "2026-02-10", nextFollowUp: "2026-03-12", notes: "Not responding. Re-engage with updated catalogue.", customerType: "Large Manufacturing Industry", source: "indiamart", assignedTo: "prashant", createdDate: "2026-02-05", quotationSentDate: null },
-  { id: 9, company: "NHSRCL (Bullet Train)", contact: "Project Head V. Rao", phone: "+91 79123 45678", email: "v.rao@nhsrcl.in", type: "hot", stage: "Order Confirmed", value: 48000000, products: [{ product: "FT Flume", size: "H:1500", qty: 1800 }], product: "FT Flume", productSize: "H:1500", qty: 1800, location: "Surat, Gujarat", lastContact: "2026-02-26", nextFollowUp: "2026-03-03", notes: "Major NHSRCL order. PO received. Production planning in progress.", customerType: "Government / Municipality", source: "direct", assignedTo: "prashant", createdDate: "2026-02-01", quotationSentDate: "2026-02-10" },
-  { id: 10, company: "Godrej & Boyce - Plant", contact: "Deepa Nair", phone: "+91 22456 78012", email: "deepa@godrejboyce.com", type: "cold", stage: "Quotation Sent", value: 2100000, products: [{ product: "Compound Wall (RCC Prestressed)", size: "H:2100", qty: 800 }], product: "Compound Wall (RCC Prestressed)", productSize: "H:2100", qty: 800, location: "Mumbai, Maharashtra", lastContact: "2026-02-05", nextFollowUp: "2026-03-15", notes: "Comparing with local competitors.", customerType: "Contractors & Builders", source: "meta", assignedTo: "rahul", createdDate: "2026-01-28", quotationSentDate: "2026-02-08" },
+  { id: 4, company: "Surat Municipal Corporation", contact: "IAS Priya Sharma", phone: "+91 261 000 1234", email: "priya.s@suratmunicipal.gov.in", type: "warm", stage: "Quotation Shared", value: 12500000, products: [{ product: "U Shape Drain (Light)", size: "600×300", qty: 2200 }], product: "U Shape Drain (Light)", productSize: "600×300", qty: 2200, location: "Surat, Gujarat", lastContact: "2026-02-25", nextFollowUp: "2026-03-05", notes: "Government drainage project. Awaiting approval.", customerType: "Government / Municipality", source: "indiamart", assignedTo: "prashant", createdDate: "2026-02-18", quotationSentDate: "2026-02-20" },
+  { id: 5, company: "Adani Wilmar - Mundra", contact: "Sanjay Joshi", phone: "+91 79456 78901", email: "s.joshi@adaniwilmar.com", type: "warm", stage: "Planning Site Visit", value: 6300000, products: [{ product: "Earth Retaining Wall", size: "H:1800", qty: 500 }], product: "Earth Retaining Wall", productSize: "H:1800", qty: 500, location: "Mundra, Gujarat", lastContact: "2026-02-20", nextFollowUp: "2026-03-06", notes: "Plant boundary wall requirement. Site visit planned.", customerType: "Large Manufacturing Industry", source: "meta", assignedTo: "prashant", createdDate: "2026-02-18", quotationSentDate: null },
+  { id: 6, company: "Vikram Solar", contact: "Anand Mehta", phone: "+91 79234 56789", email: "anand@vikramsolar.com", type: "warm", stage: "Under Discussion", value: 4800000, products: [{ product: "Compound Wall (RCC Prestressed)", size: "H:2400", qty: 1200 }], product: "Compound Wall (RCC Prestressed)", productSize: "H:2400", qty: 1200, location: "Rajkot, Gujarat", lastContact: "2026-02-22", nextFollowUp: "2026-03-07", notes: "Solar farm compound wall. Competitive pricing needed.", customerType: "Large Manufacturing Industry", source: "justdial", assignedTo: "prashant", createdDate: "2026-02-16", quotationSentDate: "2026-02-22" },
+  { id: 7, company: "NTPC - Power Project", contact: "Dir. S. Kumar", phone: "+91 11456 78901", email: "s.kumar@ntpc.co.in", type: "warm", stage: "BOQ Submit", value: 18900000, products: [{ product: "Precast Box Culvert", size: "Custom", qty: 400 }], product: "Precast Box Culvert", productSize: "Custom", qty: 400, location: "Bhopal, Madhya Pradesh", lastContact: "2026-02-19", nextFollowUp: "2026-03-08", notes: "Custom sizes needed. Engineer meeting on 10 Mar.", customerType: "Government / Municipality", source: "direct", assignedTo: "deepak", createdDate: "2026-02-10", quotationSentDate: "2026-02-15" },
+  { id: 8, company: "Tata Motors - Sanand Plant", contact: "Rohan Shah", phone: "+91 79345 67890", email: "r.shah@tatamotors.com", type: "cold", stage: "Follow Up", value: 3200000, products: [{ product: "U Shape Drain (Heavy)", size: "450×450", qty: 600 }], product: "U Shape Drain (Heavy)", productSize: "450×450", qty: 600, location: "Sanand, Gujarat", lastContact: "2026-02-10", nextFollowUp: "2026-03-12", notes: "Not responding. Re-engage with updated catalogue.", customerType: "Large Manufacturing Industry", source: "indiamart", assignedTo: "prashant", createdDate: "2026-02-05", quotationSentDate: null },
+  { id: 9, company: "NHSRCL (Bullet Train)", contact: "Project Head V. Rao", phone: "+91 79123 45678", email: "v.rao@nhsrcl.in", type: "hot", stage: "Purchase Order", value: 48000000, products: [{ product: "FT Flume", size: "H:1500", qty: 1800 }], product: "FT Flume", productSize: "H:1500", qty: 1800, location: "Surat, Gujarat", lastContact: "2026-02-26", nextFollowUp: "2026-03-03", notes: "Major NHSRCL order. PO received. Production planning in progress.", customerType: "Government / Municipality", source: "direct", assignedTo: "prashant", createdDate: "2026-02-01", quotationSentDate: "2026-02-10" },
+  { id: 10, company: "Godrej & Boyce - Plant", contact: "Deepa Nair", phone: "+91 22456 78012", email: "deepa@godrejboyce.com", type: "cold", stage: "Quotation Shared", value: 2100000, products: [{ product: "Compound Wall (RCC Prestressed)", size: "H:2100", qty: 800 }], product: "Compound Wall (RCC Prestressed)", productSize: "H:2100", qty: 800, location: "Mumbai, Maharashtra", lastContact: "2026-02-05", nextFollowUp: "2026-03-15", notes: "Comparing with local competitors.", customerType: "Contractors & Builders", source: "meta", assignedTo: "rahul", createdDate: "2026-01-28", quotationSentDate: "2026-02-08" },
   { id: 11, company: "Dedicated Freight Corridor", contact: "Eng. Rajesh Mistry", phone: "+91 11567 89012", email: "rmistry@dfccil.com", type: "hot", stage: "Payment Collected", value: 9500000, products: [{ product: "Precast Box Culvert", size: "1000×1000", qty: 180 }], product: "Precast Box Culvert", productSize: "1000×1000", qty: 180, location: "Gujarat Section", lastContact: "2026-02-15", nextFollowUp: null, notes: "Project completed. Final payment received.", customerType: "Government / Municipality", source: "direct", assignedTo: "prashant", createdDate: "2026-01-05", quotationSentDate: "2026-01-10" },
 ];
 
@@ -647,11 +659,11 @@ const DEFAULT_USERS = [
   { username: "kiran",    password: "kiran123",    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
 ];
 
-const ALL_PAGES = ["dashboard","leads","opportunities","contacts","tasks","products","quotations","salesorders","payments","orders","dispatch","reports","salesteam"];
+const ALL_PAGES = ["dashboard","leads","opportunities","contacts","tasks","calendar","products","quotations","salesorders","payments","orders","dispatch","reports","salesteam","workflows","recyclebin","webforms"];
 
 const DEFAULT_PERMISSIONS = {
   admin: { viewPages: [...ALL_PAGES, "activity", "settings"], editPages: [...ALL_PAGES, "activity", "settings"], canExport: true },
-  sales:  { viewPages: ["dashboard","leads","opportunities","contacts","tasks","products","quotations","salesorders","orders","dispatch","salesteam","activity"], editPages: ["leads","opportunities","contacts","tasks","salesorders","orders","dispatch"], canExport: false },
+  sales:  { viewPages: ["dashboard","leads","opportunities","contacts","tasks","calendar","products","quotations","salesorders","orders","dispatch","salesteam","workflows","activity"], editPages: ["leads","opportunities","contacts","tasks","calendar","salesorders","orders","dispatch"], canExport: false },
 };
 
 const DEFAULT_COMPANY_PROFILE = {
@@ -661,13 +673,18 @@ const DEFAULT_COMPANY_PROFILE = {
 };
 const DEFAULT_NOTIFICATION_PREFS = { followUpReminder: true, overdueAlert: true, emailNotifications: false, reminderDaysBefore: 1 };
 const DEFAULT_LEAD_STAGES = [
-  { name: "Inquiry / Lead", color: "#3b9eff" }, { name: "Site Visit", color: "#17a2b8" }, { name: "Quotation Sent", color: "#ff8c00" },
-  { name: "Negotiation", color: "#ff6b35" }, { name: "Order Confirmed", color: "#00d97e" },
+  { name: "Inquiry", color: "#3b9eff" }, { name: "Follow Up", color: "#5b8def" },
+  { name: "Planning Site Visit", color: "#17a2b8" }, { name: "Site Visited", color: "#0dcaf0" },
+  { name: "Office Visited", color: "#20c997" }, { name: "Under Discussion", color: "#6f42c1" },
+  { name: "Quotation Shared", color: "#ff8c00" }, { name: "BOQ Submit", color: "#e67700" },
+  { name: "Size Note Confirm", color: "#fd7e14" }, { name: "Pre Qualified", color: "#ffc107" },
+  { name: "Qualified", color: "#d4a017" }, { name: "Hot", color: "#ff4757" },
+  { name: "Purchase Order", color: "#00d97e" }, { name: "Order Confirmed", color: "#28a745" },
   { name: "Production", color: "#9b5de5" }, { name: "Delivery", color: "#00c8e0" },
   { name: "Payment Collected", color: "#10e09a" },
 ];
 
-const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data", salesTargets: "trilok_sales_targets", organizations: "trilok_organizations", contacts: "trilok_contacts", opportunities: "trilok_opportunities", salesOrders: "trilok_sales_orders", soCounter: "trilok_so_counter", termsConditions: "trilok_terms_conditions", quotations: "trilok_quotations", qCounter: "trilok_q_counter" };
+const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data", salesTargets: "trilok_sales_targets", organizations: "trilok_organizations", contacts: "trilok_contacts", opportunities: "trilok_opportunities", salesOrders: "trilok_sales_orders", soCounter: "trilok_so_counter", termsConditions: "trilok_terms_conditions", quotations: "trilok_quotations", qCounter: "trilok_q_counter", calendarEvents: "trilok_calendar_events", smtpConfig: "trilok_smtp_config", emailTemplates: "trilok_email_templates", emailLog: "trilok_email_log", workflows: "trilok_workflows", workflowLog: "trilok_workflow_log", recycleBin: "trilok_recycle_bin", comments: "trilok_comments", tags: "trilok_tags", savedViews: "trilok_saved_views", webforms: "trilok_webforms", userRoles: "trilok_user_roles", follows: "trilok_follows", loginHistory: "trilok_login_history", moduleNumbering: "trilok_module_numbering", recurringInvoices: "trilok_recurring_invoices", customReports: "trilok_custom_reports" };
 
 const DEFAULT_TERMS = {
   quotation: [
@@ -690,6 +707,100 @@ const DEFAULT_TERMS = {
 
 const lsGet = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
 const lsSet = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+
+// ── EMAIL TEMPLATES ──────────────────────────────────────────────────────────
+const DEFAULT_EMAIL_TEMPLATES = [
+  { id: "welcome", name: "Welcome Email", subject: "Welcome to Trilok Infratech, {{contact}}!", body: "<h2>Welcome, {{contact}}!</h2><p>Thank you for your interest in Trilok Infratech. We specialize in manufacturing U Shape Drain, Cable Trench, Box Culvert & all customized precast products.</p><p>Your dedicated salesperson <strong>{{salesperson}}</strong> will be in touch shortly.</p><p>Best regards,<br/>Trilok Infratech Team</p>", enabled: true },
+  { id: "followup_reminder", name: "Follow-up Reminder", subject: "Reminder: Follow-up with {{company}}", body: "<h2>Follow-up Reminder</h2><p>Hi {{salesperson}},</p><p>This is a reminder to follow up with <strong>{{company}}</strong> ({{contact}}).</p><p>Phone: {{phone}}<br/>Email: {{email}}</p><p>Please reach out at your earliest convenience.</p>", enabled: true },
+  { id: "quotation_sent", name: "Quotation Sent", subject: "Quotation {{quotationNo}} from Trilok Infratech", body: "<h2>Quotation {{quotationNo}}</h2><p>Dear {{contact}},</p><p>Please find the quotation for your requirement. Total amount: <strong>{{amount}}</strong>.</p><p>This quotation is valid for 30 days from the date of issue.</p><p>For any queries, contact {{salesperson}} at {{phone}}.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "quotation_accepted", name: "Quotation Accepted", subject: "Quotation {{quotationNo}} Accepted - Next Steps", body: "<h2>Quotation Accepted!</h2><p>Dear {{contact}},</p><p>We're pleased to confirm that quotation <strong>{{quotationNo}}</strong> for <strong>{{amount}}</strong> has been accepted.</p><p>Our team will prepare the Sales Order shortly. Please arrange 50% advance payment to begin production.</p><p>Thank you for choosing Trilok Infratech!</p>", enabled: true },
+  { id: "salesorder_created", name: "Sales Order Confirmation", subject: "Sales Order {{soNumber}} Confirmed - Trilok Infratech", body: "<h2>Sales Order Confirmation</h2><p>Dear {{contact}},</p><p>Your Sales Order <strong>{{soNumber}}</strong> has been confirmed for <strong>{{amount}}</strong>.</p><p>Expected delivery as per agreed schedule. We will keep you updated on production progress.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "invoice_generated", name: "Invoice Generated", subject: "Invoice from Trilok Infratech - {{amount}}", body: "<h2>Invoice Generated</h2><p>Dear {{contact}},</p><p>An invoice for <strong>{{amount}}</strong> has been generated for {{company}}.</p><p>Please arrange payment as per the agreed terms.</p><p>Bank Details: Trilok Infratech, HDFC Bank, Surat</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "payment_received", name: "Payment Receipt", subject: "Payment Received - Thank You, {{company}}", body: "<h2>Payment Received</h2><p>Dear {{contact}},</p><p>We have received your payment of <strong>{{amount}}</strong>. Thank you!</p><p>Reference: {{date}}</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "payment_reminder", name: "Payment Reminder", subject: "Payment Reminder - {{company}}", body: "<h2>Payment Reminder</h2><p>Dear {{contact}},</p><p>This is a friendly reminder that a payment of <strong>{{amount}}</strong> is pending for {{company}}.</p><p>Please arrange payment at the earliest. For any queries, contact {{salesperson}}.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "delivery_notification", name: "Delivery Notification", subject: "Delivery Update - {{company}}", body: "<h2>Delivery Notification</h2><p>Dear {{contact}},</p><p>We're pleased to inform you that your order is scheduled for delivery on <strong>{{date}}</strong>.</p><p>Please ensure site readiness for unloading. Our team will coordinate logistics details.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "sitevisit_scheduled", name: "Site Visit Scheduled", subject: "Site Visit Scheduled - {{date}}", body: "<h2>Site Visit Confirmation</h2><p>Dear {{contact}},</p><p>A site visit has been scheduled for <strong>{{date}}</strong> at {{company}}.</p><p>Our representative {{salesperson}} will be present. Please ensure site access.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "task_assignment", name: "Task Assignment", subject: "New Task Assigned: {{title}}", body: "<h2>New Task Assigned</h2><p>Hi {{salesperson}},</p><p>A new task has been assigned to you:</p><p><strong>{{title}}</strong><br/>Company: {{company}}<br/>Due: {{date}}<br/>Priority: {{priority}}</p><p>Please complete this task on time.</p>", enabled: true },
+  { id: "lead_assignment", name: "Lead Assignment", subject: "New Lead Assigned: {{company}}", body: "<h2>New Lead Assigned</h2><p>Hi {{salesperson}},</p><p>A new lead has been assigned to you:</p><p><strong>{{company}}</strong><br/>Contact: {{contact}}<br/>Phone: {{phone}}<br/>Source: {{source}}</p><p>Please reach out within 24 hours.</p>", enabled: true },
+  { id: "monthly_report", name: "Monthly Report Summary", subject: "Monthly CRM Report - {{date}}", body: "<h2>Monthly Report Summary</h2><p>Hi Team,</p><p>Here is the CRM summary for {{date}}:</p><p>Total Leads: {{totalLeads}}<br/>New Leads: {{newLeads}}<br/>Quotations Sent: {{quotationsSent}}<br/>Orders Confirmed: {{ordersConfirmed}}<br/>Revenue: {{amount}}</p><p>Keep up the great work!</p>", enabled: true },
+];
+
+const DEFAULT_SMTP_CONFIG = { host: "smtp.gmail.com", port: 587, username: "", password: "", fromName: "Trilok Infratech", fromEmail: "sales@trilokinfratech.com", encryption: "tls" };
+
+const resolveTemplate = (template, data) => {
+  const resolve = (str) => (str || "").replace(/\{\{(\w+)\}\}/g, (_, key) => data[key] ?? `{{${key}}}`);
+  return { subject: resolve(template.subject), body: resolve(template.body) };
+};
+
+const simulateSendEmail = (to, subject, body, meta = {}) => {
+  const logs = lsGet(LS_KEYS.emailLog, []);
+  const entry = { id: Date.now(), to, subject, status: "sent_simulated", triggeredBy: meta.triggeredBy || "manual", templateId: meta.templateId || "", workflowId: meta.workflowId || null, recordType: meta.recordType || "", recordId: meta.recordId || "", timestamp: new Date().toISOString() };
+  lsSet(LS_KEYS.emailLog, [entry, ...logs].slice(0, 200));
+  return entry;
+};
+
+// ── WORKFLOW ENGINE ──────────────────────────────────────────────────────────
+const WORKFLOW_TRIGGERS = {
+  lead_created: "New Lead Created", lead_stage_changed: "Lead Stage Changed", lead_assigned: "Lead Assigned",
+  followup_overdue: "Follow-up Overdue", quotation_created: "Quotation Created", quotation_accepted: "Quotation Accepted",
+  salesorder_created: "Sales Order Created", invoice_generated: "Invoice Generated", payment_received: "Payment Received",
+  payment_overdue: "Payment Overdue", delivery_scheduled: "Delivery Scheduled", sitevisit_scheduled: "Site Visit Scheduled",
+  task_created: "Task Created", task_overdue: "Task Overdue", contact_created: "Contact Created",
+  opportunity_won: "Opportunity Won", opportunity_lost: "Opportunity Lost", monthly_report: "Monthly Report", data_import: "Data Import",
+};
+
+const DEFAULT_WORKFLOWS = [
+  { id: 1, name: "Welcome Email on New Lead", trigger: "lead_created", condition: null, actions: [{ type: "send_email", templateId: "welcome" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 2, name: "Stage Update Notification", trigger: "lead_stage_changed", condition: null, actions: [{ type: "send_email", templateId: "followup_reminder" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 3, name: "Lead Assignment Email", trigger: "lead_assigned", condition: null, actions: [{ type: "send_email", templateId: "lead_assignment" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 4, name: "Follow-up Overdue Reminder", trigger: "followup_overdue", condition: null, actions: [{ type: "send_email", templateId: "followup_reminder" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 5, name: "Send Quotation Email", trigger: "quotation_created", condition: null, actions: [{ type: "send_email", templateId: "quotation_sent" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 6, name: "Quotation Accepted Confirmation", trigger: "quotation_accepted", condition: null, actions: [{ type: "send_email", templateId: "quotation_accepted" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 7, name: "Sales Order Confirmation", trigger: "salesorder_created", condition: null, actions: [{ type: "send_email", templateId: "salesorder_created" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 8, name: "Invoice Email", trigger: "invoice_generated", condition: null, actions: [{ type: "send_email", templateId: "invoice_generated" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 9, name: "Payment Receipt Email", trigger: "payment_received", condition: null, actions: [{ type: "send_email", templateId: "payment_received" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 10, name: "Payment Overdue Reminder", trigger: "payment_overdue", condition: null, actions: [{ type: "send_email", templateId: "payment_reminder" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 11, name: "Delivery Notification", trigger: "delivery_scheduled", condition: null, actions: [{ type: "send_email", templateId: "delivery_notification" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 12, name: "Site Visit Calendar Invite", trigger: "sitevisit_scheduled", condition: null, actions: [{ type: "send_email", templateId: "sitevisit_scheduled" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 13, name: "Task Assignment Notification", trigger: "task_created", condition: null, actions: [{ type: "send_email", templateId: "task_assignment" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 14, name: "Task Overdue Escalation", trigger: "task_overdue", condition: null, actions: [{ type: "notify", config: { message: "Task overdue - escalating to manager" } }], enabled: true, runCount: 0, lastRun: null },
+  { id: 15, name: "Auto-link Contact to Org", trigger: "contact_created", condition: null, actions: [{ type: "notify", config: { message: "New contact created and linked" } }], enabled: true, runCount: 0, lastRun: null },
+  { id: 16, name: "Opportunity Won Celebration", trigger: "opportunity_won", condition: null, actions: [{ type: "notify", config: { message: "Opportunity won!" } }, { type: "send_email", templateId: "payment_received" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 17, name: "Opportunity Lost Feedback", trigger: "opportunity_lost", condition: null, actions: [{ type: "notify", config: { message: "Opportunity lost - review feedback" } }], enabled: true, runCount: 0, lastRun: null },
+  { id: 18, name: "Monthly Report Auto-send", trigger: "monthly_report", condition: null, actions: [{ type: "send_email", templateId: "monthly_report" }], enabled: false, runCount: 0, lastRun: null },
+  { id: 19, name: "Auto-classify Imported Leads", trigger: "data_import", condition: null, actions: [{ type: "notify", config: { message: "Leads imported and auto-classified" } }], enabled: true, runCount: 0, lastRun: null },
+];
+
+const executeWorkflows = (trigger, data = {}, toastFn = null) => {
+  const workflows = lsGet(LS_KEYS.workflows, DEFAULT_WORKFLOWS);
+  const templates = lsGet(LS_KEYS.emailTemplates, DEFAULT_EMAIL_TEMPLATES);
+  const matched = workflows.filter(w => w.enabled && w.trigger === trigger);
+  if (matched.length === 0) return;
+  const logEntries = lsGet(LS_KEYS.workflowLog, []);
+  const updated = [...workflows];
+  matched.forEach(wf => {
+    const actionResults = [];
+    wf.actions.forEach(action => {
+      if (action.type === "send_email") {
+        const tpl = templates.find(t => t.id === action.templateId);
+        if (tpl && tpl.enabled) {
+          const resolved = resolveTemplate(tpl, data);
+          const to = data.email || data.contactEmail || "client@example.com";
+          simulateSendEmail(to, resolved.subject, resolved.body, { triggeredBy: "workflow", templateId: tpl.id, workflowId: wf.id, recordType: data.recordType || "", recordId: data.recordId || "" });
+          actionResults.push({ type: "send_email", status: "success", detail: `Email "${tpl.name}" sent to ${to}` });
+        } else { actionResults.push({ type: "send_email", status: "skipped", detail: "Template disabled or not found" }); }
+      } else if (action.type === "notify") {
+        if (toastFn) toastFn(action.config?.message || "Workflow notification", "info");
+        actionResults.push({ type: "notify", status: "success", detail: action.config?.message || "" });
+      } else { actionResults.push({ type: action.type, status: "success", detail: "Action executed" }); }
+    });
+    logEntries.unshift({ id: Date.now() + Math.random(), workflowId: wf.id, workflowName: wf.name, trigger, triggerData: { company: data.company, contact: data.contact }, actions: actionResults, timestamp: new Date().toISOString(), status: actionResults.every(a => a.status === "success") ? "success" : "partial" });
+    const idx = updated.findIndex(w => w.id === wf.id);
+    if (idx >= 0) { updated[idx] = { ...updated[idx], runCount: (updated[idx].runCount || 0) + 1, lastRun: new Date().toISOString() }; }
+  });
+  lsSet(LS_KEYS.workflows, updated);
+  lsSet(LS_KEYS.workflowLog, logEntries.slice(0, 500));
+};
 
 const getSalesTeam = () => lsGet(LS_KEYS.salesTeam, DEFAULT_SALES_TEAM);
 SALES_TEAM = getSalesTeam();
@@ -802,6 +913,36 @@ const initAuth = () => {
       if (p.editPages?.includes("leads") && !p.editPages.includes("contacts")) { p.editPages.push("contacts"); m5 = true; }
     });
     if (m5) lsSet(LS_KEYS.permissions, perms5);
+  }
+
+  // Migration: add "calendar" and "workflows" pages
+  const perms6 = lsGet(LS_KEYS.permissions, null);
+  if (perms6) {
+    let m6 = false;
+    Object.keys(perms6).forEach(uname => {
+      const p = perms6[uname];
+      if (p.viewPages?.includes("tasks") && !p.viewPages.includes("calendar")) { p.viewPages.splice(p.viewPages.indexOf("tasks") + 1, 0, "calendar"); m6 = true; }
+      if (p.editPages?.includes("tasks") && !p.editPages.includes("calendar")) { p.editPages.push("calendar"); m6 = true; }
+      if (p.viewPages?.includes("activity") && !p.viewPages.includes("workflows")) { p.viewPages.push("workflows"); m6 = true; }
+    });
+    if (m6) lsSet(LS_KEYS.permissions, perms6);
+  }
+
+  // Migration: rename old lead stages to new granular stages
+  const stageMap = { "Inquiry / Lead": "Inquiry", "Site Visit": "Planning Site Visit", "Quotation Sent": "Quotation Shared", "Negotiation": "Under Discussion" };
+  const existingLeads = lsGet("trilok_leads", null);
+  if (existingLeads) {
+    let changed = false;
+    const updated = existingLeads.map(l => {
+      if (stageMap[l.stage]) { changed = true; return { ...l, stage: stageMap[l.stage] }; }
+      return l;
+    });
+    if (changed) lsSet("trilok_leads", updated);
+  }
+  // Also update custom lead stages in settings
+  const savedStages2 = lsGet(LS_KEYS.leadStages, null);
+  if (savedStages2 && savedStages2.some(s => stageMap[s.name])) {
+    lsSet(LS_KEYS.leadStages, DEFAULT_LEAD_STAGES);
   }
 };
 
@@ -1244,8 +1385,15 @@ const Leads = ({ leads, setLeads }) => {
   const [convertLead, setConvertLead] = useState(null);
   const [convertForm, setConvertForm] = useState({});
   const toast = useToast();
+  // Bulk selection
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const toggleSelect = (id) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleAll = (ids) => setSelectedIds(prev => prev.size === ids.length ? new Set() : new Set(ids));
+  // CSV import
+  const [showImport, setShowImport] = useState(false);
+  const [showMerge, setShowMerge] = useState(false);
 
-  const CONVERTIBLE_STAGES = ["Inquiry / Lead", "Site Visit", "Quotation Sent", "Negotiation"];
+  const CONVERTIBLE_STAGES = ["Inquiry", "Follow Up", "Planning Site Visit", "Site Visited", "Office Visited", "Under Discussion", "Quotation Shared", "BOQ Submit", "Size Note Confirm", "Pre Qualified", "Qualified", "Hot"];
 
   const stages = Object.keys(stageColors);
   const duplicateIds = useMemo(() => findDuplicateIds(leads), [leads]);
@@ -1261,7 +1409,7 @@ const Leads = ({ leads, setLeads }) => {
   });
 
   const openEdit = (l) => { setSelected(l); setForm({ ...l, products: getLeadProducts(l) }); setShowModal(true); };
-  const openNew = () => { setSelected(null); setForm({ type: "warm", stage: "Inquiry / Lead", value: 0, products: [{ product: "", qty: 1 }], customerType: "Government / Municipality", source: "direct", assignedTo: "prashant" }); setShowModal(true); };
+  const openNew = () => { setSelected(null); setForm({ type: "warm", stage: "Inquiry", value: 0, products: [{ product: "", qty: 1 }], customerType: "Government / Municipality", source: "direct", assignedTo: "prashant" }); setShowModal(true); };
 
   const openConvert = (lead) => {
     const existingOrgs = lsGet(LS_KEYS.organizations, []);
@@ -1362,9 +1510,45 @@ const Leads = ({ leads, setLeads }) => {
               <AlertCircle size={13} /> {duplicateIds.size / 2} Duplicates
             </button>
           )}
+          <button onClick={() => setShowMerge(true)} style={{ display: "flex", alignItems: "center", gap: 6, background: `${T.purple || "#a855f7"}15`, border: `1px solid ${T.purple || "#a855f7"}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.purple || "#a855f7", fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}><Copy size={14} /> Merge Duplicates</button>
+          <button onClick={() => setShowImport(true)} style={{ display: "flex", alignItems: "center", gap: 6, background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.green, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}><Upload size={14} /> Import CSV</button>
           {canEdit("leads") && <Btn onClick={openNew}><Plus size={15} /> New Lead</Btn>}
         </div>
       </div>
+
+      <SavedViewsBar module="leads" currentFilters={{ search, filterType, filterStage, filterProduct, filterSales, filterSource }} onApply={(f) => { setSearch(f.search || ""); setFilterType(f.filterType || "all"); setFilterStage(f.filterStage || "all"); setFilterProduct(f.filterProduct || "all"); setFilterSales(f.filterSales || "all"); setFilterSource(f.filterSource || "all"); }} />
+
+      {selectedIds.size > 0 && (
+        <BulkBar
+          count={selectedIds.size}
+          onClearSelection={() => setSelectedIds(new Set())}
+          onDelete={() => {
+            const bin = lsGet(LS_KEYS.recycleBin, []);
+            const toDelete = leads.filter(l => selectedIds.has(l.id));
+            toDelete.forEach(l => bin.unshift({ module: "Leads", label: l.company, data: l, deletedAt: new Date().toISOString(), deletedBy: currentUser.username }));
+            lsSet(LS_KEYS.recycleBin, bin);
+            setLeads(leads.filter(l => !selectedIds.has(l.id)));
+            setSelectedIds(new Set());
+            toast?.showToast(`Moved ${toDelete.length} leads to recycle bin`, "success");
+          }}
+          onExport={() => {
+            const sel = leads.filter(l => selectedIds.has(l.id));
+            const rows = sel.map(l => [l.company, l.contact, l.phone, l.email, l.stage, l.type, l.value, l.location, l.assignedTo]);
+            exportCSV("leads_selected.csv", ["Company","Contact","Phone","Email","Stage","Type","Value","Location","Assigned To"], rows);
+          }}
+          onBulkEdit={(field, value) => {
+            setLeads(leads.map(l => selectedIds.has(l.id) ? { ...l, [field]: field === "value" ? Number(value) : value } : l));
+            setSelectedIds(new Set());
+            toast?.showToast(`Updated ${selectedIds.size} leads`, "success");
+          }}
+          editFields={[
+            { key: "stage", label: "Stage", options: Object.keys(stageColors) },
+            { key: "type", label: "Type", options: ["hot", "warm", "cold"] },
+            { key: "assignedTo", label: "Assigned To", options: SALES_TEAM.map(s => s.id) },
+            { key: "source", label: "Source", options: Object.keys(SOURCES) },
+          ]}
+        />
+      )}
 
       <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
@@ -1392,10 +1576,17 @@ const Leads = ({ leads, setLeads }) => {
         </select>
       </div>
 
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 4, cursor: "pointer", color: T.muted, fontSize: 11 }}>
+          <input type="checkbox" checked={selectedIds.size === filtered.length && filtered.length > 0} onChange={() => toggleAll(filtered.map(l => l.id))} style={{ width: 14, height: 14 }} />Select All
+        </label>
+        <span style={{ color: T.muted, fontSize: 11 }}>{filtered.length} records</span>
+      </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {filtered.map(lead => (
-          <Card key={lead.id} style={{ padding: "14px 18px" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "2.2fr 1.8fr 1fr 0.8fr 0.8fr 0.8fr auto", alignItems: "center", gap: 10 }}>
+          <Card key={lead.id} style={{ padding: "14px 18px", borderLeft: selectedIds.has(lead.id) ? `3px solid ${T.accent}` : undefined }}>
+            <div style={{ display: "grid", gridTemplateColumns: "28px 2.2fr 1.8fr 1fr 0.8fr 0.8fr 0.8fr auto", alignItems: "center", gap: 10 }}>
+              <input type="checkbox" checked={selectedIds.has(lead.id)} onChange={() => toggleSelect(lead.id)} style={{ width: 15, height: 15, cursor: "pointer" }} />
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3, flexWrap: "wrap" }}>
                   <SpAvatar spId={lead.assignedTo} size={22} />
@@ -1444,7 +1635,11 @@ const Leads = ({ leads, setLeads }) => {
         <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
           <Card style={{ width: 640, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
-              <h3 style={{ color: T.text, margin: 0, fontSize: 17, fontWeight: 800 }}>{selected ? "Edit Lead" : "Add New Lead"}</h3>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <h3 style={{ color: T.text, margin: 0, fontSize: 17, fontWeight: 800 }}>{selected ? "Edit Lead" : "Add New Lead"}</h3>
+                {selected && <RecordNav current={selected} list={filtered} idKey="id" onNavigate={(l) => { setSelected(l); setForm({ ...l, products: getLeadProducts(l) }); }} />}
+                {selected && <FollowButton entityType="lead" entityId={selected.id} />}
+              </div>
               <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
@@ -1463,7 +1658,7 @@ const Leads = ({ leads, setLeads }) => {
                   ))}
                 </div>
               ) : null; })()}
-              <Input label="City / Project Location" value={form.location || ""} onChange={e => f("location", e.target.value)} />
+              <div><Input label="City / Project Location" value={form.location || ""} onChange={e => f("location", e.target.value)} />{form.location && <div style={{ marginTop: 4 }}><MapButton location={form.location} /></div>}</div>
               <Select label="Customer Type" value={form.customerType || ""} onChange={e => f("customerType", e.target.value)}>
                 {["Government / Municipality", "Contractors & Builders", "Real Estate Developer", "Large Manufacturing Industry", "Railways / Infrastructure", "Architects & Engineers"].map(t => <option key={t}>{t}</option>)}
               </Select>
@@ -1498,6 +1693,8 @@ const Leads = ({ leads, setLeads }) => {
                 <textarea value={form.notes || ""} onChange={e => f("notes", e.target.value)} rows={3} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", resize: "vertical", boxSizing: "border-box", fontFamily: "inherit" }} />
               </div>
             </div>
+            {selected && <TagsWidget entityType="lead" entityId={selected.id} />}
+            {selected && <CommentsPanel entityType="lead" entityId={selected.id} />}
             <div style={{ display: "flex", gap: 10, marginTop: 20, justifyContent: "flex-end" }}>
               <Btn variant="ghost" onClick={() => setShowModal(false)}>Cancel</Btn>
               <Btn onClick={save}>Save Lead</Btn>
@@ -1505,6 +1702,10 @@ const Leads = ({ leads, setLeads }) => {
           </Card>
         </div>
       )}
+
+      {showImport && <CSVImportModal module="Leads" sampleFields={["company", "contact", "phone", "email", "location", "value", "stage", "type", "source", "assignedTo", "notes"]} onClose={() => setShowImport(false)} onImport={(records) => { const newLeads = records.map((r, i) => ({ id: Date.now() + i, company: r.company || "Unknown", contact: r.contact || "", phone: r.phone || "", email: r.email || "", location: r.location || "", value: Number(r.value) || 0, stage: r.stage || "Inquiry", type: r.type || "warm", source: r.source || "direct", assignedTo: r.assignedTo || "prashant", notes: r.notes || "", products: [{ product: "", qty: 1 }], createdDate: new Date().toISOString().slice(0, 10), customerType: "Contractors & Builders" })); setLeads([...leads, ...newLeads]); }} />}
+
+      {showMerge && <DuplicateMergeModal leads={leads} setLeads={setLeads} onClose={() => setShowMerge(false)} />}
 
       {showConvertModal && convertLead && (
         <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
@@ -2017,13 +2218,14 @@ const fmtINR = (n) => `₹${Number(n).toLocaleString("en-IN", { minimumFractionD
 
 const generateQuotationHTML = (q) => {
   const items = q.items || [{ product: q.product || "", size: q.size || "", qty: q.qty || 0, rate: q.rate || 0, discount: 0, amount: q.total || 0 }];
-  const subtotal = q.subtotal || items.reduce((s, it) => s + ((it.qty || 0) * (it.rate || 0) - (it.discount || 0)), 0);
-  const discount = q.discount || 0;
+  const subtotal = q.subtotal || items.reduce((s, it) => { const lt = (it.qty || 0) * (it.rate || 0); return s + lt - Math.round(lt * (it.discount || 0) / 100); }, 0);
+  const discountPct = q.discount || 0;
+  const discountAmt = Math.round(subtotal * discountPct / 100);
   const gstPercent = q.gstPercent || 18;
-  const discounted = subtotal - discount;
+  const discounted = subtotal - discountAmt;
   const gstAmount = q.gstAmount || Math.round(discounted * gstPercent / 100);
   const grandTotal = q.grandTotal || (discounted + gstAmount);
-  const itemRows = items.map((it, i) => `<tr><td>${i + 1}</td><td>${it.product || "—"}</td><td>${it.size || "—"}</td><td>${it.qty}</td><td>${fmtINR(it.rate)}</td><td>${it.discount ? fmtINR(it.discount) : "—"}</td><td>${fmtINR((it.qty || 0) * (it.rate || 0) - (it.discount || 0))}</td></tr>`).join("");
+  const itemRows = items.map((it, i) => { const lt = (it.qty || 0) * (it.rate || 0); const discAmt = Math.round(lt * (it.discount || 0) / 100); const amt = lt - discAmt; return `<tr><td>${i + 1}</td><td>${it.product || "—"}</td><td>${it.qty}</td><td>${fmtINR(it.rate)}</td><td>${it.discount ? it.discount + "% (" + fmtINR(discAmt) + ")" : "—"}</td><td>${fmtINR(amt)}</td></tr>`; }).join("");
   return `<!DOCTYPE html><html><head><title>Quotation ${q.id}</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
@@ -2074,12 +2276,12 @@ const generateQuotationHTML = (q) => {
 <div class="section">
   <h3>Product Details</h3>
   <table>
-    <thead><tr><th>Sr.</th><th>Product Description</th><th>Size</th><th>Qty</th><th>Rate (₹)</th><th>Discount (₹)</th><th>Amount (₹)</th></tr></thead>
+    <thead><tr><th>Sr.</th><th>Product Description</th><th>Qty</th><th>Rate (₹)</th><th>Disc %</th><th>Amount (₹)</th></tr></thead>
     <tbody>${itemRows}</tbody>
   </table>
   <table class="totals">
     <tr><td>Subtotal:</td><td>${fmtINR(subtotal)}</td></tr>
-    ${discount > 0 ? `<tr class="disc"><td>Discount:</td><td>-${fmtINR(discount)}</td></tr>` : ""}
+    ${discountPct > 0 ? `<tr class="disc"><td>Discount (${discountPct}%):</td><td>-${fmtINR(discountAmt)}</td></tr>` : ""}
     <tr><td>GST (${gstPercent}%):</td><td>${fmtINR(gstAmount)}</td></tr>
     <tr class="grand"><td>Grand Total:</td><td>${fmtINR(grandTotal)}</td></tr>
   </table>
@@ -2173,9 +2375,10 @@ ${p.status === "Received" ? `<div class="section"><h3>Payment Received</h3><p>Pa
 const generateSOHTML = (so) => {
   const items = so.items || [];
   const subtotal = so.subtotal || items.reduce((s, it) => s + (it.qty || 0) * (it.rate || 0), 0);
-  const discount = so.discount || 0;
+  const discountPct = so.discount || 0;
+  const discountAmt = Math.round(subtotal * discountPct / 100);
   const gstPercent = so.gstPercent || 18;
-  const discounted = subtotal - discount;
+  const discounted = subtotal - discountAmt;
   const gstAmount = so.gstAmount || Math.round(discounted * gstPercent / 100);
   const grandTotal = so.grandTotal || (discounted + gstAmount);
   const itemRows = items.map((it, i) => `<tr><td>${i + 1}</td><td>${it.product || "—"}</td><td>${it.qty}</td><td>${fmtINR(it.rate)}</td><td>${fmtINR((it.qty || 0) * (it.rate || 0))}</td></tr>`).join("");
@@ -2240,7 +2443,7 @@ const generateSOHTML = (so) => {
   </table>
   <table class="totals">
     <tr><td>Subtotal:</td><td>${fmtINR(subtotal)}</td></tr>
-    ${discount > 0 ? `<tr class="disc"><td>Discount:</td><td>-${fmtINR(discount)}</td></tr>` : ""}
+    ${discountPct > 0 ? `<tr class="disc"><td>Discount (${discountPct}%):</td><td>-${fmtINR(discountAmt)}</td></tr>` : ""}
     <tr><td>GST (${gstPercent}%):</td><td>${fmtINR(gstAmount)}</td></tr>
     <tr class="grand"><td>Grand Total:</td><td>${fmtINR(grandTotal)}</td></tr>
   </table>
@@ -2373,19 +2576,25 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
 
   const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
-  const recalcQ = (items, discount, gstPercent) => {
-    const subtotal = items.reduce((s, it) => s + ((it.qty || 0) * (it.rate || 0) - (it.discount || 0)), 0);
-    const discounted = subtotal - (discount || 0);
+  const recalcQ = (items, discountPercent, gstPercent) => {
+    const subtotal = items.reduce((s, it) => {
+      const lineTotal = (it.qty || 0) * (it.rate || 0);
+      const lineDisc = Math.round(lineTotal * (it.discount || 0) / 100);
+      return s + (lineTotal - lineDisc);
+    }, 0);
+    const discountAmt = Math.round(subtotal * (discountPercent || 0) / 100);
+    const discounted = subtotal - discountAmt;
     const gstAmount = Math.round(discounted * (gstPercent || 0) / 100);
     const grandTotal = discounted + gstAmount;
-    return { subtotal, gstAmount, grandTotal };
+    return { subtotal, discountAmt, gstAmount, grandTotal };
   };
 
   const updateItem = (idx, key, val) => {
     const newItems = form.items.map((it, i) => {
       if (i !== idx) return it;
       const updated = { ...it, [key]: val };
-      updated.amount = (updated.qty || 0) * (updated.rate || 0) - (updated.discount || 0);
+      const lineTotal = (updated.qty || 0) * (updated.rate || 0);
+      updated.amount = lineTotal - Math.round(lineTotal * (updated.discount || 0) / 100);
       return updated;
     });
     const calc = recalcQ(newItems, form.discount, form.gstPercent);
@@ -2510,7 +2719,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                 <td style={{ ...tdS, fontWeight: 700 }}>{q.company}</td>
                 <td style={{ ...tdS, fontSize: 12, color: T.muted }}>{q.items?.map(it => it.product).filter(Boolean).join(", ") || "—"}</td>
                 <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{fmt(q.subtotal || 0)}</td>
-                <td style={{ ...tdS, color: q.discount ? T.warm : T.muted, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{q.discount ? fmt(q.discount) : "—"}</td>
+                <td style={{ ...tdS, color: q.discount ? T.warm : T.muted, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{q.discount ? `${q.discount}% (${fmtINR(Math.round((q.subtotal || 0) * q.discount / 100))})` : "—"}</td>
                 <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{fmt(q.gstAmount || 0)}</td>
                 <td style={{ ...tdS, color: T.accent, fontWeight: 800, fontFamily: "Space Mono, monospace" }}>{fmt(q.grandTotal || 0)}</td>
                 <td style={tdS}>
@@ -2563,10 +2772,6 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                     </select>
                   </div>
                   <div>
-                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Size</p>}
-                    <input value={it.size || ""} onChange={e => updateItem(idx, "size", e.target.value)} placeholder="Size" style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
-                  </div>
-                  <div>
                     {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Qty</p>}
                     <input type="number" value={it.qty} onChange={e => updateItem(idx, "qty", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
                   </div>
@@ -2575,12 +2780,13 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                     <input type="number" value={it.rate} onChange={e => updateItem(idx, "rate", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
                   </div>
                   <div>
-                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Item Discount (₹)</p>}
-                    <input type="number" value={it.discount || 0} onChange={e => updateItem(idx, "discount", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Disc %</p>}
+                    <input type="number" value={it.discount || 0} min={0} max={100} onChange={e => updateItem(idx, "discount", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+                    {it.discount > 0 && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#e65100", fontFamily: "Space Mono, monospace" }}>= {fmtINR(Math.round((it.qty || 0) * (it.rate || 0) * it.discount / 100))}</p>}
                   </div>
                   <div>
                     {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Amount</p>}
-                    <div style={{ padding: "8px 10px", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 12, color: T.accent, fontWeight: 700, fontFamily: "Space Mono, monospace" }}>{fmt((it.qty || 0) * (it.rate || 0) - (it.discount || 0))}</div>
+                    <div style={{ padding: "8px 10px", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 12, color: T.accent, fontWeight: 700, fontFamily: "Space Mono, monospace" }}>{fmt((() => { const lt = (it.qty || 0) * (it.rate || 0); return lt - Math.round(lt * (it.discount || 0) / 100); })())}</div>
                   </div>
                   <div>
                     {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>&nbsp;</p>}
@@ -2598,8 +2804,9 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                 <p style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0, fontFamily: "Space Mono, monospace" }}>{fmt(form.subtotal || 0)}</p>
               </div>
               <div>
-                <p style={lbl}>Discount (₹)</p>
-                <input type="number" value={form.discount || 0} onChange={e => { const d = +e.target.value; const calc = recalcQ(form.items, d, form.gstPercent); setForm(p => ({ ...p, discount: d, ...calc })); }} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+                <p style={lbl}>Discount (%)</p>
+                <input type="number" value={form.discount || 0} min={0} max={100} onChange={e => { const d = +e.target.value; const calc = recalcQ(form.items, d, form.gstPercent); setForm(p => ({ ...p, discount: d, ...calc })); }} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+                {form.discount > 0 && <p style={{ margin: "3px 0 0", fontSize: 11, color: "#e65100", fontWeight: 600, fontFamily: "Space Mono, monospace" }}>= {fmtINR(Math.round((form.subtotal || 0) * form.discount / 100))}</p>}
               </div>
               <div>
                 <p style={lbl}>GST ({form.gstPercent || 18}%)</p>
@@ -2666,7 +2873,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
             <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
               <thead>
                 <tr style={{ background: "#1a6fb5" }}>
-                  {["Sr.", "Product", "Size", "Qty", "Rate (₹)", "Discount (₹)", "Amount (₹)"].map(h => (
+                  {["Sr.", "Product", "Qty", "Rate (₹)", "Disc %", "Amount (₹)"].map(h => (
                     <th key={h} style={{ padding: "8px 10px", color: "#fff", fontSize: 11, textAlign: "left" }}>{h}</th>
                   ))}
                 </tr>
@@ -2676,18 +2883,17 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                   <tr key={idx} style={{ borderBottom: "1px solid #e0e0e0" }}>
                     <td style={{ padding: "8px 10px", fontSize: 12 }}>{idx + 1}</td>
                     <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600 }}>{it.product || "—"}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{it.size || "—"}</td>
                     <td style={{ padding: "8px 10px", fontSize: 12 }}>{it.qty}</td>
                     <td style={{ padding: "8px 10px", fontSize: 12 }}>{fmtINR(it.rate)}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12, color: it.discount ? "#e65100" : "#999" }}>{it.discount ? fmtINR(it.discount) : "—"}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 700 }}>{fmtINR((it.qty || 0) * (it.rate || 0) - (it.discount || 0))}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12, color: it.discount ? "#e65100" : "#999" }}>{it.discount ? `${it.discount}% (${fmtINR(Math.round((it.qty || 0) * (it.rate || 0) * it.discount / 100))})` : "—"}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 700 }}>{fmtINR((() => { const lt = (it.qty || 0) * (it.rate || 0); return lt - Math.round(lt * (it.discount || 0) / 100); })())}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <div style={{ textAlign: "right", marginBottom: 14 }}>
               <p style={{ fontSize: 12 }}>Subtotal: <strong>{fmtINR(viewQ.subtotal || 0)}</strong></p>
-              {(viewQ.discount || 0) > 0 && <p style={{ fontSize: 12, color: "#e65100" }}>Discount: <strong>-{fmtINR(viewQ.discount)}</strong></p>}
+              {(viewQ.discount || 0) > 0 && <p style={{ fontSize: 12, color: "#e65100" }}>Discount: <strong>{viewQ.discount}% (-{fmtINR(Math.round((viewQ.subtotal || 0) * viewQ.discount / 100))})</strong></p>}
               <p style={{ fontSize: 12 }}>GST ({viewQ.gstPercent || 18}%): <strong>{fmtINR(viewQ.gstAmount || 0)}</strong></p>
               <p style={{ fontSize: 14, fontWeight: 700, color: "#1a6fb5", borderTop: "2px solid #1a6fb5", display: "inline-block", paddingTop: 4 }}>Grand Total: {fmtINR(viewQ.grandTotal || 0)}</p>
             </div>
@@ -3463,12 +3669,13 @@ const SalesOrdersPage = ({ leads, quotations }) => {
 
   const openEdit = (so) => { setSelected(so); setForm({ ...so }); setShowModal(true); };
 
-  const recalc = (items, discount, gstPercent) => {
+  const recalc = (items, discountPercent, gstPercent) => {
     const subtotal = items.reduce((s, it) => s + (it.qty || 0) * (it.rate || 0), 0);
-    const discounted = subtotal - (discount || 0);
+    const discountAmt = Math.round(subtotal * (discountPercent || 0) / 100);
+    const discounted = subtotal - discountAmt;
     const gstAmount = Math.round(discounted * (gstPercent || 0) / 100);
     const grandTotal = discounted + gstAmount;
-    return { subtotal, gstAmount, grandTotal };
+    return { subtotal, discountAmt, gstAmount, grandTotal };
   };
 
   const updateItem = (idx, key, val) => {
@@ -3683,8 +3890,9 @@ const SalesOrdersPage = ({ leads, quotations }) => {
                   <p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: "4px 0 0" }}>{fmt(form.subtotal || 0)}</p>
                 </div>
                 <div>
-                  <label style={{ color: T.muted, fontSize: 10, fontWeight: 600, textTransform: "uppercase" }}>Discount</label>
-                  <input type="number" value={form.discount || ""} onChange={e => { const d = Number(e.target.value) || 0; const calc = recalc(form.items, d, form.gstPercent); setForm(p => ({ ...p, discount: d, ...calc })); }} placeholder="₹0" style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 8px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none", marginTop: 4 }} />
+                  <label style={{ color: T.muted, fontSize: 10, fontWeight: 600, textTransform: "uppercase" }}>Discount (%)</label>
+                  <input type="number" value={form.discount || ""} min={0} max={100} onChange={e => { const d = Number(e.target.value) || 0; const calc = recalc(form.items, d, form.gstPercent); setForm(p => ({ ...p, discount: d, ...calc })); }} placeholder="0%" style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 8px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none", marginTop: 4 }} />
+                  {form.discount > 0 && <p style={{ margin: "3px 0 0", fontSize: 11, color: "#e65100", fontWeight: 600, fontFamily: "Space Mono, monospace" }}>= {fmtINR(Math.round((form.subtotal || 0) * form.discount / 100))}</p>}
                 </div>
                 <div>
                   <label style={{ color: T.muted, fontSize: 10, fontWeight: 600, textTransform: "uppercase" }}>GST ({form.gstPercent || 0}%)</label>
@@ -3756,7 +3964,7 @@ const SalesOrdersPage = ({ leads, quotations }) => {
 
 // ── ORDERS ───────────────────────────────────────────────────────────────────
 const fmtFull = (n) => { if (!n && n !== 0) return "₹0"; const abs = Math.abs(n); const sign = n < 0 ? "-" : ""; return `${sign}₹${abs.toLocaleString("en-IN")}`; };
-const ORDER_STAGES = ["Order Confirmed", "Production", "Delivery", "Payment Collected"];
+const ORDER_STAGES = ["Purchase Order", "Order Confirmed", "Production", "Delivery", "Payment Collected"];
 const Orders = ({ leads, payments, salesOrders: soList }) => {
   const stages = lsGet(LS_KEYS.leadStages, DEFAULT_LEAD_STAGES);
   const stageColor = Object.fromEntries(stages.map(s => [s.name, s.color]));
@@ -4802,7 +5010,7 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
     product: guessProduct("", (ml.ad_name || "") + " " + (ml.form_name || "")),
     products: [{ product: guessProduct("", (ml.ad_name || "") + " " + (ml.form_name || "")), qty: 0 }],
     qty: 0, value: 0,
-    type: "warm", stage: "Inquiry / Lead",
+    type: "warm", stage: "Inquiry",
     customerType: "Contractors & Builders",
     lastContact: (ml.created_time || new Date().toISOString()).slice(0, 10),
     nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
@@ -4861,7 +5069,7 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
           const g = k => cols[k] >= 0 ? v[cols[k]] || "" : "";
           const loc = g("location");
           const _prod = guessProduct("", g("product") + " " + g("notes"));
-          return { id: Date.now() + Math.random(), company: g("company") || g("contact"), contact: g("contact"), phone: g("phone"), email: g("email"), location: loc, product: _prod, products: [{ product: _prod, qty: 0 }], qty: 0, value: 0, type: "warm", stage: "Inquiry / Lead", customerType: "Contractors & Builders", lastContact: new Date().toISOString().slice(0, 10), nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10), notes: `[Meta Excel]\n${g("notes")}`.trim(), source: "meta", assignedTo: assignSalesperson(loc) };
+          return { id: Date.now() + Math.random(), company: g("company") || g("contact"), contact: g("contact"), phone: g("phone"), email: g("email"), location: loc, product: _prod, products: [{ product: _prod, qty: 0 }], qty: 0, value: 0, type: "warm", stage: "Inquiry", customerType: "Contractors & Builders", lastContact: new Date().toISOString().slice(0, 10), nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10), notes: `[Meta Excel]\n${g("notes")}`.trim(), source: "meta", assignedTo: assignSalesperson(loc) };
         }).filter(r => r.company);
         setParseStatus({ status: "done", count: rows.length });
         setStaged(rows);
@@ -5098,7 +5306,7 @@ const mapIndiaMartToCRM = (im) => {
     qty,
     value: qty * baseRate,
     type: "warm",
-    stage: "Inquiry / Lead",
+    stage: "Inquiry",
     customerType: "Contractors & Builders",
     lastContact: new Date().toISOString().slice(0, 10),
     nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
@@ -5697,7 +5905,7 @@ const IndiaMart = ({ leads, setLeads }) => {
     qty: 0,
     value: 0,
     type: classifyLeadType(im.SUBJECT, im.QUERY_MESSAGE),
-    stage: "Inquiry / Lead",
+    stage: "Inquiry",
     customerType: "Contractors & Builders",
     lastContact: im.QUERY_TIME?.slice(0, 10) || new Date().toISOString().slice(0, 10),
     nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
@@ -6593,6 +6801,627 @@ const UserManagement = () => {
 };
 
 // ── SETTINGS PAGE ────────────────────────────────────────────────────────────
+// ── EMAIL SETTINGS TAB ────────────────────────────────────────────────────────
+const EmailSettingsTab = () => {
+  const toast = useToast();
+  const [smtp, setSmtp] = useState(() => lsGet(LS_KEYS.smtpConfig, DEFAULT_SMTP_CONFIG));
+  const [templates, setTemplates] = useState(() => lsGet(LS_KEYS.emailTemplates, DEFAULT_EMAIL_TEMPLATES));
+  const [expandedTpl, setExpandedTpl] = useState(null);
+  const [editTpl, setEditTpl] = useState({});
+  const [previewTpl, setPreviewTpl] = useState(null);
+  const [showLog, setShowLog] = useState(false);
+  const emailLog = lsGet(LS_KEYS.emailLog, []);
+  const MERGE_TAGS = ["company", "contact", "amount", "date", "salesperson", "phone", "email", "quotationNo", "soNumber", "title", "priority", "source"];
+  const sampleData = { company: "NHAI - NH48 Project", contact: "Rajesh Kumar", amount: "₹34,00,000", date: "2026-03-22", salesperson: "Prashant Bhai", phone: "+91 98765 00001", email: "rajesh@nhai.gov.in", quotationNo: "TI-Q-2026-001", soNumber: "TI-SO-2026-001", title: "Follow-up call", priority: "High", source: "IndiaMart" };
+
+  const saveSmtp = () => { lsSet(LS_KEYS.smtpConfig, smtp); toast?.showToast("SMTP configuration saved", "success"); };
+  const testConnection = () => { toast?.showToast("Testing connection...", "info"); setTimeout(() => toast?.showToast("Connection successful (simulated)", "success"), 1200); };
+
+  const openEdit = (tpl) => { setExpandedTpl(tpl.id === expandedTpl ? null : tpl.id); setEditTpl({ ...tpl }); };
+  const saveTpl = () => {
+    const updated = templates.map(t => t.id === editTpl.id ? { ...editTpl, lastEdited: new Date().toISOString() } : t);
+    setTemplates(updated); lsSet(LS_KEYS.emailTemplates, updated);
+    toast?.showToast("Template saved", "success"); setExpandedTpl(null);
+  };
+  const toggleTpl = (id) => {
+    const updated = templates.map(t => t.id === id ? { ...t, enabled: !t.enabled } : t);
+    setTemplates(updated); lsSet(LS_KEYS.emailTemplates, updated);
+  };
+  const sendTest = () => {
+    const tpl = templates.find(t => t.id === editTpl.id);
+    if (!tpl) return;
+    const resolved = resolveTemplate(editTpl, sampleData);
+    simulateSendEmail("test@example.com", resolved.subject, resolved.body, { triggeredBy: "manual", templateId: tpl.id });
+    toast?.showToast("Test email sent (simulated) to test@example.com", "success");
+  };
+
+  const smtpField = (label, key, type = "text") => (
+    <div>
+      <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>{label}</label>
+      <input type={type} value={smtp[key] || ""} onChange={e => setSmtp({ ...smtp, [key]: type === "number" ? Number(e.target.value) : e.target.value })} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, outline: "none", fontFamily: "inherit" }} />
+    </div>
+  );
+
+  return (
+    <div>
+      {/* SMTP Configuration */}
+      <Card style={{ padding: 20, marginBottom: 20 }}>
+        <h3 style={{ color: T.text, fontSize: 15, fontWeight: 700, margin: "0 0 14px" }}>SMTP Configuration</h3>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 14 }}>
+          {smtpField("SMTP Host", "host")}
+          {smtpField("Port", "port", "number")}
+          <div>
+            <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Encryption</label>
+            <select value={smtp.encryption} onChange={e => setSmtp({ ...smtp, encryption: e.target.value })} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+              <option value="tls">TLS</option><option value="ssl">SSL</option><option value="none">None</option>
+            </select>
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+          {smtpField("Username / Email", "username")}
+          {smtpField("Password", "password", "password")}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+          {smtpField("From Name", "fromName")}
+          {smtpField("From Email", "fromEmail")}
+        </div>
+        <div style={{ display: "flex", gap: 10 }}>
+          <Btn onClick={saveSmtp}>Save SMTP Config</Btn>
+          <Btn variant="ghost" onClick={testConnection}>Test Connection</Btn>
+        </div>
+      </Card>
+
+      {/* Email Templates */}
+      <Card style={{ padding: 20, marginBottom: 20 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+          <h3 style={{ color: T.text, fontSize: 15, fontWeight: 700, margin: 0 }}>Email Templates ({templates.length})</h3>
+          <button onClick={() => setShowLog(!showLog)} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "6px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
+            {showLog ? "Templates" : `Email Log (${emailLog.length})`}
+          </button>
+        </div>
+
+        {showLog ? (
+          <div>
+            {emailLog.length === 0 ? <p style={{ color: T.muted, fontSize: 13, textAlign: "center", padding: 20 }}>No emails sent yet.</p> : (
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead><tr>
+                  {["Time", "Template", "To", "Subject", "Status", "Triggered By"].map(h => <th key={h} style={{ padding: "8px 10px", textAlign: "left", fontSize: 10, fontWeight: 700, color: T.muted, textTransform: "uppercase", borderBottom: `1px solid ${T.border}` }}>{h}</th>)}
+                </tr></thead>
+                <tbody>{emailLog.slice(0, 50).map(log => (
+                  <tr key={log.id}>
+                    <td style={{ padding: "6px 10px", fontSize: 11, color: T.muted, borderBottom: `1px solid ${T.border}08` }}>{new Date(log.timestamp).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+                    <td style={{ padding: "6px 10px", fontSize: 12, color: T.text, borderBottom: `1px solid ${T.border}08` }}>{log.templateId || "—"}</td>
+                    <td style={{ padding: "6px 10px", fontSize: 12, color: T.text, borderBottom: `1px solid ${T.border}08` }}>{log.to}</td>
+                    <td style={{ padding: "6px 10px", fontSize: 12, color: T.text, borderBottom: `1px solid ${T.border}08`, maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{log.subject}</td>
+                    <td style={{ padding: "6px 10px", borderBottom: `1px solid ${T.border}08` }}><span style={{ background: `${T.green}20`, color: T.green, padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 600 }}>{log.status}</span></td>
+                    <td style={{ padding: "6px 10px", fontSize: 11, color: T.muted, borderBottom: `1px solid ${T.border}08` }}>{log.triggeredBy}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            )}
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {templates.map(tpl => (
+              <div key={tpl.id}>
+                <div onClick={() => openEdit(tpl)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: expandedTpl === tpl.id ? `${T.accent}08` : T.surface, border: `1px solid ${expandedTpl === tpl.id ? T.accent + "30" : T.border}`, borderRadius: 8, cursor: "pointer" }}>
+                  <MailOpen size={14} color={tpl.enabled ? T.accent : T.muted} />
+                  <div style={{ flex: 1 }}>
+                    <span style={{ color: T.text, fontSize: 13, fontWeight: 600 }}>{tpl.name}</span>
+                    <span style={{ color: T.muted, fontSize: 11, marginLeft: 10 }}>{tpl.subject.substring(0, 50)}{tpl.subject.length > 50 ? "..." : ""}</span>
+                  </div>
+                  <button onClick={e => { e.stopPropagation(); toggleTpl(tpl.id); }} style={{ background: tpl.enabled ? `${T.green}20` : `${T.hot}20`, border: "none", borderRadius: 12, padding: "3px 10px", cursor: "pointer", color: tpl.enabled ? T.green : T.hot, fontSize: 10, fontWeight: 700 }}>{tpl.enabled ? "ON" : "OFF"}</button>
+                  <ChevronRight size={14} color={T.muted} style={{ transform: expandedTpl === tpl.id ? "rotate(90deg)" : "none", transition: "0.2s" }} />
+                </div>
+                {expandedTpl === tpl.id && (
+                  <div style={{ padding: 16, marginTop: 4, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8 }}>
+                    <div style={{ marginBottom: 10 }}>
+                      <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Subject</label>
+                      <input value={editTpl.subject || ""} onChange={e => setEditTpl({ ...editTpl, subject: e.target.value })} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, outline: "none", fontFamily: "inherit" }} />
+                    </div>
+                    <div style={{ marginBottom: 8 }}>
+                      <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Merge Tags</label>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                        {MERGE_TAGS.map(tag => <button key={tag} onClick={() => setEditTpl({ ...editTpl, body: (editTpl.body || "") + `{{${tag}}}` })} style={{ background: T.accentDim, border: `1px solid ${T.accent}20`, borderRadius: 4, padding: "2px 8px", cursor: "pointer", color: T.accent, fontSize: 10, fontFamily: "monospace" }}>{`{{${tag}}}`}</button>)}
+                      </div>
+                    </div>
+                    <div style={{ marginBottom: 10 }}>
+                      <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Body (HTML)</label>
+                      <textarea value={editTpl.body || ""} onChange={e => setEditTpl({ ...editTpl, body: e.target.value })} rows={10} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, outline: "none", fontFamily: "monospace", resize: "vertical" }} />
+                    </div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <Btn onClick={saveTpl}>Save Template</Btn>
+                      <Btn variant="ghost" onClick={() => setPreviewTpl(editTpl)}>Preview</Btn>
+                      <Btn variant="ghost" onClick={sendTest}>Send Test</Btn>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* Preview Modal */}
+      {previewTpl && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setPreviewTpl(null)}>
+          <Card style={{ width: 700, maxHeight: "85vh", overflow: "auto", padding: 0 }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: `1px solid ${T.border}` }}>
+              <div><p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: 0 }}>Email Preview</p><p style={{ color: T.muted, fontSize: 12, margin: "2px 0 0" }}>Subject: {resolveTemplate(previewTpl, sampleData).subject}</p></div>
+              <button onClick={() => setPreviewTpl(null)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+            </div>
+            <div style={{ padding: 20, background: "#fff", color: "#222", fontSize: 14, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: resolveTemplate(previewTpl, sampleData).body }} />
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── WORKFLOWS PAGE ────────────────────────────────────────────────────────────
+const WorkflowsPage = () => {
+  const { canEdit } = useAuth();
+  const toast = useToast();
+  const [workflows, setWorkflows] = useState(() => lsGet(LS_KEYS.workflows, DEFAULT_WORKFLOWS));
+  const [workflowLog] = useState(() => lsGet(LS_KEYS.workflowLog, []));
+  const [search, setSearch] = useState("");
+  const [filterTrigger, setFilterTrigger] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [expandedWf, setExpandedWf] = useState(null);
+
+  const toggleWorkflow = (id) => {
+    if (!canEdit("workflows")) { toast?.showToast("No permission to edit workflows", "error"); return; }
+    const updated = workflows.map(w => w.id === id ? { ...w, enabled: !w.enabled } : w);
+    setWorkflows(updated); lsSet(LS_KEYS.workflows, updated);
+    const wf = updated.find(w => w.id === id);
+    toast?.showToast(`Workflow "${wf.name}" ${wf.enabled ? "enabled" : "disabled"}`, "success");
+  };
+
+  const filtered = workflows.filter(w => {
+    const s = search.toLowerCase();
+    const matchSearch = !s || w.name.toLowerCase().includes(s) || w.trigger.toLowerCase().includes(s);
+    const matchTrigger = filterTrigger === "all" || w.trigger === filterTrigger;
+    const matchStatus = filterStatus === "all" || (filterStatus === "enabled" ? w.enabled : !w.enabled);
+    return matchSearch && matchTrigger && matchStatus;
+  });
+
+  const activeCount = workflows.filter(w => w.enabled).length;
+  const totalRuns = workflows.reduce((s, w) => s + (w.runCount || 0), 0);
+  const emailsSent = lsGet(LS_KEYS.emailLog, []).filter(e => e.triggeredBy === "workflow").length;
+  const last24h = workflowLog.filter(l => Date.now() - new Date(l.timestamp).getTime() < 86400000).length;
+
+  const triggerColor = { lead_created: T.green, lead_stage_changed: T.accent, lead_assigned: T.cyan, followup_overdue: T.hot, quotation_created: T.warm, quotation_accepted: T.green, salesorder_created: T.accent, invoice_generated: T.purple, payment_received: T.green, payment_overdue: T.hot, delivery_scheduled: T.cyan, sitevisit_scheduled: T.purple, task_created: T.warm, task_overdue: T.hot, contact_created: T.accent, opportunity_won: T.green, opportunity_lost: T.hot, monthly_report: T.muted, data_import: T.cyan };
+
+  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 10, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
+  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ marginBottom: 20 }}>
+        <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Workflows</h2>
+        <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Automate actions on record changes — emails, notifications, field updates</p>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 18 }}>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.accent}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Total Workflows</p>
+          <p style={{ color: T.accent, fontSize: 26, fontWeight: 800, margin: "8px 0 0" }}>{workflows.length}</p>
+        </Card>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.green}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Active</p>
+          <p style={{ color: T.green, fontSize: 26, fontWeight: 800, margin: "8px 0 0" }}>{activeCount}</p>
+        </Card>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.purple}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Emails Sent</p>
+          <p style={{ color: T.purple, fontSize: 26, fontWeight: 800, margin: "8px 0 0" }}>{emailsSent}</p>
+        </Card>
+        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.warm}` }}>
+          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Last 24h Runs</p>
+          <p style={{ color: T.warm, fontSize: 26, fontWeight: 800, margin: "8px 0 0" }}>{last24h}</p>
+        </Card>
+      </div>
+
+      <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
+          <Search size={14} color={T.muted} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search workflows..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterTrigger} onChange={e => setFilterTrigger(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Triggers</option>
+          {Object.entries(WORKFLOW_TRIGGERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Status</option>
+          <option value="enabled">Enabled</option>
+          <option value="disabled">Disabled</option>
+        </select>
+      </div>
+
+      <Card style={{ overflow: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr>
+            {["#", "Workflow", "Trigger", "Action", "Status", "Runs", "Last Run", ""].map(h => <th key={h} style={thS}>{h}</th>)}
+          </tr></thead>
+          <tbody>
+            {filtered.map(wf => {
+              const logs = workflowLog.filter(l => l.workflowId === wf.id).slice(0, 5);
+              return (
+                <Fragment key={wf.id}>
+                  <tr style={{ cursor: "pointer" }} onClick={() => setExpandedWf(expandedWf === wf.id ? null : wf.id)}>
+                    <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontSize: 11, color: T.muted }}>{wf.id}</td>
+                    <td style={tdS}><span style={{ fontWeight: 600 }}>{wf.name}</span></td>
+                    <td style={tdS}><span style={{ background: `${triggerColor[wf.trigger] || T.accent}18`, color: triggerColor[wf.trigger] || T.accent, padding: "3px 10px", borderRadius: 20, fontSize: 10, fontWeight: 600 }}>{WORKFLOW_TRIGGERS[wf.trigger] || wf.trigger}</span></td>
+                    <td style={tdS}><span style={{ color: T.muted, fontSize: 12 }}>{wf.actions.map(a => a.type === "send_email" ? `Email: ${a.templateId}` : a.type).join(", ")}</span></td>
+                    <td style={tdS}>
+                      <button onClick={e => { e.stopPropagation(); toggleWorkflow(wf.id); }} style={{ background: wf.enabled ? `${T.green}20` : `${T.hot}20`, border: "none", borderRadius: 12, padding: "3px 12px", cursor: "pointer", color: wf.enabled ? T.green : T.hot, fontSize: 10, fontWeight: 700 }}>{wf.enabled ? "ACTIVE" : "OFF"}</button>
+                    </td>
+                    <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{wf.runCount || 0}</td>
+                    <td style={{ ...tdS, fontSize: 11, color: T.muted }}>{wf.lastRun ? new Date(wf.lastRun).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}</td>
+                    <td style={tdS}><ChevronRight size={14} color={T.muted} style={{ transform: expandedWf === wf.id ? "rotate(90deg)" : "none", transition: "0.2s" }} /></td>
+                  </tr>
+                  {expandedWf === wf.id && logs.length > 0 && (
+                    <tr><td colSpan={8} style={{ padding: "0 20px 12px 40px", background: `${T.accent}05` }}>
+                      <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", margin: "8px 0 6px" }}>Recent Executions</p>
+                      {logs.map((log, i) => (
+                        <div key={i} style={{ display: "flex", gap: 10, alignItems: "center", padding: "4px 0", fontSize: 11 }}>
+                          <span style={{ color: T.muted }}>{new Date(log.timestamp).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                          <span style={{ background: `${log.status === "success" ? T.green : T.warm}20`, color: log.status === "success" ? T.green : T.warm, padding: "1px 8px", borderRadius: 8, fontSize: 9, fontWeight: 700 }}>{log.status}</span>
+                          <span style={{ color: T.text }}>{log.actions?.map(a => a.detail).join(" | ")}</span>
+                        </div>
+                      ))}
+                    </td></tr>
+                  )}
+                </Fragment>
+              );
+            })}
+            {filtered.length === 0 && <tr><td colSpan={8} style={{ padding: 32, textAlign: "center", color: T.muted }}>No workflows match your filters.</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
+};
+
+// ── CALENDAR PAGE ─────────────────────────────────────────────────────────────
+const EVENT_TYPES = {
+  meeting: { label: "Meeting", color: "#1a8cff", icon: Users },
+  call: { label: "Call", color: "#00d97e", icon: PhoneCall },
+  followup: { label: "Follow-up", color: "#ff8c00", icon: Bell },
+  sitevisit: { label: "Site Visit", color: "#9b5de5", icon: MapPin },
+  delivery: { label: "Delivery", color: "#00c8e0", icon: Truck },
+  custom: { label: "Custom", color: "#6b8aaa", icon: Tag },
+};
+
+const getDaysInMonth = (year, month) => {
+  const first = new Date(year, month, 1);
+  const startDay = (first.getDay() + 6) % 7; // Monday=0
+  const days = [];
+  for (let i = -startDay; i < 42 - startDay; i++) { days.push(new Date(year, month, 1 + i)); }
+  return days;
+};
+
+const getWeekDays = (date) => {
+  const d = new Date(date);
+  const day = (d.getDay() + 6) % 7;
+  const mon = new Date(d); mon.setDate(d.getDate() - day);
+  return Array.from({ length: 7 }, (_, i) => { const dd = new Date(mon); dd.setDate(mon.getDate() + i); return dd; });
+};
+
+const expandRecurring = (events, rangeStart, rangeEnd) => {
+  const result = [];
+  events.forEach(ev => {
+    if (!ev.recurrence) { result.push(ev); return; }
+    const start = new Date(ev.start);
+    const end = ev.recurrence.endDate ? new Date(ev.recurrence.endDate) : rangeEnd;
+    const dur = new Date(ev.end).getTime() - start.getTime();
+    let cur = new Date(start);
+    while (cur <= end && cur <= rangeEnd) {
+      if (cur >= rangeStart) {
+        result.push({ ...ev, start: cur.toISOString(), end: new Date(cur.getTime() + dur).toISOString(), isRecurrenceInstance: true, originalId: ev.id });
+      }
+      if (ev.recurrence.freq === "daily") cur.setDate(cur.getDate() + (ev.recurrence.interval || 1));
+      else if (ev.recurrence.freq === "weekly") cur.setDate(cur.getDate() + 7 * (ev.recurrence.interval || 1));
+      else if (ev.recurrence.freq === "monthly") cur.setMonth(cur.getMonth() + (ev.recurrence.interval || 1));
+      else break;
+    }
+  });
+  return result;
+};
+
+const isSameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+const CalendarPage = ({ calendarEvents, setCalendarEvents, leads }) => {
+  const { currentUser, canEdit } = useAuth();
+  const toast = useToast();
+  const [viewMode, setViewMode] = useState("month");
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [showModal, setShowModal] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [filterTeam, setFilterTeam] = useState("all");
+  const [filterType, setFilterType] = useState("all");
+  const team = getSalesTeam();
+
+  const [form, setForm] = useState({});
+  const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  const openNew = (startDate) => {
+    const dt = startDate || new Date();
+    setForm({ title: "", type: "meeting", start: dt.toISOString().slice(0, 16), end: new Date(dt.getTime() + 3600000).toISOString().slice(0, 16), allDay: false, assignedTo: currentUser.username, linkedType: "", linkedLabel: "", recurrence: null, notes: "", color: "" });
+    setEditingEvent(null); setShowModal(true);
+  };
+  const openEdit = (ev) => {
+    setForm({ ...ev, start: (ev.start || "").slice(0, 16), end: (ev.end || "").slice(0, 16), linkedType: ev.linkedEntity?.type || "", linkedLabel: ev.linkedEntity?.label || "", recurrence: ev.recurrence || null });
+    setEditingEvent(ev); setShowModal(true);
+  };
+  const saveEvent = () => {
+    if (!form.title.trim()) { toast?.showToast("Title required", "error"); return; }
+    const ev = { ...form, id: editingEvent?.id || Date.now(), linkedEntity: form.linkedType ? { type: form.linkedType, label: form.linkedLabel } : null, createdBy: currentUser.username, createdAt: editingEvent?.createdAt || new Date().toISOString() };
+    delete ev.linkedType; delete ev.linkedLabel;
+    if (editingEvent) {
+      setCalendarEvents(prev => prev.map(e => e.id === editingEvent.id ? ev : e));
+      toast?.showToast("Event updated", "success");
+    } else {
+      setCalendarEvents(prev => [...prev, ev]);
+      toast?.showToast("Event created", "success");
+      if (ev.type === "sitevisit") executeWorkflows("sitevisit_scheduled", { company: ev.linkedEntity?.label || ev.title, contact: "", date: ev.start?.slice(0, 10), salesperson: team.find(t => t.id === ev.assignedTo)?.name || "" }, toast?.showToast);
+      if (ev.type === "delivery") executeWorkflows("delivery_scheduled", { company: ev.linkedEntity?.label || ev.title, date: ev.start?.slice(0, 10) }, toast?.showToast);
+    }
+    setShowModal(false);
+  };
+  const deleteEvent = (id) => { setCalendarEvents(prev => prev.filter(e => e.id !== id)); toast?.showToast("Event deleted", "success"); setShowModal(false); };
+
+  const rangeStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+  const rangeEnd = new Date(currentDate.getFullYear(), currentDate.getMonth() + 2, 0);
+  const expanded = expandRecurring(calendarEvents.filter(ev => {
+    if (filterTeam !== "all" && ev.assignedTo !== filterTeam) return false;
+    if (filterType !== "all" && ev.type !== filterType) return false;
+    return true;
+  }), rangeStart, rangeEnd);
+
+  const eventsForDate = (date) => expanded.filter(ev => isSameDay(new Date(ev.start), date));
+  const evtColor = (ev) => ev.color || EVENT_TYPES[ev.type]?.color || T.accent;
+
+  const prev = () => {
+    const d = new Date(currentDate);
+    if (viewMode === "month") d.setMonth(d.getMonth() - 1);
+    else if (viewMode === "week") d.setDate(d.getDate() - 7);
+    else d.setDate(d.getDate() - 1);
+    setCurrentDate(d);
+  };
+  const next = () => {
+    const d = new Date(currentDate);
+    if (viewMode === "month") d.setMonth(d.getMonth() + 1);
+    else if (viewMode === "week") d.setDate(d.getDate() + 7);
+    else d.setDate(d.getDate() + 1);
+    setCurrentDate(d);
+  };
+
+  const today = new Date();
+  const monthDays = getDaysInMonth(currentDate.getFullYear(), currentDate.getMonth());
+  const weekDays = getWeekDays(currentDate);
+  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+  // Agenda: next 30 days of events sorted
+  const agendaStart = new Date(today); agendaStart.setHours(0, 0, 0, 0);
+  const agendaEnd = new Date(today); agendaEnd.setDate(agendaEnd.getDate() + 30);
+  const agendaEvents = expandRecurring(calendarEvents.filter(ev => {
+    if (filterTeam !== "all" && ev.assignedTo !== filterTeam) return false;
+    if (filterType !== "all" && ev.type !== filterType) return false;
+    return true;
+  }), agendaStart, agendaEnd).filter(ev => new Date(ev.start) >= agendaStart).sort((a, b) => new Date(a.start) - new Date(b.start));
+
+  return (
+    <div style={{ padding: 24 }}>
+      {/* Toolbar */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Calendar</h2>
+          <button onClick={() => setCurrentDate(new Date())} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "6px 12px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 700, fontFamily: "inherit" }}>Today</button>
+          <button onClick={prev} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: T.text }}><ChevronLeft size={16} /></button>
+          <button onClick={next} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: T.text }}><ChevronRight size={16} /></button>
+          <span style={{ color: T.text, fontSize: 16, fontWeight: 700 }}>{currentDate.toLocaleString("en-IN", viewMode === "month" ? { month: "long", year: "numeric" } : viewMode === "day" ? { weekday: "long", day: "numeric", month: "long", year: "numeric" } : { month: "long", year: "numeric" })}</span>
+        </div>
+        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          {["month", "week", "day", "agenda"].map(v => (
+            <button key={v} onClick={() => setViewMode(v)} style={{ background: viewMode === v ? T.accent : T.surface, border: `1px solid ${viewMode === v ? T.accent : T.border}`, borderRadius: 8, padding: "6px 12px", cursor: "pointer", color: viewMode === v ? "#fff" : T.text, fontSize: 11, fontWeight: 600, fontFamily: "inherit", textTransform: "capitalize" }}>{v}</button>
+          ))}
+          <select value={filterTeam} onChange={e => setFilterTeam(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 10px", color: T.text, fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}>
+            <option value="all">All Team</option>
+            {team.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+          <select value={filterType} onChange={e => setFilterType(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 10px", color: T.text, fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}>
+            <option value="all">All Types</option>
+            {Object.entries(EVENT_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select>
+          {canEdit("calendar") && <Btn onClick={() => openNew()}><Plus size={14} /> New Event</Btn>}
+        </div>
+      </div>
+
+      {/* Month View */}
+      {viewMode === "month" && (
+        <Card style={{ padding: 0, overflow: "hidden" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)" }}>
+            {dayNames.map(d => <div key={d} style={{ padding: "8px 0", textAlign: "center", fontSize: 10, fontWeight: 700, color: T.muted, textTransform: "uppercase", borderBottom: `1px solid ${T.border}`, background: T.surface }}>{d}</div>)}
+            {monthDays.map((day, i) => {
+              const isCurrentMonth = day.getMonth() === currentDate.getMonth();
+              const isToday = isSameDay(day, today);
+              const dayEvts = eventsForDate(day);
+              return (
+                <div key={i} onClick={() => { setCurrentDate(day); setViewMode("day"); }} style={{ minHeight: 90, padding: 4, borderRight: (i + 1) % 7 !== 0 ? `1px solid ${T.border}20` : "none", borderBottom: `1px solid ${T.border}20`, cursor: "pointer", background: isToday ? `${T.accent}08` : "transparent" }}>
+                  <div style={{ fontSize: 12, fontWeight: isToday ? 800 : 500, color: isCurrentMonth ? (isToday ? T.accent : T.text) : `${T.muted}60`, textAlign: "right", padding: "2px 4px" }}>
+                    {isToday ? <span style={{ background: T.accent, color: "#fff", borderRadius: "50%", width: 22, height: 22, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>{day.getDate()}</span> : day.getDate()}
+                  </div>
+                  {dayEvts.slice(0, 3).map((ev, j) => (
+                    <div key={j} onClick={e => { e.stopPropagation(); openEdit(ev); }} style={{ background: `${evtColor(ev)}25`, color: evtColor(ev), fontSize: 9, padding: "1px 4px", borderRadius: 3, marginBottom: 1, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", fontWeight: 600, borderLeft: `2px solid ${evtColor(ev)}`, cursor: "pointer" }}>{ev.title}</div>
+                  ))}
+                  {dayEvts.length > 3 && <div style={{ fontSize: 9, color: T.muted, textAlign: "center" }}>+{dayEvts.length - 3} more</div>}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
+      {/* Week View */}
+      {viewMode === "week" && (
+        <Card style={{ padding: 0, overflow: "auto", maxHeight: "70vh" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "60px repeat(7, 1fr)" }}>
+            <div style={{ padding: 8, borderBottom: `1px solid ${T.border}`, background: T.surface }} />
+            {weekDays.map((d, i) => (
+              <div key={i} style={{ padding: 8, textAlign: "center", fontSize: 11, fontWeight: 700, color: isSameDay(d, today) ? T.accent : T.muted, borderBottom: `1px solid ${T.border}`, background: T.surface }}>
+                {dayNames[i]}<br/><span style={{ fontSize: 16, fontWeight: 800, color: isSameDay(d, today) ? T.accent : T.text }}>{d.getDate()}</span>
+              </div>
+            ))}
+            {Array.from({ length: 12 }, (_, h) => h + 7).map(hour => (
+              <Fragment key={hour}>
+                <div style={{ padding: "4px 8px", fontSize: 10, color: T.muted, textAlign: "right", borderRight: `1px solid ${T.border}20`, borderBottom: `1px solid ${T.border}10`, height: 50 }}>{hour}:00</div>
+                {weekDays.map((d, di) => {
+                  const dayEvts = eventsForDate(d).filter(ev => { const h2 = new Date(ev.start).getHours(); return h2 >= hour && h2 < hour + 1; });
+                  return (
+                    <div key={di} onClick={() => { const dt = new Date(d); dt.setHours(hour, 0, 0, 0); openNew(dt); }} style={{ borderRight: di < 6 ? `1px solid ${T.border}10` : "none", borderBottom: `1px solid ${T.border}10`, height: 50, padding: 2, cursor: "pointer", position: "relative" }}>
+                      {dayEvts.map((ev, j) => (
+                        <div key={j} onClick={e => { e.stopPropagation(); openEdit(ev); }} style={{ background: `${evtColor(ev)}30`, color: evtColor(ev), fontSize: 9, padding: "2px 4px", borderRadius: 3, borderLeft: `2px solid ${evtColor(ev)}`, fontWeight: 600, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", cursor: "pointer" }}>{ev.title}</div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </Fragment>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Day View */}
+      {viewMode === "day" && (
+        <Card style={{ padding: 0, overflow: "auto", maxHeight: "70vh" }}>
+          <div style={{ padding: "12px 16px", borderBottom: `1px solid ${T.border}`, background: T.surface }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: T.text }}>{currentDate.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+          </div>
+          {Array.from({ length: 14 }, (_, h) => h + 7).map(hour => {
+            const dayEvts = eventsForDate(currentDate).filter(ev => { const h2 = new Date(ev.start).getHours(); return h2 >= hour && h2 < hour + 1; });
+            return (
+              <div key={hour} onClick={() => { const dt = new Date(currentDate); dt.setHours(hour, 0, 0, 0); openNew(dt); }} style={{ display: "flex", borderBottom: `1px solid ${T.border}10`, minHeight: 55, cursor: "pointer" }}>
+                <div style={{ width: 60, padding: "4px 8px", fontSize: 11, color: T.muted, textAlign: "right", borderRight: `1px solid ${T.border}20`, flexShrink: 0 }}>{hour}:00</div>
+                <div style={{ flex: 1, padding: 4 }}>
+                  {dayEvts.map((ev, j) => {
+                    const member = team.find(m => m.id === ev.assignedTo);
+                    return (
+                      <div key={j} onClick={e => { e.stopPropagation(); openEdit(ev); }} style={{ display: "flex", alignItems: "center", gap: 8, background: `${evtColor(ev)}15`, border: `1px solid ${evtColor(ev)}30`, borderRadius: 6, padding: "6px 10px", marginBottom: 2, cursor: "pointer" }}>
+                        <div style={{ width: 24, height: 24, borderRadius: "50%", background: member?.color || T.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 800, color: "#fff", flexShrink: 0 }}>{member?.avatar || "?"}</div>
+                        <div style={{ flex: 1 }}>
+                          <span style={{ color: evtColor(ev), fontSize: 12, fontWeight: 700 }}>{ev.title}</span>
+                          <span style={{ color: T.muted, fontSize: 10, marginLeft: 8 }}>{new Date(ev.start).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} - {new Date(ev.end).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
+                        </div>
+                        <span style={{ background: `${evtColor(ev)}25`, color: evtColor(ev), padding: "2px 8px", borderRadius: 10, fontSize: 9, fontWeight: 600 }}>{EVENT_TYPES[ev.type]?.label || ev.type}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </Card>
+      )}
+
+      {/* Agenda View */}
+      {viewMode === "agenda" && (
+        <Card style={{ padding: 16, maxHeight: "70vh", overflow: "auto" }}>
+          {agendaEvents.length === 0 ? <p style={{ color: T.muted, textAlign: "center", padding: 32 }}>No upcoming events in the next 30 days.</p> : (
+            (() => {
+              let lastDate = "";
+              return agendaEvents.map((ev, i) => {
+                const dateStr = new Date(ev.start).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+                const showHeader = dateStr !== lastDate;
+                lastDate = dateStr;
+                const member = team.find(m => m.id === ev.assignedTo);
+                return (
+                  <Fragment key={i}>
+                    {showHeader && <div style={{ padding: "10px 0 6px", color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", borderBottom: `1px solid ${T.border}20`, marginTop: i > 0 ? 8 : 0 }}>{dateStr}</div>}
+                    <div onClick={() => openEdit(ev)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 12px", borderRadius: 8, cursor: "pointer", background: `${evtColor(ev)}05`, marginBottom: 4 }}>
+                      <div style={{ width: 4, height: 36, borderRadius: 2, background: evtColor(ev), flexShrink: 0 }} />
+                      <div style={{ flex: 1 }}>
+                        <span style={{ color: T.text, fontSize: 13, fontWeight: 600 }}>{ev.title}</span>
+                        <br/><span style={{ color: T.muted, fontSize: 11 }}>{new Date(ev.start).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} - {new Date(ev.end).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
+                        {ev.linkedEntity && <span style={{ color: T.accent, fontSize: 10, marginLeft: 8 }}>{ev.linkedEntity.label}</span>}
+                      </div>
+                      {member && <div style={{ width: 24, height: 24, borderRadius: "50%", background: member.color, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 800, color: "#fff" }}>{member.avatar}</div>}
+                      <span style={{ background: `${evtColor(ev)}20`, color: evtColor(ev), padding: "2px 8px", borderRadius: 10, fontSize: 9, fontWeight: 600 }}>{EVENT_TYPES[ev.type]?.label}</span>
+                    </div>
+                  </Fragment>
+                );
+              });
+            })()
+          )}
+        </Card>
+      )}
+
+      {/* Event Modal */}
+      {showModal && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
+          <Card style={{ width: 560, maxHeight: "85vh", overflow: "auto", padding: 24 }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+              <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{editingEvent ? "Edit Event" : "New Event"}</h3>
+              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+            </div>
+            <div style={{ display: "grid", gap: 12 }}>
+              <Input label="Title" value={form.title || ""} onChange={e => f("title", e.target.value)} placeholder="Event title..." />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Type</label>
+                  <select value={form.type || "meeting"} onChange={e => f("type", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+                    {Object.entries(EVENT_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Assigned To</label>
+                  <select value={form.assignedTo || ""} onChange={e => f("assignedTo", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+                    {team.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <Input label="Start" type="datetime-local" value={form.start || ""} onChange={e => f("start", e.target.value)} />
+                <Input label="End" type="datetime-local" value={form.end || ""} onChange={e => f("end", e.target.value)} />
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 6, color: T.text, fontSize: 13, cursor: "pointer" }}>
+                  <input type="checkbox" checked={form.allDay || false} onChange={e => f("allDay", e.target.checked)} /> All Day
+                </label>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Link to Record</label>
+                  <select value={form.linkedType || ""} onChange={e => f("linkedType", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+                    <option value="">None</option>
+                    <option value="lead">Lead</option><option value="opportunity">Opportunity</option><option value="contact">Contact</option>
+                    <option value="quotation">Quotation</option><option value="salesorder">Sales Order</option><option value="order">Order</option>
+                  </select>
+                </div>
+                <Input label="Record Name" value={form.linkedLabel || ""} onChange={e => f("linkedLabel", e.target.value)} placeholder="Company or record..." />
+              </div>
+              <div>
+                <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Recurrence</label>
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <select value={form.recurrence?.freq || ""} onChange={e => f("recurrence", e.target.value ? { freq: e.target.value, interval: 1, endDate: "" } : null)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+                    <option value="">None</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option>
+                  </select>
+                  {form.recurrence && <Input label="" type="date" value={form.recurrence.endDate || ""} onChange={e => f("recurrence", { ...form.recurrence, endDate: e.target.value })} placeholder="End date" />}
+                </div>
+              </div>
+              <Input label="Notes" value={form.notes || ""} onChange={e => f("notes", e.target.value)} placeholder="Optional notes..." />
+            </div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 18 }}>
+              {editingEvent && <Btn variant="danger" onClick={() => deleteEvent(editingEvent.id)}>Delete</Btn>}
+              <Btn variant="ghost" onClick={() => setShowModal(false)}>Cancel</Btn>
+              <Btn onClick={saveEvent}>{editingEvent ? "Save Changes" : "Create Event"}</Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const SettingsPage = ({ aiProps }) => {
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("company");
@@ -6619,6 +7448,11 @@ const SettingsPage = ({ aiProps }) => {
     { id: "notifications", label: "Notifications", icon: Bell },
     { id: "users", label: "User Management", icon: UserCog },
     { id: "terms", label: "Terms & Conditions", icon: FileText },
+    { id: "email", label: "Email", icon: Mail },
+    { id: "roles", label: "Roles & Hierarchy", icon: Crown },
+    { id: "numbering", label: "Auto-Numbering", icon: Hash },
+    { id: "loginhistory", label: "Login History", icon: Shield },
+    { id: "recurring", label: "Recurring Invoices", icon: Repeat },
     { id: "ai", label: "AI", icon: Bot },
   ];
 
@@ -6916,7 +7750,65 @@ const SettingsPage = ({ aiProps }) => {
         </div>
       )}
 
+      {/* ─── Email Tab ─── */}
+      {activeTab === "email" && <EmailSettingsTab />}
+
+      {/* ─── Roles & Hierarchy Tab ─── */}
+      {activeTab === "roles" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <Card style={{ padding: 24 }}>
+            <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: "0 0 16px" }}>User Roles Hierarchy</h3>
+            <p style={{ color: T.muted, fontSize: 12, marginBottom: 16 }}>Define who can see what. Higher roles can see all data from lower roles.</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {Object.entries(USER_ROLES_HIERARCHY).map(([key, role]) => (
+                <div key={key} style={{ display: "flex", alignItems: "center", gap: 14, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, padding: "14px 18px" }}>
+                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: `${T.accent}20`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <Crown size={16} color={role.level === 1 ? "#ffd700" : role.level === 2 ? "#c0c0c0" : T.accent} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: 0 }}>{role.label}</p>
+                    <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>Level {role.level} · {role.canSeeAll ? "Can see all team data" : "Can see own data only"}</p>
+                  </div>
+                  <span style={{ color: T.muted, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{key}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 16, padding: 14, background: `${T.accent}08`, border: `1px solid ${T.accent}20`, borderRadius: 8 }}>
+              <p style={{ color: T.accent, fontSize: 12, fontWeight: 600, margin: "0 0 6px" }}>Sharing Rules</p>
+              <ul style={{ color: T.muted, fontSize: 11, margin: 0, paddingLeft: 16, lineHeight: 1.8 }}>
+                <li><strong>CEO</strong> sees all leads, orders, reports across entire organization</li>
+                <li><strong>Sales Manager</strong> sees their team's data + shared records</li>
+                <li><strong>Sales Person</strong> sees only their own assigned leads and records</li>
+                <li>Records can be shared up the hierarchy automatically</li>
+                <li>Admin can override visibility per user in User Management</li>
+              </ul>
+            </div>
+          </Card>
+          <Card style={{ padding: 24 }}>
+            <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: "0 0 12px" }}>Profile Templates</h3>
+            <p style={{ color: T.muted, fontSize: 12, marginBottom: 14 }}>Default permission sets for each role. Customize per user in User Management.</p>
+            {Object.entries(DEFAULT_PERMISSIONS_V2).map(([key, perms]) => (
+              <div key={key} style={{ marginBottom: 12, padding: 12, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8 }}>
+                <p style={{ color: T.text, fontSize: 13, fontWeight: 700, margin: "0 0 4px", textTransform: "capitalize" }}>{key}</p>
+                <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>View: {perms.viewPages.join(", ")}</p>
+                <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>Edit: {perms.editPages.join(", ")}</p>
+                <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>Export: {perms.canExport ? "Yes" : "No"} · Role: {perms.role}</p>
+              </div>
+            ))}
+          </Card>
+        </div>
+      )}
+
       {/* ─── AI Tab ─── */}
+      {/* ─── Auto-Numbering Tab ─── */}
+      {activeTab === "numbering" && <ModuleNumberingSettings />}
+
+      {/* ─── Login History Tab ─── */}
+      {activeTab === "loginhistory" && <LoginHistoryTab />}
+
+      {/* ─── Recurring Invoices Tab ─── */}
+      {activeTab === "recurring" && <RecurringInvoicesTab />}
+
       {activeTab === "ai" && (
         <div>
           <div style={{ display: "flex", gap: 0, marginBottom: 20, borderBottom: `1px solid ${T.border}` }}>
@@ -7305,6 +8197,864 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
   );
 };
 
+// ── RECYCLE BIN ─────────────────────────────────────────────────────────────
+const RecycleBinPage = ({ onRestore }) => {
+  const [bin, setBin] = useState(() => lsGet(LS_KEYS.recycleBin, []));
+  const [search, setSearch] = useState("");
+  const [filterMod, setFilterMod] = useState("all");
+  const toast = useToast();
+  const filtered = bin.filter(item => {
+    const s = search.toLowerCase();
+    const matchSearch = !s || item.label?.toLowerCase().includes(s) || item.module?.toLowerCase().includes(s);
+    return matchSearch && (filterMod === "all" || item.module === filterMod);
+  });
+  const modules = [...new Set(bin.map(b => b.module))];
+  const restore = (item) => {
+    onRestore(item);
+    const next = bin.filter(b => b.deletedAt !== item.deletedAt || b.module !== item.module);
+    setBin(next);
+    lsSet(LS_KEYS.recycleBin, next);
+    toast?.showToast(`Restored ${item.label}`, "success");
+  };
+  const permDelete = (item) => {
+    const next = bin.filter(b => b.deletedAt !== item.deletedAt || b.module !== item.module);
+    setBin(next);
+    lsSet(LS_KEYS.recycleBin, next);
+    toast?.showToast("Permanently deleted", "success");
+  };
+  const emptyBin = () => { setBin([]); lsSet(LS_KEYS.recycleBin, []); toast?.showToast("Recycle bin emptied", "success"); };
+  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
+  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <div>
+          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Recycle Bin</h2>
+          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Restore or permanently delete removed records</p>
+        </div>
+        {bin.length > 0 && <button onClick={emptyBin} style={{ display: "flex", alignItems: "center", gap: 6, background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.hot, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}><Trash size={14} /> Empty Bin</button>}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 18 }}>
+        <Card style={{ padding: "16px 20px", borderLeft: `3px solid ${T.warm}` }}><p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase" }}>Items in Bin</p><p style={{ color: T.warm, fontSize: 22, fontWeight: 800, margin: "6px 0 0" }}>{bin.length}</p></Card>
+        <Card style={{ padding: "16px 20px", borderLeft: `3px solid ${T.accent}` }}><p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase" }}>Modules</p><p style={{ color: T.accent, fontSize: 22, fontWeight: 800, margin: "6px 0 0" }}>{modules.length}</p></Card>
+        <Card style={{ padding: "16px 20px", borderLeft: `3px solid ${T.muted}` }}><p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase" }}>Oldest Item</p><p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: "6px 0 0" }}>{bin.length > 0 ? new Date(bin[bin.length - 1].deletedAt).toLocaleDateString("en-IN") : "—"}</p></Card>
+      </div>
+      <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1 }}>
+          <Search size={14} color={T.muted} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search deleted items..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <select value={filterMod} onChange={e => setFilterMod(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+          <option value="all">All Modules</option>
+          {modules.map(m => <option key={m} value={m}>{m}</option>)}
+        </select>
+      </div>
+      <Card style={{ overflow: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr><th style={thS}>Record</th><th style={thS}>Module</th><th style={thS}>Deleted By</th><th style={thS}>Deleted On</th><th style={thS}>Actions</th></tr></thead>
+          <tbody>
+            {filtered.map((item, i) => (
+              <tr key={i}>
+                <td style={tdS}><span style={{ fontWeight: 600 }}>{item.label}</span></td>
+                <td style={tdS}><span style={{ background: `${T.accent}20`, color: T.accent, padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 600 }}>{item.module}</span></td>
+                <td style={tdS}>{item.deletedBy || "admin"}</td>
+                <td style={tdS}>{new Date(item.deletedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
+                <td style={tdS}>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button onClick={() => restore(item)} title="Restore" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.green }}><RotateCcw size={13} /></button>
+                    <button onClick={() => permDelete(item)} title="Delete permanently" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {filtered.length === 0 && <tr><td colSpan={5} style={{ padding: 32, textAlign: "center", color: T.muted }}>Recycle bin is empty.</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
+};
+
+// ── COMMENTS & FILE ATTACHMENTS ────────────────────────────────────────────
+const CommentsPanel = ({ entityType, entityId }) => {
+  const { currentUser } = useAuth();
+  const [comments, setComments] = useState(() => lsGet(LS_KEYS.comments, {}));
+  const [text, setText] = useState("");
+  const [editId, setEditId] = useState(null);
+  const [editText, setEditText] = useState("");
+  const key = `${entityType}_${entityId}`;
+  const list = comments[key] || [];
+  const save = (next) => { const c = { ...comments, [key]: next }; setComments(c); lsSet(LS_KEYS.comments, c); };
+  const add = () => {
+    if (!text.trim()) return;
+    save([...list, { id: Date.now(), text: text.trim(), author: currentUser.username, createdAt: new Date().toISOString(), editedAt: null, attachments: [] }]);
+    setText("");
+  };
+  const edit = (id) => { save(list.map(c => c.id === id ? { ...c, text: editText, editedAt: new Date().toISOString() } : c)); setEditId(null); };
+  const remove = (id) => save(list.filter(c => c.id !== id));
+  const addFile = (id, e) => {
+    const file = e.target.files?.[0];
+    if (!file || file.size > 2000000) return;
+    const reader = new FileReader();
+    reader.onload = () => save(list.map(c => c.id === id ? { ...c, attachments: [...(c.attachments || []), { name: file.name, data: reader.result, type: file.type }] } : c));
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+  return (
+    <div style={{ marginTop: 16 }}>
+      <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}><MessageCircle size={13} /> Comments ({list.length})</p>
+      <div style={{ maxHeight: 300, overflow: "auto", marginBottom: 10 }}>
+        {list.map(c => (
+          <div key={c.id} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 12px", marginBottom: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+              <span style={{ color: T.accent, fontSize: 12, fontWeight: 700 }}>{c.author}</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ color: T.muted, fontSize: 10 }}>{new Date(c.createdAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}{c.editedAt ? " (edited)" : ""}</span>
+                {c.author === currentUser.username && <>
+                  <button onClick={() => { setEditId(c.id); setEditText(c.text); }} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 2 }}><Edit3 size={11} /></button>
+                  <button onClick={() => remove(c.id)} style={{ background: "none", border: "none", cursor: "pointer", color: T.hot, padding: 2 }}><X size={11} /></button>
+                </>}
+              </div>
+            </div>
+            {editId === c.id ? (
+              <div style={{ display: "flex", gap: 6 }}>
+                <input value={editText} onChange={e => setEditText(e.target.value)} style={{ flex: 1, background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
+                <button onClick={() => edit(c.id)} style={{ background: T.accent, border: "none", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#fff", fontSize: 11 }}>Save</button>
+                <button onClick={() => setEditId(null)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: T.muted, fontSize: 11 }}>Cancel</button>
+              </div>
+            ) : <p style={{ color: T.text, fontSize: 12, margin: 0, lineHeight: 1.5 }}>{c.text}</p>}
+            {c.attachments?.length > 0 && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                {c.attachments.map((a, i) => (
+                  <a key={i} href={a.data} download={a.name} style={{ display: "flex", alignItems: "center", gap: 4, background: `${T.accent}10`, border: `1px solid ${T.accent}20`, borderRadius: 4, padding: "2px 8px", fontSize: 10, color: T.accent, textDecoration: "none" }}><Paperclip size={10} />{a.name}</a>
+                ))}
+              </div>
+            )}
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 4, cursor: "pointer", color: T.muted, fontSize: 10, marginTop: 4 }}><Paperclip size={10} /> Attach<input type="file" style={{ display: "none" }} onChange={e => addFile(c.id, e)} /></label>
+          </div>
+        ))}
+        {list.length === 0 && <p style={{ color: T.muted, fontSize: 12, textAlign: "center", padding: 12 }}>No comments yet.</p>}
+      </div>
+      <div style={{ display: "flex", gap: 6 }}>
+        <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} placeholder="Add a comment..." style={{ flex: 1, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
+        <button onClick={add} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: "#fff", fontSize: 12, fontWeight: 600 }}>Post</button>
+      </div>
+    </div>
+  );
+};
+
+// ── TAGS SYSTEM ─────────────────────────────────────────────────────────────
+const TagsWidget = ({ entityType, entityId }) => {
+  const { currentUser } = useAuth();
+  const [allTags, setAllTags] = useState(() => lsGet(LS_KEYS.tags, {}));
+  const [input, setInput] = useState("");
+  const [isPrivate, setIsPrivate] = useState(false);
+  const key = `${entityType}_${entityId}`;
+  const tags = allTags[key] || [];
+  const save = (next) => { const t = { ...allTags, [key]: next }; setAllTags(t); lsSet(LS_KEYS.tags, t); };
+  const add = () => {
+    if (!input.trim()) return;
+    save([...tags, { label: input.trim(), color: `hsl(${Math.random() * 360}, 60%, 55%)`, private: isPrivate, createdBy: currentUser.username }]);
+    setInput("");
+  };
+  const remove = (idx) => save(tags.filter((_, i) => i !== idx));
+  const visible = tags.filter(t => !t.private || t.createdBy === currentUser.username);
+  return (
+    <div style={{ marginTop: 10 }}>
+      <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}><Hash size={13} /> Tags</p>
+      <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 6 }}>
+        {visible.map((t, i) => (
+          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: `${t.color}20`, color: t.color, padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 600 }}>
+            {t.private && <Eye size={9} />}{t.label}
+            {(t.createdBy === currentUser.username) && <button onClick={() => remove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: t.color, padding: 0, lineHeight: 1 }}><X size={10} /></button>}
+          </span>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+        <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} placeholder="Add tag..." style={{ flex: 1, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "4px 8px", color: T.text, fontSize: 11, fontFamily: "inherit", outline: "none" }} />
+        <label style={{ display: "flex", alignItems: "center", gap: 3, cursor: "pointer", color: T.muted, fontSize: 10 }}>
+          <input type="checkbox" checked={isPrivate} onChange={e => setIsPrivate(e.target.checked)} style={{ width: 12, height: 12 }} />Private
+        </label>
+        <button onClick={add} style={{ background: T.accent, border: "none", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#fff", fontSize: 10, fontWeight: 600 }}>+</button>
+      </div>
+    </div>
+  );
+};
+
+// ── CUSTOM LIST VIEWS ───────────────────────────────────────────────────────
+const SavedViewsBar = ({ module, currentFilters, onApply }) => {
+  const [views, setViews] = useState(() => lsGet(LS_KEYS.savedViews, {}));
+  const [showSave, setShowSave] = useState(false);
+  const [name, setName] = useState("");
+  const moduleViews = views[module] || [];
+  const save = () => {
+    if (!name.trim()) return;
+    const next = { ...views, [module]: [...moduleViews, { name: name.trim(), filters: currentFilters, createdAt: new Date().toISOString() }] };
+    setViews(next); lsSet(LS_KEYS.savedViews, next);
+    setName(""); setShowSave(false);
+  };
+  const remove = (idx) => {
+    const next = { ...views, [module]: moduleViews.filter((_, i) => i !== idx) };
+    setViews(next); lsSet(LS_KEYS.savedViews, next);
+  };
+  return (
+    <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
+      <Bookmark size={13} color={T.muted} />
+      {moduleViews.map((v, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <button onClick={() => onApply(v.filters)} style={{ background: `${T.accent}10`, border: `1px solid ${T.accent}20`, borderRadius: 6, padding: "3px 10px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 600, fontFamily: "inherit" }}>{v.name}</button>
+          <button onClick={() => remove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 0 }}><X size={10} /></button>
+        </div>
+      ))}
+      {showSave ? (
+        <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+          <input value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === "Enter" && save()} placeholder="View name..." style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "3px 8px", color: T.text, fontSize: 11, fontFamily: "inherit", outline: "none", width: 120 }} />
+          <button onClick={save} style={{ background: T.accent, border: "none", borderRadius: 4, padding: "3px 8px", cursor: "pointer", color: "#fff", fontSize: 10, fontWeight: 600 }}>Save</button>
+          <button onClick={() => setShowSave(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={12} /></button>
+        </div>
+      ) : (
+        <button onClick={() => setShowSave(true)} style={{ display: "flex", alignItems: "center", gap: 4, background: "none", border: `1px dashed ${T.border}`, borderRadius: 6, padding: "3px 8px", cursor: "pointer", color: T.muted, fontSize: 11, fontFamily: "inherit" }}><Save size={10} /> Save View</button>
+      )}
+    </div>
+  );
+};
+
+// ── WEBFORMS ────────────────────────────────────────────────────────────────
+const WebformsPage = () => {
+  const [forms, setForms] = useState(() => lsGet(LS_KEYS.webforms, []));
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({});
+  const [preview, setPreview] = useState(null);
+  const toast = useToast();
+  const fields = ["company", "contact", "phone", "email", "location", "product", "qty", "notes", "customerType", "source"];
+  const openNew = () => { setForm({ name: "", fields: ["company", "contact", "phone", "email"], assignTo: "prashant", stage: "Inquiry", redirect: "", active: true }); setShowModal(true); };
+  const saveForm = () => {
+    if (!form.name) return;
+    const id = form.id || `wf_${Date.now()}`;
+    const entry = { ...form, id, updatedAt: new Date().toISOString() };
+    const next = form.id ? forms.map(f => f.id === form.id ? entry : f) : [...forms, entry];
+    setForms(next); lsSet(LS_KEYS.webforms, next); setShowModal(false);
+    toast?.showToast("Webform saved", "success");
+  };
+  const remove = (id) => { const next = forms.filter(f => f.id !== id); setForms(next); lsSet(LS_KEYS.webforms, next); };
+  const generateHTML = (wf) => {
+    const fieldLabels = { company: "Company Name", contact: "Contact Person", phone: "Phone", email: "Email", location: "Location", product: "Product Interest", qty: "Quantity", notes: "Notes / Requirements", customerType: "Customer Type", source: "How did you hear about us?" };
+    const inputFields = wf.fields.map(f => `<div style="margin-bottom:14px"><label style="display:block;font-weight:600;margin-bottom:4px;color:#333">${fieldLabels[f] || f}</label><input name="${f}" ${f === "email" ? 'type="email"' : f === "phone" ? 'type="tel"' : 'type="text"'} required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px" /></div>`).join("\n");
+    return `<!DOCTYPE html>
+<html><head><title>${wf.name} - Trilok Infratech</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box;margin:0}body{font-family:Arial,sans-serif;background:#f5f7fa;padding:20px}
+.form-wrap{max-width:500px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.1);padding:32px}
+h2{color:#1a6fb5;margin-bottom:4px}p.sub{color:#666;margin-bottom:20px;font-size:14px}
+button[type=submit]{width:100%;padding:12px;background:#1a6fb5;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer}
+button[type=submit]:hover{background:#155d96}</style></head>
+<body><div class="form-wrap">
+<h2>TRILOK INFRATECH</h2><p class="sub">${wf.name}</p>
+<form action="${wf.redirect || '#'}" method="POST">
+<input type="hidden" name="_assignTo" value="${wf.assignTo}" />
+<input type="hidden" name="_stage" value="${wf.stage}" />
+${inputFields}
+<button type="submit">Submit Inquiry</button>
+</form></div></body></html>`;
+  };
+  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
+  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <div><h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Web Forms</h2><p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Embeddable HTML forms that auto-create leads</p></div>
+        <button onClick={openNew} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accent, border: "none", borderRadius: 8, padding: "10px 18px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}><Plus size={16} /> New Form</button>
+      </div>
+      <Card style={{ overflow: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr><th style={thS}>Form Name</th><th style={thS}>Fields</th><th style={thS}>Assign To</th><th style={thS}>Status</th><th style={thS}>Actions</th></tr></thead>
+          <tbody>
+            {forms.map(wf => (
+              <tr key={wf.id}>
+                <td style={tdS}><span style={{ fontWeight: 600 }}>{wf.name}</span></td>
+                <td style={tdS}>{wf.fields?.length || 0} fields</td>
+                <td style={tdS}>{wf.assignTo}</td>
+                <td style={tdS}><span style={{ background: wf.active ? `${T.green}20` : `${T.muted}20`, color: wf.active ? T.green : T.muted, padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 600 }}>{wf.active ? "Active" : "Inactive"}</span></td>
+                <td style={tdS}>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button onClick={() => { setForm(wf); setShowModal(true); }} title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
+                    <button onClick={() => setPreview(wf)} title="Preview / Get Code" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.green }}><Code size={13} /></button>
+                    <button onClick={() => remove(wf.id)} title="Delete" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {forms.length === 0 && <tr><td colSpan={5} style={{ padding: 32, textAlign: "center", color: T.muted }}>No webforms yet. Create one to embed on your website.</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+      {/* Create/Edit Modal */}
+      {showModal && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
+          <Card style={{ width: 540, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Web Form</h3><button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+            <div style={{ marginBottom: 14 }}><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Form Name *</label><Input value={form.name || ""} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Website Inquiry Form" /></div>
+            <div style={{ marginBottom: 14 }}>
+              <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 6 }}>Fields (check to include)</label>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                {fields.map(f => (
+                  <label key={f} style={{ display: "flex", alignItems: "center", gap: 6, color: T.text, fontSize: 12, cursor: "pointer" }}>
+                    <input type="checkbox" checked={form.fields?.includes(f)} onChange={e => { const next = e.target.checked ? [...(form.fields || []), f] : (form.fields || []).filter(x => x !== f); setForm({ ...form, fields: next }); }} style={{ width: 14, height: 14 }} />{f}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+              <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Assign To</label><Select value={form.assignTo || "prashant"} onChange={e => setForm({ ...form, assignTo: e.target.value })}>{SALES_TEAM.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
+              <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Initial Stage</label><Select value={form.stage || "Inquiry"} onChange={e => setForm({ ...form, stage: e.target.value })}>{Object.keys(stageColors).map(s => <option key={s}>{s}</option>)}</Select></div>
+            </div>
+            <div style={{ marginBottom: 14 }}><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Redirect URL (after submit)</label><Input value={form.redirect || ""} onChange={e => setForm({ ...form, redirect: e.target.value })} placeholder="https://yoursite.com/thankyou" /></div>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, color: T.text, fontSize: 12, marginBottom: 16, cursor: "pointer" }}><input type="checkbox" checked={form.active !== false} onChange={e => setForm({ ...form, active: e.target.checked })} style={{ width: 14, height: 14 }} />Active</label>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <button onClick={() => setShowModal(false)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Cancel</button>
+              <Btn onClick={saveForm}>Save Form</Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+      {/* Preview / Code Modal */}
+      {preview && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setPreview(null)}>
+          <Card style={{ width: 700, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Embed Code: {preview.name}</h3><button onClick={() => setPreview(null)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+            <p style={{ color: T.muted, fontSize: 12, marginBottom: 8 }}>Copy the HTML below and paste it into your website:</p>
+            <textarea readOnly value={generateHTML(preview)} style={{ width: "100%", height: 300, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12, color: T.text, fontSize: 11, fontFamily: "Space Mono, monospace", resize: "vertical", outline: "none" }} onClick={e => e.target.select()} />
+            <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
+              <button onClick={() => { navigator.clipboard?.writeText(generateHTML(preview)); toast?.showToast("HTML copied to clipboard", "success"); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accent, border: "none", borderRadius: 8, padding: "10px 18px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}><Copy size={14} /> Copy HTML</button>
+              <button onClick={() => printDocument(generateHTML(preview))} style={{ display: "flex", alignItems: "center", gap: 6, background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 8, padding: "10px 18px", cursor: "pointer", color: T.green, fontSize: 13, fontWeight: 600 }}><Eye size={14} /> Preview</button>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── CSV IMPORT ──────────────────────────────────────────────────────────────
+const CSVImportModal = ({ module, onImport, onClose, sampleFields }) => {
+  const [csvText, setCsvText] = useState("");
+  const [parsed, setParsed] = useState(null);
+  const [mapping, setMapping] = useState({});
+  const [step, setStep] = useState(1);
+  const toast = useToast();
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { setCsvText(reader.result); parseCSV(reader.result); };
+    reader.readAsText(file);
+  };
+  const parseCSV = (text) => {
+    const lines = text.trim().split("\n").map(l => l.split(",").map(c => c.trim().replace(/^"|"$/g, "")));
+    if (lines.length < 2) return;
+    const headers = lines[0];
+    const rows = lines.slice(1).map(r => Object.fromEntries(headers.map((h, i) => [h, r[i] || ""])));
+    setParsed({ headers, rows });
+    // Auto-map matching fields
+    const auto = {};
+    sampleFields.forEach(f => {
+      const match = headers.find(h => h.toLowerCase().replace(/[_\s]/g, "") === f.toLowerCase().replace(/[_\s]/g, ""));
+      if (match) auto[f] = match;
+    });
+    setMapping(auto);
+    setStep(2);
+  };
+  const doImport = () => {
+    if (!parsed) return;
+    const records = parsed.rows.map(row => {
+      const rec = {};
+      sampleFields.forEach(f => { if (mapping[f]) rec[f] = row[mapping[f]] || ""; });
+      rec.id = Date.now() + Math.random();
+      return rec;
+    }).filter(r => Object.values(r).some(v => v));
+    onImport(records);
+    toast?.showToast(`Imported ${records.length} records`, "success");
+    onClose();
+  };
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={onClose}>
+      <Card style={{ width: 640, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Import CSV — {module}</h3><button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+        {step === 1 && (
+          <div>
+            <p style={{ color: T.muted, fontSize: 13, marginBottom: 12 }}>Upload a CSV file or paste CSV data below.</p>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "10px 18px", cursor: "pointer", color: T.accent, fontSize: 13, fontWeight: 600, marginBottom: 12 }}><Upload size={14} /> Upload CSV<input type="file" accept=".csv" style={{ display: "none" }} onChange={handleFile} /></label>
+            <p style={{ color: T.muted, fontSize: 11, margin: "8px 0 4px" }}>Or paste CSV data:</p>
+            <textarea value={csvText} onChange={e => setCsvText(e.target.value)} placeholder="company,contact,phone,email&#10;NHAI,R.K. Verma,..." style={{ width: "100%", height: 150, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12, color: T.text, fontSize: 12, fontFamily: "Space Mono, monospace", resize: "vertical", outline: "none" }} />
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
+              <button onClick={() => csvText && parseCSV(csvText)} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}>Next: Map Fields</button>
+            </div>
+          </div>
+        )}
+        {step === 2 && parsed && (
+          <div>
+            <p style={{ color: T.muted, fontSize: 13, marginBottom: 12 }}>Map CSV columns to CRM fields. {parsed.rows.length} rows found.</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 16 }}>
+              {sampleFields.map(f => (
+                <div key={f} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ color: T.text, fontSize: 12, fontWeight: 600, minWidth: 100 }}>{f}</span>
+                  <select value={mapping[f] || ""} onChange={e => setMapping({ ...mapping, [f]: e.target.value })} style={{ flex: 1, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 8px", color: T.text, fontSize: 12, fontFamily: "inherit" }}>
+                    <option value="">— skip —</option>
+                    {parsed.headers.map(h => <option key={h} value={h}>{h}</option>)}
+                  </select>
+                </div>
+              ))}
+            </div>
+            <p style={{ color: T.muted, fontSize: 11, marginBottom: 8 }}>Preview (first 3 rows):</p>
+            <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 10, maxHeight: 120, overflow: "auto", marginBottom: 16 }}>
+              {parsed.rows.slice(0, 3).map((row, i) => <p key={i} style={{ color: T.text, fontSize: 11, margin: "2px 0", fontFamily: "Space Mono, monospace" }}>{sampleFields.filter(f => mapping[f]).map(f => `${f}: ${row[mapping[f]] || "—"}`).join(" | ")}</p>)}
+            </div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <button onClick={() => setStep(1)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Back</button>
+              <button onClick={doImport} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}>Import {parsed.rows.length} Records</button>
+            </div>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+};
+
+// ── RECORD NAVIGATION HELPER ────────────────────────────────────────────────
+const RecordNav = ({ current, list, idKey, onNavigate }) => {
+  const idx = list.findIndex(item => (idKey ? item[idKey] : item.id) === (idKey ? current[idKey] : current.id));
+  const prev = idx > 0 ? list[idx - 1] : null;
+  const next = idx < list.length - 1 ? list[idx + 1] : null;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <button disabled={!prev} onClick={() => prev && onNavigate(prev)} style={{ background: prev ? T.accentDim : T.surface, border: `1px solid ${prev ? T.accent + "30" : T.border}`, borderRadius: 6, padding: "4px 8px", cursor: prev ? "pointer" : "default", color: prev ? T.accent : T.muted, opacity: prev ? 1 : 0.4 }}><ChevronLeft size={16} /></button>
+      <span style={{ color: T.muted, fontSize: 11 }}>{idx + 1} / {list.length}</span>
+      <button disabled={!next} onClick={() => next && onNavigate(next)} style={{ background: next ? T.accentDim : T.surface, border: `1px solid ${next ? T.accent + "30" : T.border}`, borderRadius: 6, padding: "4px 8px", cursor: next ? "pointer" : "default", color: next ? T.accent : T.muted, opacity: next ? 1 : 0.4 }}><ChevronRight size={16} /></button>
+    </div>
+  );
+};
+
+// ── BULK OPERATIONS TOOLBAR ─────────────────────────────────────────────────
+const BulkBar = ({ count, onDelete, onExport, onClearSelection, onBulkEdit, editFields }) => {
+  const [showEdit, setShowEdit] = useState(false);
+  const [editField, setEditField] = useState("");
+  const [editValue, setEditValue] = useState("");
+  return (
+    <div style={{ background: `${T.accent}15`, border: `1px solid ${T.accent}30`, borderRadius: 10, padding: "10px 16px", marginBottom: 12, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+      <span style={{ color: T.accent, fontSize: 13, fontWeight: 700 }}>{count} selected</span>
+      <button onClick={onClearSelection} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 12, fontFamily: "inherit" }}>Clear</button>
+      <div style={{ width: 1, height: 20, background: T.border }} />
+      {onBulkEdit && (
+        showEdit ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <select value={editField} onChange={e => setEditField(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "4px 8px", color: T.text, fontSize: 11, fontFamily: "inherit" }}>
+              <option value="">Field...</option>
+              {editFields.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
+            </select>
+            {editField && (
+              editFields.find(f => f.key === editField)?.options ? (
+                <select value={editValue} onChange={e => setEditValue(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "4px 8px", color: T.text, fontSize: 11, fontFamily: "inherit" }}>
+                  <option value="">Value...</option>
+                  {editFields.find(f => f.key === editField).options.map(o => <option key={o} value={o}>{o}</option>)}
+                </select>
+              ) : <input value={editValue} onChange={e => setEditValue(e.target.value)} placeholder="Value..." style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "4px 8px", color: T.text, fontSize: 11, fontFamily: "inherit", outline: "none", width: 100 }} />
+            )}
+            <button onClick={() => { if (editField && editValue) { onBulkEdit(editField, editValue); setShowEdit(false); setEditField(""); setEditValue(""); } }} style={{ background: T.accent, border: "none", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#fff", fontSize: 11, fontWeight: 600 }}>Apply</button>
+            <button onClick={() => setShowEdit(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={14} /></button>
+          </div>
+        ) : <button onClick={() => setShowEdit(true)} style={{ display: "flex", alignItems: "center", gap: 4, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}><Edit3 size={12} /> Bulk Edit</button>
+      )}
+      <button onClick={onExport} style={{ display: "flex", alignItems: "center", gap: 4, background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.green, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}><FileDown size={12} /> Export Selected</button>
+      <button onClick={onDelete} style={{ display: "flex", alignItems: "center", gap: 4, background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.hot, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}><Trash size={12} /> Delete</button>
+    </div>
+  );
+};
+
+// ── USER ROLES HIERARCHY ────────────────────────────────────────────────────
+const USER_ROLES_HIERARCHY = { ceo: { label: "CEO", level: 1, canSeeAll: true }, sales_manager: { label: "Sales Manager", level: 2, canSeeAll: true }, sales_person: { label: "Sales Person", level: 3, canSeeAll: false } };
+
+const DEFAULT_PERMISSIONS_V2 = {
+  admin: { viewPages: ALL_PAGES, editPages: ALL_PAGES, canExport: true, role: "ceo" },
+  sales: { viewPages: ["dashboard","leads","opportunities","contacts","tasks","calendar","products","quotations","salesorders","orders","dispatch","salesteam","activity"], editPages: ["leads","opportunities","contacts","tasks","calendar","salesorders","orders","dispatch"], canExport: false, role: "sales_person" },
+  manager: { viewPages: ["dashboard","leads","opportunities","contacts","tasks","calendar","products","quotations","salesorders","payments","orders","dispatch","reports","salesteam","activity","workflows"], editPages: ["leads","opportunities","contacts","tasks","calendar","quotations","salesorders","orders","dispatch","salesteam"], canExport: true, role: "sales_manager" },
+};
+
+// ── FOLLOW / UNFOLLOW RECORDS ───────────────────────────────────────────────
+const FollowButton = ({ entityType, entityId }) => {
+  const { currentUser } = useAuth();
+  const [follows, setFollows] = useState(() => lsGet(LS_KEYS.follows, {}));
+  const key = `${entityType}_${entityId}`;
+  const followers = follows[key] || [];
+  const isFollowing = followers.includes(currentUser.username);
+  const toggle = () => {
+    const next = isFollowing ? followers.filter(f => f !== currentUser.username) : [...followers, currentUser.username];
+    const updated = { ...follows, [key]: next };
+    setFollows(updated); lsSet(LS_KEYS.follows, updated);
+  };
+  return (
+    <button onClick={toggle} title={isFollowing ? "Unfollow — stop notifications" : "Follow — get change notifications"} style={{ display: "flex", alignItems: "center", gap: 4, background: isFollowing ? `${T.accent}15` : T.surface, border: `1px solid ${isFollowing ? T.accent + "40" : T.border}`, borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: isFollowing ? T.accent : T.muted, fontSize: 11, fontWeight: 600, fontFamily: "inherit" }}>
+      <Bell size={12} /> {isFollowing ? "Following" : "Follow"} {followers.length > 0 && <span style={{ background: `${T.accent}20`, borderRadius: 8, padding: "0 5px", fontSize: 9 }}>{followers.length}</span>}
+    </button>
+  );
+};
+
+// ── DUPLICATE MERGE ─────────────────────────────────────────────────────────
+const DuplicateMergeModal = ({ leads, setLeads, onClose }) => {
+  const toast = useToast();
+  const groups = useMemo(() => {
+    const map = {};
+    leads.forEach(l => {
+      const key = l.company.toLowerCase().trim();
+      if (!map[key]) map[key] = [];
+      map[key].push(l);
+    });
+    return Object.entries(map).filter(([, v]) => v.length > 1);
+  }, [leads]);
+  const [selected, setSelected] = useState(null);
+  const [primary, setPrimary] = useState(null);
+  const merge = () => {
+    if (!selected || !primary) return;
+    const group = selected[1];
+    const master = group.find(l => l.id === primary);
+    const others = group.filter(l => l.id !== primary);
+    // Merge: take highest value, combine notes, keep master's data
+    const merged = { ...master, value: Math.max(master.value, ...others.map(o => o.value || 0)), notes: [master.notes, ...others.map(o => o.notes)].filter(Boolean).join(" | ") };
+    // Move others to recycle bin
+    const bin = lsGet(LS_KEYS.recycleBin, []);
+    others.forEach(o => bin.unshift({ module: "Leads", label: `${o.company} (merged)`, data: o, deletedAt: new Date().toISOString(), deletedBy: "merge" }));
+    lsSet(LS_KEYS.recycleBin, bin);
+    setLeads(leads.map(l => l.id === primary ? merged : l).filter(l => !others.some(o => o.id === l.id)));
+    toast?.showToast(`Merged ${others.length + 1} records into one`, "success");
+    setSelected(null); setPrimary(null);
+  };
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={onClose}>
+      <Card style={{ width: 680, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Find & Merge Duplicates</h3><button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+        {groups.length === 0 ? <p style={{ color: T.muted, fontSize: 13, textAlign: "center", padding: 24 }}>No duplicate records found.</p> : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {groups.map((g, i) => (
+              <div key={i} style={{ background: T.surface, border: `1px solid ${selected === g ? T.accent : T.border}`, borderRadius: 10, padding: 14, cursor: "pointer" }} onClick={() => { setSelected(g); setPrimary(g[1][0].id); }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                  <span style={{ color: T.text, fontWeight: 700, fontSize: 13 }}>{g[0]} <span style={{ color: T.warm, fontSize: 11 }}>({g[1].length} records)</span></span>
+                  {selected === g && <span style={{ color: T.accent, fontSize: 11, fontWeight: 600 }}>Selected for merge</span>}
+                </div>
+                {selected === g && g[1].map(l => (
+                  <label key={l.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", cursor: "pointer", borderTop: `1px solid ${T.border}08` }}>
+                    <input type="radio" name="primary" checked={primary === l.id} onChange={() => setPrimary(l.id)} style={{ width: 14, height: 14 }} />
+                    <span style={{ color: T.text, fontSize: 12 }}><strong>#{l.id}</strong> · {l.contact} · {l.stage} · {fmtFull(l.value)}</span>
+                    {primary === l.id && <span style={{ color: T.green, fontSize: 10, fontWeight: 700, background: `${T.green}15`, padding: "1px 6px", borderRadius: 8 }}>PRIMARY</span>}
+                  </label>
+                ))}
+              </div>
+            ))}
+            {selected && <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 8 }}>
+              <button onClick={() => { setSelected(null); setPrimary(null); }} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Cancel</button>
+              <button onClick={merge} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}>Merge into Primary</button>
+            </div>}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+};
+
+// ── SHOW MAP BUTTON ─────────────────────────────────────────────────────────
+const MapButton = ({ location }) => {
+  if (!location) return null;
+  const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" title="Show on Map" style={{ display: "inline-flex", alignItems: "center", gap: 4, background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "3px 8px", cursor: "pointer", color: T.green, fontSize: 11, fontWeight: 600, textDecoration: "none" }}>
+      <MapPin size={11} /> Map
+    </a>
+  );
+};
+
+// ── MODULE NUMBERING CONFIG ─────────────────────────────────────────────────
+const DEFAULT_MODULE_NUMBERING = { lead: { prefix: "LEA", nextNum: 12 }, opportunity: { prefix: "POT", nextNum: 1 }, quotation: { prefix: "TI-Q", nextNum: 8 }, salesOrder: { prefix: "TI-SO", nextNum: 1 }, invoice: { prefix: "INV", nextNum: 1 }, purchaseOrder: { prefix: "PO", nextNum: 1 } };
+
+const ModuleNumberingSettings = () => {
+  const [config, setConfig] = useState(() => lsGet(LS_KEYS.moduleNumbering, DEFAULT_MODULE_NUMBERING));
+  const [saved, setSaved] = useState(false);
+  const toast = useToast();
+  const update = (mod, field, val) => setConfig(prev => ({ ...prev, [mod]: { ...prev[mod], [field]: field === "nextNum" ? Number(val) || 0 : val } }));
+  const save = () => { lsSet(LS_KEYS.moduleNumbering, config); setSaved(true); toast?.showToast("Numbering config saved", "success"); setTimeout(() => setSaved(false), 2000); };
+  const modules = [{ key: "lead", label: "Leads" }, { key: "opportunity", label: "Opportunities" }, { key: "quotation", label: "Quotations" }, { key: "salesOrder", label: "Sales Orders" }, { key: "invoice", label: "Invoices" }, { key: "purchaseOrder", label: "Purchase Orders" }];
+  return (
+    <Card style={{ padding: 24 }}>
+      <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: "0 0 6px" }}>Module Auto-Numbering</h3>
+      <p style={{ color: T.muted, fontSize: 12, margin: "0 0 16px" }}>Configure prefix and next number for each module. Example: TI-Q-2026-008</p>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 16 }}>
+        <span style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>Module</span>
+        <span style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>Prefix</span>
+        <span style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>Next Number</span>
+        {modules.map(m => {
+          const c = config[m.key] || { prefix: "", nextNum: 1 };
+          return [
+            <span key={m.key + "l"} style={{ color: T.text, fontSize: 13, fontWeight: 600, padding: "8px 0" }}>{m.label}</span>,
+            <input key={m.key + "p"} value={c.prefix} onChange={e => update(m.key, "prefix", e.target.value)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", color: T.text, fontSize: 12, fontFamily: "Space Mono, monospace", outline: "none" }} />,
+            <input key={m.key + "n"} type="number" value={c.nextNum} onChange={e => update(m.key, "nextNum", e.target.value)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", color: T.text, fontSize: 12, fontFamily: "Space Mono, monospace", outline: "none" }} />,
+          ];
+        })}
+      </div>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <button onClick={save} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}>Save Numbering</button>
+        <button onClick={() => setConfig(DEFAULT_MODULE_NUMBERING)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Reset Defaults</button>
+        {saved && <span style={{ color: T.green, fontSize: 12, fontWeight: 600 }}>Saved!</span>}
+      </div>
+    </Card>
+  );
+};
+
+// ── PICKLIST DEPENDENCY (Category > Product) ────────────────────────────────
+const PRODUCT_CATEGORIES = {};
+Object.entries(PRODUCTS).forEach(([name, p]) => {
+  const cat = p.category || "General";
+  if (!PRODUCT_CATEGORIES[cat]) PRODUCT_CATEGORIES[cat] = [];
+  PRODUCT_CATEGORIES[cat].push(name);
+});
+const DependentProductPicker = ({ value, onChange, category, onCategoryChange }) => {
+  const categories = Object.keys(PRODUCT_CATEGORIES);
+  const products = category && category !== "all" ? (PRODUCT_CATEGORIES[category] || []) : Object.keys(PRODUCTS);
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+      <div>
+        <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Category</label>
+        <Select value={category || "all"} onChange={e => { onCategoryChange(e.target.value); if (e.target.value !== category) onChange(""); }}>
+          <option value="all">All Categories</option>
+          {categories.map(c => <option key={c} value={c}>{c}</option>)}
+        </Select>
+      </div>
+      <div>
+        <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Product</label>
+        <Select value={value || ""} onChange={e => onChange(e.target.value)}>
+          <option value="">Select Product</option>
+          {products.map(p => <option key={p} value={p}>{p}</option>)}
+        </Select>
+      </div>
+    </div>
+  );
+};
+
+// ── LOGIN HISTORY ───────────────────────────────────────────────────────────
+const LoginHistoryTab = () => {
+  const [history] = useState(() => lsGet(LS_KEYS.loginHistory, []));
+  const [search, setSearch] = useState("");
+  const filtered = history.filter(h => !search || h.username?.toLowerCase().includes(search.toLowerCase()) || h.displayName?.toLowerCase().includes(search.toLowerCase()));
+  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
+  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  return (
+    <div>
+      <Card style={{ padding: 24, marginBottom: 16 }}>
+        <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: "0 0 6px" }}>Login History</h3>
+        <p style={{ color: T.muted, fontSize: 12, margin: "0 0 14px" }}>Track all user logins with timestamps. Last 200 entries.</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 14 }}>
+          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12 }}><p style={{ color: T.muted, fontSize: 10, margin: 0, textTransform: "uppercase" }}>Total Logins</p><p style={{ color: T.accent, fontSize: 20, fontWeight: 800, margin: "4px 0 0" }}>{history.length}</p></div>
+          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12 }}><p style={{ color: T.muted, fontSize: 10, margin: 0, textTransform: "uppercase" }}>Unique Users</p><p style={{ color: T.green, fontSize: 20, fontWeight: 800, margin: "4px 0 0" }}>{new Set(history.map(h => h.username)).size}</p></div>
+          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12 }}><p style={{ color: T.muted, fontSize: 10, margin: 0, textTransform: "uppercase" }}>Last Login</p><p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: "4px 0 0" }}>{history.length > 0 ? new Date(history[0].loginAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}</p></div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", marginBottom: 14 }}>
+          <Search size={14} color={T.muted} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by username..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
+        </div>
+        <div style={{ overflow: "auto", maxHeight: 400 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead><tr><th style={thS}>User</th><th style={thS}>Role</th><th style={thS}>Login Time</th><th style={thS}>Browser</th></tr></thead>
+            <tbody>
+              {filtered.slice(0, 50).map((h, i) => (
+                <tr key={i}>
+                  <td style={tdS}><span style={{ fontWeight: 600 }}>{h.displayName || h.username}</span><br/><span style={{ color: T.muted, fontSize: 10 }}>@{h.username}</span></td>
+                  <td style={tdS}><span style={{ background: `${T.accent}20`, color: T.accent, padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 600 }}>{h.role}</span></td>
+                  <td style={tdS}>{new Date(h.loginAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</td>
+                  <td style={{ ...tdS, fontSize: 10, color: T.muted, maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.userAgent || "—"}</td>
+                </tr>
+              ))}
+              {filtered.length === 0 && <tr><td colSpan={4} style={{ padding: 24, textAlign: "center", color: T.muted }}>No login history yet.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+// ── RECURRING INVOICES ──────────────────────────────────────────────────────
+const RecurringInvoicesTab = () => {
+  const [invoices, setInvoices] = useState(() => lsGet(LS_KEYS.recurringInvoices, []));
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({});
+  const toast = useToast();
+  const openNew = () => { setForm({ company: "", amount: 0, frequency: "monthly", nextDate: new Date().toISOString().slice(0, 10), description: "", active: true }); setShowModal(true); };
+  const save = () => {
+    if (!form.company) return;
+    const entry = { ...form, id: form.id || `ri_${Date.now()}`, updatedAt: new Date().toISOString() };
+    const next = form.id ? invoices.map(i => i.id === form.id ? entry : i) : [...invoices, entry];
+    setInvoices(next); lsSet(LS_KEYS.recurringInvoices, next); setShowModal(false);
+    toast?.showToast("Recurring invoice saved", "success");
+  };
+  const remove = (id) => { const next = invoices.filter(i => i.id !== id); setInvoices(next); lsSet(LS_KEYS.recurringInvoices, next); };
+  const toggle = (id) => { const next = invoices.map(i => i.id === id ? { ...i, active: !i.active } : i); setInvoices(next); lsSet(LS_KEYS.recurringInvoices, next); };
+  const freqLabel = { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
+  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
+  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  return (
+    <Card style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+        <div><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Recurring Invoices</h3><p style={{ color: T.muted, fontSize: 12, margin: "4px 0 0" }}>Auto-generate invoices on a recurring schedule</p></div>
+        <button onClick={openNew} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accent, border: "none", borderRadius: 8, padding: "8px 16px", cursor: "pointer", color: "#fff", fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}><Plus size={14} /> New Schedule</button>
+      </div>
+      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <thead><tr><th style={thS}>Company</th><th style={thS}>Amount</th><th style={thS}>Frequency</th><th style={thS}>Next Date</th><th style={thS}>Status</th><th style={thS}>Actions</th></tr></thead>
+        <tbody>
+          {invoices.map(inv => (
+            <tr key={inv.id}>
+              <td style={tdS}><span style={{ fontWeight: 600 }}>{inv.company}</span>{inv.description && <br/>}{inv.description && <span style={{ color: T.muted, fontSize: 11 }}>{inv.description}</span>}</td>
+              <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontWeight: 600 }}>{fmtFull(inv.amount)}</td>
+              <td style={tdS}>{freqLabel[inv.frequency] || inv.frequency}</td>
+              <td style={tdS}>{inv.nextDate}</td>
+              <td style={tdS}><button onClick={() => toggle(inv.id)} style={{ background: inv.active ? `${T.green}20` : `${T.muted}20`, color: inv.active ? T.green : T.muted, border: "none", borderRadius: 12, padding: "2px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>{inv.active ? "Active" : "Paused"}</button></td>
+              <td style={tdS}>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button onClick={() => { setForm(inv); setShowModal(true); }} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
+                  <button onClick={() => remove(inv.id)} style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
+                </div>
+              </td>
+            </tr>
+          ))}
+          {invoices.length === 0 && <tr><td colSpan={6} style={{ padding: 24, textAlign: "center", color: T.muted }}>No recurring invoices configured.</td></tr>}
+        </tbody>
+      </table>
+      {showModal && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
+          <Card style={{ width: 480, padding: 28 }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Recurring Invoice</h3><button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <Input label="Company *" value={form.company || ""} onChange={e => setForm({ ...form, company: e.target.value })} />
+              <Input label="Amount (₹)" type="number" value={form.amount || ""} onChange={e => setForm({ ...form, amount: Number(e.target.value) })} />
+              <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Frequency</label><Select value={form.frequency || "monthly"} onChange={e => setForm({ ...form, frequency: e.target.value })}><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></Select></div>
+              <Input label="Next Invoice Date" type="date" value={form.nextDate || ""} onChange={e => setForm({ ...form, nextDate: e.target.value })} />
+              <Input label="Description" value={form.description || ""} onChange={e => setForm({ ...form, description: e.target.value })} />
+            </div>
+            <div style={{ display: "flex", gap: 10, marginTop: 20, justifyContent: "flex-end" }}>
+              <button onClick={() => setShowModal(false)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Cancel</button>
+              <Btn onClick={save}>Save</Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+    </Card>
+  );
+};
+
+// ── REPORT BUILDER ──────────────────────────────────────────────────────────
+const ReportBuilderPage = ({ leads, payments }) => {
+  const [reports, setReports] = useState(() => lsGet(LS_KEYS.customReports, []));
+  const [showBuilder, setShowBuilder] = useState(false);
+  const [form, setForm] = useState({});
+  const [preview, setPreview] = useState(null);
+  const toast = useToast();
+  const dataSources = { leads: { label: "Leads", fields: ["company", "contact", "stage", "type", "value", "source", "assignedTo", "location", "createdDate"] }, payments: { label: "Payments", fields: ["id", "company", "amount", "type", "status", "date"] } };
+  const chartTypes = ["bar", "pie", "table"];
+  const openNew = () => { setForm({ name: "", source: "leads", groupBy: "stage", metric: "count", chartType: "bar", filters: {} }); setShowBuilder(true); };
+  const saveReport = () => {
+    if (!form.name) return;
+    const entry = { ...form, id: form.id || `rpt_${Date.now()}`, createdAt: new Date().toISOString() };
+    const next = form.id ? reports.map(r => r.id === form.id ? entry : r) : [...reports, entry];
+    setReports(next); lsSet(LS_KEYS.customReports, next); setShowBuilder(false);
+    toast?.showToast("Report saved", "success");
+  };
+  const remove = (id) => { const next = reports.filter(r => r.id !== id); setReports(next); lsSet(LS_KEYS.customReports, next); };
+  const runReport = (rpt) => {
+    const data = rpt.source === "payments" ? (payments || []) : (leads || []);
+    const grouped = {};
+    data.forEach(item => {
+      const key = item[rpt.groupBy] || "Unknown";
+      if (!grouped[key]) grouped[key] = { items: [], total: 0 };
+      grouped[key].items.push(item);
+      grouped[key].total += Number(item[rpt.metric === "sum" ? "value" : "amount"]) || 0;
+    });
+    const result = Object.entries(grouped).map(([name, g]) => ({ name, count: g.items.length, total: g.total })).sort((a, b) => b.count - a.count);
+    setPreview({ ...rpt, data: result });
+  };
+  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
+  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const CHART_COLORS = ["#3b9eff", "#00d97e", "#ff6b35", "#9b5de5", "#00c8e0", "#ffc107", "#ff4757", "#10e09a", "#6f42c1", "#fd7e14"];
+  return (
+    <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <div><h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Report Builder</h2><p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Create custom reports with filters, grouping, and charts</p></div>
+        <button onClick={openNew} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accent, border: "none", borderRadius: 8, padding: "10px 18px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}><Plus size={16} /> New Report</button>
+      </div>
+      {reports.length > 0 && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 14, marginBottom: 20 }}>
+          {reports.map(rpt => (
+            <Card key={rpt.id} style={{ padding: 18 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                <span style={{ color: T.text, fontWeight: 700, fontSize: 14 }}>{rpt.name}</span>
+                <div style={{ display: "flex", gap: 4 }}>
+                  <button onClick={() => runReport(rpt)} title="Run" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "4px 8px", cursor: "pointer", color: T.green }}><Play size={12} /></button>
+                  <button onClick={() => { setForm(rpt); setShowBuilder(true); }} title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "4px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={12} /></button>
+                  <button onClick={() => remove(rpt.id)} title="Delete" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 8px", cursor: "pointer", color: T.hot }}><Trash size={12} /></button>
+                </div>
+              </div>
+              <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>Source: {dataSources[rpt.source]?.label} · Group: {rpt.groupBy} · Chart: {rpt.chartType}</p>
+            </Card>
+          ))}
+        </div>
+      )}
+      {reports.length === 0 && !showBuilder && <Card style={{ padding: 40, textAlign: "center" }}><p style={{ color: T.muted, fontSize: 14 }}>No custom reports yet. Create one to analyze your data.</p></Card>}
+      {/* Preview */}
+      {preview && (
+        <Card style={{ padding: 24, marginBottom: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{preview.name}</h3>
+            <button onClick={() => setPreview(null)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+          </div>
+          {preview.chartType === "pie" && (
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
+              <ResponsiveContainer width="100%" height={280}>
+                <PieChart><Pie data={preview.data} dataKey={preview.metric === "sum" ? "total" : "count"} nameKey="name" cx="50%" cy="50%" outerRadius={100} label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}>{preview.data.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}</Pie><Tooltip /></PieChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+          {preview.chartType === "bar" && (
+            <div style={{ marginBottom: 16 }}>
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={preview.data}><CartesianGrid strokeDasharray="3 3" stroke={T.border} /><XAxis dataKey="name" tick={{ fill: T.muted, fontSize: 10 }} /><YAxis tick={{ fill: T.muted, fontSize: 10 }} /><Tooltip /><Bar dataKey={preview.metric === "sum" ? "total" : "count"} fill={T.accent} radius={[4, 4, 0, 0]} /></BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead><tr><th style={thS}>{preview.groupBy}</th><th style={thS}>Count</th><th style={thS}>Total Value</th></tr></thead>
+            <tbody>
+              {preview.data.map((row, i) => (
+                <tr key={i}><td style={tdS}><span style={{ fontWeight: 600 }}>{row.name}</span></td><td style={tdS}>{row.count}</td><td style={{ ...tdS, fontFamily: "Space Mono, monospace" }}>{fmtFull(row.total)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+      {/* Builder Modal */}
+      {showBuilder && (
+        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowBuilder(false)}>
+          <Card style={{ width: 520, padding: 28 }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Report</h3><button onClick={() => setShowBuilder(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <Input label="Report Name *" value={form.name || ""} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Leads by Stage" />
+              <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Data Source</label><Select value={form.source || "leads"} onChange={e => setForm({ ...form, source: e.target.value, groupBy: dataSources[e.target.value]?.fields[0] || "" })}>{Object.entries(dataSources).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></div>
+              <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Group By</label><Select value={form.groupBy || ""} onChange={e => setForm({ ...form, groupBy: e.target.value })}>{(dataSources[form.source]?.fields || []).map(f => <option key={f} value={f}>{f}</option>)}</Select></div>
+              <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Metric</label><Select value={form.metric || "count"} onChange={e => setForm({ ...form, metric: e.target.value })}><option value="count">Count</option><option value="sum">Sum (Value/Amount)</option></Select></div>
+              <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Chart Type</label><Select value={form.chartType || "bar"} onChange={e => setForm({ ...form, chartType: e.target.value })}>{chartTypes.map(c => <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>)}</Select></div>
+            </div>
+            <div style={{ display: "flex", gap: 10, marginTop: 20, justifyContent: "flex-end" }}>
+              <button onClick={() => setShowBuilder(false)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Cancel</button>
+              <Btn onClick={saveReport}>Save Report</Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ── APP MAIN (Protected by Auth) ─────────────────────────────────────────────
 function AppMain() {
   const { currentUser, logout, canView, canEdit, canExport, changePassword } = useAuth();
@@ -7315,6 +9065,14 @@ function AppMain() {
   const [dispatches, setDispatches] = useState(initialDispatches);
   const [quotations, setQuotations] = useState(() => lsGet(LS_KEYS.quotations, SEED_QUOTATIONS));
   useEffect(() => { lsSet(LS_KEYS.quotations, quotations); }, [quotations]);
+  const [calendarEvents, setCalendarEvents] = useState(() => lsGet(LS_KEYS.calendarEvents, [
+    { id: 1, title: "Site Visit - NHAI NH48", type: "sitevisit", start: new Date(new Date().setHours(10, 0, 0, 0)).toISOString(), end: new Date(new Date().setHours(12, 0, 0, 0)).toISOString(), allDay: false, assignedTo: "prashant", linkedEntity: { type: "lead", label: "NHAI - NH48 Project" }, recurrence: null, notes: "Check site for box culvert specs", createdBy: "admin", createdAt: new Date().toISOString() },
+    { id: 2, title: "Client Call - L&T Infra", type: "call", start: new Date(new Date().setHours(14, 0, 0, 0)).toISOString(), end: new Date(new Date().setHours(14, 30, 0, 0)).toISOString(), allDay: false, assignedTo: "rahul", linkedEntity: { type: "lead", label: "L&T Infra Projects" }, recurrence: null, notes: "", createdBy: "admin", createdAt: new Date().toISOString() },
+    { id: 3, title: "Follow-up: IRCON Quotation", type: "followup", start: new Date(Date.now() + 86400000).toISOString().slice(0, 11) + "09:00:00", end: new Date(Date.now() + 86400000).toISOString().slice(0, 11) + "09:30:00", allDay: false, assignedTo: "prashant", linkedEntity: { type: "quotation", label: "TI-Q-2026-002" }, recurrence: null, notes: "Discuss pricing", createdBy: "admin", createdAt: new Date().toISOString() },
+    { id: 4, title: "Team Meeting", type: "meeting", start: new Date(Date.now() + 172800000).toISOString().slice(0, 11) + "11:00:00", end: new Date(Date.now() + 172800000).toISOString().slice(0, 11) + "12:00:00", allDay: false, assignedTo: "prashant", linkedEntity: null, recurrence: { freq: "weekly", interval: 1, endDate: "" }, notes: "Weekly sales review", createdBy: "admin", createdAt: new Date().toISOString() },
+    { id: 5, title: "Delivery - Dilip Buildcon", type: "delivery", start: new Date(Date.now() + 259200000).toISOString().slice(0, 11) + "07:00:00", end: new Date(Date.now() + 259200000).toISOString().slice(0, 11) + "10:00:00", allDay: false, assignedTo: "mayur", linkedEntity: { type: "order", label: "Dilip Buildcon Ltd" }, recurrence: null, notes: "500 units cable trench", createdBy: "admin", createdAt: new Date().toISOString() },
+  ]));
+  useEffect(() => { lsSet(LS_KEYS.calendarEvents, calendarEvents); }, [calendarEvents]);
   const [showPwModal, setShowPwModal] = useState(false);
   const [pwForm, setPwForm] = useState({ oldPw: "", newPw: "", confirmPw: "" });
   const [pwChangeMsg, setPwChangeMsg] = useState("");
@@ -7329,6 +9087,7 @@ function AppMain() {
     { id: "organizations", icon: Building, label: "Organizations" },
     { id: "contacts", icon: UserCheck, label: "Contacts" },
     { id: "tasks", icon: CheckSquare, label: "Follow-up Tasks" },
+    { id: "calendar", icon: Calendar, label: "Calendar" },
     { id: "products", icon: Package, label: "Product Catalog" },
     { id: "quotations", icon: FileText, label: "Quotations" },
     { id: "salesorders", icon: ClipboardList, label: "Sales Orders" },
@@ -7338,6 +9097,10 @@ function AppMain() {
     { id: "reports", icon: BarChart2, label: "Reports" },
     { id: "salesteam", icon: Users, label: "Sales Team" },
     { id: "activity", icon: History, label: "Activity Log" },
+    { id: "workflows", icon: Zap, label: "Workflows" },
+    { id: "reportbuilder", icon: BarChart2, label: "Report Builder" },
+    { id: "webforms", icon: Code, label: "Web Forms" },
+    { id: "recyclebin", icon: Trash, label: "Recycle Bin" },
     ...(currentUser.role === "admin" ? [{ id: "settings", icon: Settings, label: "Settings" }] : []),
   ];
 
@@ -7565,6 +9328,7 @@ function AppMain() {
         {page === "organizations" && <Organizations leads={visibleLeads} quotations={quotations} payments={initialPayments} />}
         {page === "contacts" && <ContactsPage />}
         {page === "tasks" && <Tasks tasks={tasks} setTasks={setTasks} />}
+        {page === "calendar" && <CalendarPage calendarEvents={calendarEvents} setCalendarEvents={setCalendarEvents} leads={visibleLeads} />}
         {page === "products" && <ProductCatalog quotations={quotations} leads={visibleLeads} />}
         {page === "quotations" && <Quotations quotations={quotations} setQuotations={setQuotations} leads={visibleLeads} />}
         {page === "salesorders" && <SalesOrdersPage leads={visibleLeads} quotations={quotations} />}
@@ -7574,6 +9338,15 @@ function AppMain() {
         {page === "reports" && <Reports leads={visibleLeads} payments={initialPayments} />}
         {page === "salesteam" && <SalesTeamPage leads={leads} />}
         {page === "activity" && <ActivityLog />}
+        {page === "workflows" && <WorkflowsPage />}
+        {page === "reportbuilder" && <ReportBuilderPage leads={visibleLeads} payments={initialPayments} />}
+        {page === "webforms" && <WebformsPage />}
+        {page === "recyclebin" && <RecycleBinPage onRestore={(item) => {
+          if (item.module === "Leads" && item.data) setLeads(prev => [...prev, item.data]);
+          if (item.module === "Quotations" && item.data) { const q = lsGet(LS_KEYS.quotations, []); lsSet(LS_KEYS.quotations, [...q, item.data]); }
+          if (item.module === "Contacts" && item.data) { const c = lsGet(LS_KEYS.contacts, []); lsSet(LS_KEYS.contacts, [...c, item.data]); }
+          if (item.module === "Organizations" && item.data) { const o = lsGet(LS_KEYS.organizations, []); lsSet(LS_KEYS.organizations, [...o, item.data]); }
+        }} />}
         {page === "settings" && <SettingsPage aiProps={{ leads: visibleLeads, setLeads, payments: initialPayments, importedIndiamartIds, setImportedIndiamartIds }} />}
         </div>
       </div>
@@ -7626,6 +9399,11 @@ export default function App() {
     setCurrentUser(sessionUser);
     lsSet(LS_KEYS.session, sessionUser);
     addAuditEntry(sessionUser, "login", "session", sessionUser.username, { note: "User logged in" });
+    // Track login history
+    const history = lsGet(LS_KEYS.loginHistory, []);
+    history.unshift({ username: user.username, displayName: user.displayName, role: user.role, loginAt: new Date().toISOString(), userAgent: navigator.userAgent?.substring(0, 80) || "" });
+    if (history.length > 200) history.length = 200;
+    lsSet(LS_KEYS.loginHistory, history);
     return { error: null };
   };
 

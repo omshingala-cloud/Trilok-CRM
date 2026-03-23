@@ -16,7 +16,17 @@
       "WebFetch(domain:www.trilokinfratech.com)",
       "Bash(\"C:/Users/omshi/Desktop/files CRM/logo_b64.txt\")",
       "Bash(grep -n \"page === \"\"quotations\"\"\\\\|page === ''quotations''\" \"/c/Users/omshi/Desktop/files CRM/trilok-infratech-crm.jsx\")",
-      "Bash(npx vite:*)"
+      "Bash(npx vite:*)",
+      "Read(//c/Users/omshi/Desktop/Infratech CRM Analysis/**)",
+      "Bash(pandoc \"Trilok CRM Revised Analysis.docx\" -o /tmp/analysis.md)",
+      "Read(//tmp/**)",
+      "Bash(python3 ~/.claude/skills/docx/scripts/office/unpack.py \"/c/Users/omshi/Desktop/Infratech CRM Analysis/Trilok CRM Revised Analysis.docx\" /tmp/analysis_unpacked/)",
+      "Bash(where python:*)",
+      "Bash(where python3:*)",
+      "Bash(where py:*)",
+      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python.exe ~/.claude/skills/docx/scripts/office/unpack.py \"/c/Users/omshi/Desktop/Infratech CRM Analysis/Trilok CRM Revised Analysis.docx\" /tmp/analysis_unpacked/)",
+      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python.exe -m pip install defusedxml)",
+      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python.exe -c \":*)"
     ]
   }
 }

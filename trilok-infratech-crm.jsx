@@ -639,6 +639,77 @@ const customerTypeData = [
   { name: "Contractors", value: 2, color: T.green },
 ];
 
+const SEED_CONTACTS = [
+  { id: "C-001", name: "Dir. R.K. Verma", designation: "Project Director", phone: "+91 11234 56789", email: "rk.verma@nhai.gov.in", organization: "NHAI - NH48 Project", notes: "Key decision maker for NH48 drainage" },
+  { id: "C-002", name: "Kavita Patel", designation: "Procurement Head", phone: "+91 22987 65432", email: "kavita.p@lntecc.com", organization: "L&T Construction", notes: "Handles all precast orders for western region" },
+  { id: "C-003", name: "Vivek Mishra", designation: "Plant Manager", phone: "+91 22567 89123", email: "vivek.m@ril.com", organization: "Reliance Industries - Jamnagar", notes: "Prefers email communication" },
+  { id: "C-004", name: "IAS Priya Sharma", designation: "Commissioner", phone: "+91 261 000 1234", email: "priya.s@suratmunicipal.gov.in", organization: "Surat Municipal Corporation", notes: "Government protocol required for meetings" },
+  { id: "C-005", name: "Sanjay Joshi", designation: "Project Engineer", phone: "+91 79456 78901", email: "s.joshi@adaniwilmar.com", organization: "Adani Wilmar - Mundra", notes: "Technical contact for boundary wall project" },
+  { id: "C-006", name: "Anand Mehta", designation: "Procurement Manager", phone: "+91 79234 56789", email: "anand@vikramsolar.com", organization: "Vikram Solar", notes: "Price sensitive - always compares 3 quotes" },
+  { id: "C-007", name: "Project Head V. Rao", designation: "Chief Project Manager", phone: "+91 79123 45678", email: "v.rao@nhsrcl.in", organization: "NHSRCL (Bullet Train)", notes: "Bullet train project - high priority contact" },
+  { id: "C-008", name: "Deepa Nair", designation: "Purchase Officer", phone: "+91 22456 78012", email: "deepa@godrejboyce.com", organization: "Godrej & Boyce - Plant", notes: "Comparing local competitors" },
+  { id: "C-009", name: "Eng. Rajesh Mistry", designation: "Site Engineer", phone: "+91 11567 89012", email: "rmistry@dfccil.com", organization: "Dedicated Freight Corridor", notes: "Project completed - maintain relationship for future work" },
+  { id: "C-010", name: "Rohan Shah", designation: "Infrastructure Head", phone: "+91 79345 67890", email: "r.shah@tatamotors.com", organization: "Tata Motors - Sanand Plant", notes: "Not responding to calls - try email" },
+];
+
+const SEED_ORGANIZATIONS = [
+  { id: "ORG-001", company: "NHAI - NH48 Project", contact: "Dir. R.K. Verma", phone: "+91 11234 56789", email: "rk.verma@nhai.gov.in", customerType: "Government / Municipality", location: "Delhi / Rajasthan", website: "www.nhai.gov.in", gst: "", notes: "National Highway Authority - ongoing drainage projects" },
+  { id: "ORG-002", company: "L&T Construction", contact: "Kavita Patel", phone: "+91 22987 65432", email: "kavita.p@lntecc.com", customerType: "Contractors & Builders", location: "Pune", website: "www.lntecc.com", gst: "", notes: "Major EPC contractor - repeat business potential" },
+  { id: "ORG-003", company: "Reliance Industries - Jamnagar", contact: "Vivek Mishra", phone: "+91 22567 89123", email: "vivek.m@ril.com", customerType: "Large Manufacturing Industry", location: "Jamnagar, Gujarat", website: "www.ril.com", gst: "", notes: "Jamnagar refinery complex - recurring drainage needs" },
+  { id: "ORG-004", company: "Surat Municipal Corporation", contact: "IAS Priya Sharma", phone: "+91 261 000 1234", email: "priya.s@suratmunicipal.gov.in", customerType: "Government / Municipality", location: "Surat, Gujarat", website: "www.suratmunicipal.gov.in", gst: "", notes: "Smart city drainage project" },
+  { id: "ORG-005", company: "NHSRCL (Bullet Train)", contact: "Project Head V. Rao", phone: "+91 79123 45678", email: "v.rao@nhsrcl.in", customerType: "Government / Municipality", location: "Surat, Gujarat", website: "www.nhsrcl.in", gst: "", notes: "High-speed rail corridor - premium orders" },
+  { id: "ORG-006", company: "Adani Wilmar - Mundra", contact: "Sanjay Joshi", phone: "+91 79456 78901", email: "s.joshi@adaniwilmar.com", customerType: "Large Manufacturing Industry", location: "Mundra, Gujarat", website: "www.adaniwilmar.com", gst: "", notes: "Plant boundary wall requirement" },
+  { id: "ORG-007", company: "NTPC - Power Project", contact: "Dir. S. Kumar", phone: "+91 11456 78901", email: "s.kumar@ntpc.co.in", customerType: "Government / Municipality", location: "Bhopal, Madhya Pradesh", website: "www.ntpc.co.in", gst: "", notes: "Custom box culvert sizes needed" },
+  { id: "ORG-008", company: "Dedicated Freight Corridor", contact: "Eng. Rajesh Mistry", phone: "+91 11567 89012", email: "rmistry@dfccil.com", customerType: "Government / Municipality", location: "Gujarat Section", website: "www.dfccil.com", gst: "", notes: "Project completed - potential for Phase 2" },
+];
+
+const SEED_OPPORTUNITIES = [
+  { id: "OPP-001", name: "Surat Smart City Drainage Phase 2", company: "Surat Municipal Corporation", contact: "IAS Priya Sharma", stage: "Proposal", amount: 25000000, probability: 60, assignedTo: "prashant", expectedClose: "2026-05-15", notes: "Extension of existing drainage project", createdDate: "2026-02-20" },
+  { id: "OPP-002", name: "NHAI NH48 Extension Order", company: "NHAI - NH48 Project", contact: "Dir. R.K. Verma", stage: "Negotiation", amount: 18000000, probability: 75, assignedTo: "prashant", expectedClose: "2026-04-10", notes: "Additional FT Flume for extended section", createdDate: "2026-03-01" },
+  { id: "OPP-003", name: "Adani Solar Farm Compound Wall", company: "Adani Wilmar - Mundra", contact: "Sanjay Joshi", stage: "Qualification", amount: 12000000, probability: 40, assignedTo: "prashant", expectedClose: "2026-06-01", notes: "Large compound wall for new solar farm", createdDate: "2026-02-25" },
+  { id: "OPP-004", name: "NHSRCL Phase 2 Flumes", company: "NHSRCL (Bullet Train)", contact: "Project Head V. Rao", stage: "Proposal", amount: 35000000, probability: 80, assignedTo: "prashant", expectedClose: "2026-04-30", notes: "Phase 2 order expected after current delivery", createdDate: "2026-03-05" },
+  { id: "OPP-005", name: "Godrej Vikhroli Plant Expansion", company: "Godrej & Boyce - Plant", contact: "Deepa Nair", stage: "Prospecting", amount: 8500000, probability: 25, assignedTo: "rahul", expectedClose: "2026-07-15", notes: "New plant expansion - compound wall + drainage", createdDate: "2026-03-10" },
+];
+
+const SEED_SALES_ORDERS = [
+  { id: "TI-SO-2026-001", company: "NHSRCL (Bullet Train)", contact: "Project Head V. Rao", phone: "+91 79123 45678", email: "v.rao@nhsrcl.in", items: [{ product: "FT Flume", size: "H:1500", unit: "RMTR", qty: 1800, rate: 26667, discount: 0, amount: 48000600 }], subtotal: 48000600, discount: 0, gstPercent: 18, gstAmount: 8640108, grandTotal: 56640708, status: "Confirmed", date: "2026-02-15", deliveryDate: "2026-05-01", assignedTo: "prashant", notes: "Bullet train project - highest priority", poNumber: "NHSRCL/PO/2026/0142", createdDate: "2026-02-15" },
+  { id: "TI-SO-2026-002", company: "L&T Construction", contact: "Kavita Patel", phone: "+91 22987 65432", email: "kavita.p@lntecc.com", items: [{ product: "Precast Box Culvert", size: "1200×1000", unit: "RMTR", qty: 300, rate: 50667, discount: 0, amount: 15200100 }], subtotal: 15200100, discount: 0, gstPercent: 18, gstAmount: 2736018, grandTotal: 17936118, status: "In Production", date: "2026-02-10", deliveryDate: "2026-04-01", assignedTo: "rahul", notes: "60% production complete", poNumber: "LT/PUR/2026/3891", createdDate: "2026-02-10" },
+  { id: "TI-SO-2026-003", company: "Dedicated Freight Corridor", contact: "Eng. Rajesh Mistry", phone: "+91 11567 89012", email: "rmistry@dfccil.com", items: [{ product: "Precast Box Culvert", size: "1000×1000", unit: "RMTR", qty: 180, rate: 52778, discount: 0, amount: 9500040 }], subtotal: 9500040, discount: 0, gstPercent: 18, gstAmount: 1710007, grandTotal: 11210047, status: "Delivered", date: "2026-01-10", deliveryDate: "2026-02-15", assignedTo: "prashant", notes: "Project completed", poNumber: "DFCCIL/PO/2026/0089", createdDate: "2026-01-10" },
+  { id: "TI-SO-2026-004", company: "Reliance Industries - Jamnagar", contact: "Vivek Mishra", phone: "+91 22567 89123", email: "vivek.m@ril.com", items: [{ product: "U Shape Drain (Heavy)", size: "600×600", unit: "RMTR", qty: 1200, rate: 6333, discount: 0, amount: 7599600 }], subtotal: 7599600, discount: 0, gstPercent: 18, gstAmount: 1367928, grandTotal: 8967528, status: "Delivered", date: "2026-02-05", deliveryDate: "2026-02-28", assignedTo: "prashant", notes: "All batches dispatched", poNumber: "RIL/JAM/PO/2026/567", createdDate: "2026-02-05" },
+];
+
+const SEED_ACTIVITY_LOG = [
+  { id: 1, timestamp: "2026-03-24T09:15:00", username: "admin", action: "login", entity: "system", entityId: "", details: "Admin logged in" },
+  { id: 2, timestamp: "2026-03-23T14:30:00", username: "prashant", action: "create", entity: "quotation", entityId: "TI-Q-2026-007", details: "Created quotation for Dedicated Freight Corridor" },
+  { id: 3, timestamp: "2026-03-23T11:00:00", username: "prashant", action: "update", entity: "lead", entityId: "9", details: "NHSRCL stage changed to Purchase Order" },
+  { id: 4, timestamp: "2026-03-22T16:45:00", username: "rahul", action: "create", entity: "salesOrder", entityId: "TI-SO-2026-002", details: "Created sales order for L&T Construction" },
+  { id: 5, timestamp: "2026-03-22T10:20:00", username: "mayur", action: "update", entity: "lead", entityId: "1", details: "NHAI price negotiation updated" },
+  { id: 6, timestamp: "2026-03-21T15:30:00", username: "prashant", action: "create", entity: "dispatch", entityId: "DC-2026-005", details: "Dispatched 250 U Shape Drains to Reliance" },
+  { id: 7, timestamp: "2026-03-21T09:00:00", username: "deepak", action: "create", entity: "quotation", entityId: "TI-Q-2026-003", details: "Created quotation for NTPC Power Project" },
+  { id: 8, timestamp: "2026-03-20T13:15:00", username: "admin", action: "update", entity: "settings", entityId: "", details: "Updated company profile settings" },
+  { id: 9, timestamp: "2026-03-20T11:00:00", username: "prashant", action: "create", entity: "payment", entityId: "TI-INV-004", details: "Recorded payment from Dedicated Freight Corridor" },
+  { id: 10, timestamp: "2026-03-19T14:00:00", username: "rahul", action: "update", entity: "lead", entityId: "10", details: "Godrej quotation shared" },
+];
+
+const SEED_RECURRING_INVOICES = [
+  { id: "RI-001", company: "Surat Municipal Corporation", amount: 500000, frequency: "monthly", startDate: "2026-01-01", nextDate: "2026-04-01", active: true, description: "Monthly maintenance supply - U Shape Drains", gstPercent: 18, assignedTo: "prashant" },
+  { id: "RI-002", company: "Reliance Industries - Jamnagar", amount: 350000, frequency: "quarterly", startDate: "2026-01-15", nextDate: "2026-04-15", active: true, description: "Quarterly drain replacement supply", gstPercent: 18, assignedTo: "prashant" },
+  { id: "RI-003", company: "Adani Wilmar - Mundra", amount: 200000, frequency: "monthly", startDate: "2026-02-01", nextDate: "2026-04-01", active: false, description: "Monthly compound wall panels supply", gstPercent: 18, assignedTo: "prashant" },
+];
+
+const SEED_WEBFORMS = [
+  { id: "WF-001", name: "Product Inquiry Form", fields: ["Company Name", "Contact Person", "Phone", "Email", "Product Interest", "Quantity Required", "Location"], assignTo: "prashant", stage: "Inquiry", redirect: "", active: true, createdDate: "2026-02-01" },
+  { id: "WF-002", name: "Quotation Request Form", fields: ["Company Name", "Contact Person", "Phone", "Email", "Product", "Size", "Quantity", "Delivery Location", "Timeline"], assignTo: "prashant", stage: "Follow Up", redirect: "", active: true, createdDate: "2026-02-15" },
+];
+
+const SEED_CUSTOM_REPORTS = [
+  { id: "RPT-001", name: "Monthly Revenue by Salesperson", source: "payments", groupBy: "assignedTo", metric: "sum", chartType: "bar", filters: {}, createdDate: "2026-03-01" },
+  { id: "RPT-002", name: "Lead Conversion by Source", source: "leads", groupBy: "source", metric: "count", chartType: "pie", filters: {}, createdDate: "2026-03-05" },
+  { id: "RPT-003", name: "Pipeline by Customer Type", source: "leads", groupBy: "customerType", metric: "sum", chartType: "bar", filters: {}, createdDate: "2026-03-10" },
+];
+
+const SEED_SALES_TARGETS = { prashant: 15000000, mayur: 10000000, rahul: 8000000, deepak: 8000000, kiran: 5000000 };
+
 // ── Sales Team & Territory Config ─────────────────────────────────────────────
 const DEFAULT_SALES_TEAM = [
   { id: "prashant", name: "Prashant Bhai", phone: "+91 98765 00001", email: "prashant@trilokinfratech.com", avatar: "PB", color: "#1a8cff", regions: ["surat", "south gujarat", "valsad", "navsari", "bharuch", "ankleshwar", "hazira", "olpad"], states: ["gujarat"] },
@@ -688,11 +759,16 @@ const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", sess
 
 const DEFAULT_TERMS = {
   quotation: [
-    "Payment: 50% advance along with PO, balance before dispatch.",
-    "Delivery: 4-6 weeks from date of confirmed order and advance receipt.",
-    "Rates are Ex-Factory, Surat. Transport charges extra as applicable.",
-    "GST @18% is applicable and charged extra as shown above.",
-    "Product manufactured using High-Performance Concrete grade M50 to M75.",
+    "Payment Terms:- 100% advance along with Purchase order",
+    "Quotation valid up to 15 days from date of quotation.",
+    "The total net quoted price is the basic price.",
+    "Quote: Total net prices exclude 18% GST; unloading and laying will be in the scope of the client.",
+    "Material dispatch will start after 10 to 20 days from the date of purchase order with advance, in case we have material in stock, we will start supply early.",
+    "Quoted rates are inclusive of transport.",
+    "Unloading of material is your scope.",
+    "Any change in government taxation or Duty due to GST or other law, the same shall be borne by you at the time of invoicing.",
+    "Wooden planks mounted in our truck are placed to safeguard the products. These wooden Planks shall not be allowed to unload at the site. This will be the sole property of ours.",
+    "Required lifting accessories will be provided by us to install the product. This will on returnable basis. Upon completion of installation process, this shall be returned back to us.",
   ],
   salesOrder: [
     "Payment: As per agreed payment terms mentioned in this Sales Order.",
@@ -888,7 +964,7 @@ const initAuth = () => {
     if (m4) lsSet(LS_KEYS.permissions, perms4);
   }
   // Migration: seed opportunity dummy data for existing users with empty array
-  const existingOpps = lsGet(LS_KEYS.opportunities, []);
+  const existingOpps = lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES);
   if (existingOpps.length === 0) {
     lsSet(LS_KEYS.opportunities, [
       { id: "opp_1", name: "NHAI NH48 - FT Flume Supply", company: "NHAI - NH48 Project", contact: "Rajesh Mehta", phone: "+91 98765 43210", email: "rajesh.mehta@nhai.gov.in", amount: 34000000, stage: "Negotiation", probability: 60, weightedAmount: 20400000, assignedTo: "prashant", expectedClose: "2026-04-15", source: "direct", notes: "850 units FT Flume H:1200. Site survey completed.", createdDate: "2026-01-20", updatedDate: "2026-03-10" },
@@ -976,7 +1052,7 @@ const ToastProvider = ({ children }) => {
 };
 
 const addAuditEntry = (user, action, entity, entityId, details = {}) => {
-  const log = lsGet(LS_KEYS.auditLog, []);
+  const log = lsGet(LS_KEYS.auditLog, SEED_ACTIVITY_LOG);
   log.unshift({ id: Date.now() + Math.random(), timestamp: new Date().toISOString(), user: user?.displayName || "System", username: user?.username || "system", action, entity, entityId, details });
   if (log.length > 1000) log.length = 1000;
   lsSet(LS_KEYS.auditLog, log);
@@ -1412,7 +1488,7 @@ const Leads = ({ leads, setLeads }) => {
   const openNew = () => { setSelected(null); setForm({ type: "warm", stage: "Inquiry", value: 0, products: [{ product: "", qty: 1 }], customerType: "Government / Municipality", source: "direct", assignedTo: "prashant" }); setShowModal(true); };
 
   const openConvert = (lead) => {
-    const existingOrgs = lsGet(LS_KEYS.organizations, []);
+    const existingOrgs = lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS);
     const existingOrg = existingOrgs.find(o => o.company.toLowerCase() === lead.company.toLowerCase());
     setConvertLead(lead);
     setConvertForm({
@@ -1427,7 +1503,7 @@ const Leads = ({ leads, setLeads }) => {
   const executeConversion = () => {
     if (!canEdit("leads")) return;
     const today = new Date().toISOString().slice(0, 10);
-    const existingOrgs = lsGet(LS_KEYS.organizations, []);
+    const existingOrgs = lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS);
     const existingContacts = lsGet(LS_KEYS.contacts, []);
     let organizationId;
     if (convertForm.existingOrgId) {
@@ -1452,7 +1528,7 @@ const Leads = ({ leads, setLeads }) => {
       notes: convertLead.notes || "", leadId: convertLead.id, organizationId, contactId,
       createdDate: today, updatedDate: today,
     };
-    const existingOpps = lsGet(LS_KEYS.opportunities, []);
+    const existingOpps = lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES);
     lsSet(LS_KEYS.opportunities, [...existingOpps, newOpp]);
     setLeads(leads.map(l => l.id === convertLead.id ? { ...l, converted: true, convertedDate: today, organizationId, contactId, opportunityId: oppId } : l));
     auditLog(currentUser, "convert", "lead", convertLead.id, { company: convertLead.company, organizationId, contactId, opportunityId: oppId });
@@ -1793,7 +1869,7 @@ const Organizations = ({ leads, quotations, payments }) => {
       else o.pipeline++;
     });
     // Merge explicitly created organizations (from lead conversion)
-    const explicitOrgs = lsGet(LS_KEYS.organizations, []);
+    const explicitOrgs = lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS);
     explicitOrgs.forEach(org => {
       if (!map[org.company]) {
         map[org.company] = { company: org.company, contact: "", phone: org.phone, email: org.email, customerType: org.customerType, location: org.location, assignedTo: "", leads: [], totalValue: 0, upcoming: 0, ongoing: 0, completed: 0, pipeline: 0, isExplicit: true, explicitId: org.id };
@@ -2217,86 +2293,93 @@ const numberToWords = (n) => {
 const fmtINR = (n) => `₹${Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const generateQuotationHTML = (q) => {
-  const items = q.items || [{ product: q.product || "", size: q.size || "", qty: q.qty || 0, rate: q.rate || 0, discount: 0, amount: q.total || 0 }];
-  const subtotal = q.subtotal || items.reduce((s, it) => { const lt = (it.qty || 0) * (it.rate || 0); return s + lt - Math.round(lt * (it.discount || 0) / 100); }, 0);
-  const discountPct = q.discount || 0;
-  const discountAmt = Math.round(subtotal * discountPct / 100);
+  const items = q.items || [{ product: q.product || "", unit: "RMTR", qty: q.qty || 0, rate: q.rate || 0, amount: q.total || 0 }];
+  const subtotal = q.subtotal || items.reduce((s, it) => s + (it.qty || 0) * (it.rate || 0), 0);
   const gstPercent = q.gstPercent || 18;
-  const discounted = subtotal - discountAmt;
-  const gstAmount = q.gstAmount || Math.round(discounted * gstPercent / 100);
-  const grandTotal = q.grandTotal || (discounted + gstAmount);
-  const itemRows = items.map((it, i) => { const lt = (it.qty || 0) * (it.rate || 0); const discAmt = Math.round(lt * (it.discount || 0) / 100); const amt = lt - discAmt; return `<tr><td>${i + 1}</td><td>${it.product || "—"}</td><td>${it.qty}</td><td>${fmtINR(it.rate)}</td><td>${it.discount ? it.discount + "% (" + fmtINR(discAmt) + ")" : "—"}</td><td>${fmtINR(amt)}</td></tr>`; }).join("");
-  return `<!DOCTYPE html><html><head><title>Quotation ${q.id}</title>
+  const gstAmount = q.gstAmount || Math.round(subtotal * gstPercent / 100);
+  const grandTotal = q.grandTotal || (subtotal + gstAmount);
+  const itemRows = items.map((it, i) => { const amt = (it.qty || 0) * (it.rate || 0); return `<tr><td class="center">${i + 1}</td><td><strong>${it.product || "—"}</strong></td><td class="center">${it.unit || "RMTR"}</td><td class="right">${Number(it.rate).toFixed(2)} ₹</td><td class="right">${Number(it.qty).toFixed(2)}</td><td class="right"><strong>${Number(amt).toFixed(2)} ₹</strong></td></tr>`; }).join("");
+  const preparedBy = q.assignedTo ? (typeof q.assignedTo === "string" ? q.assignedTo : "") : "";
+  const dateFormatted = q.date ? new Date(q.date).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+  return `<!DOCTYPE html><html><head><title>Sales Quotation ${q.id}</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:Arial,Helvetica,sans-serif;color:#222;padding:30px 40px;font-size:13px;line-height:1.5}
-  .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1a6fb5;padding-bottom:14px;margin-bottom:20px}
-  .logo-area h1{color:#1a6fb5;font-size:22px;margin-bottom:2px}
-  .logo-area p{font-size:11px;color:#555}
-  .quote-info{text-align:right;font-size:12px}
-  .quote-info h2{color:#1a6fb5;font-size:16px;margin-bottom:6px}
-  .section{margin-bottom:18px}
-  .section h3{font-size:13px;color:#1a6fb5;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:8px}
-  table{width:100%;border-collapse:collapse;margin-bottom:14px}
-  th{background:#1a6fb5;color:#fff;padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase}
-  td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px}
-  .totals{text-align:right;margin-top:8px}
-  .totals td{border:none;padding:4px 10px;font-size:12px}
-  .totals .grand{font-size:14px;font-weight:bold;color:#1a6fb5;border-top:2px solid #1a6fb5}
-  .totals .disc{color:#e65100}
-  .words{background:#f5f8fc;padding:10px 14px;border-radius:4px;font-size:12px;margin-bottom:18px}
-  .terms{font-size:11px;color:#555}
-  .terms li{margin-bottom:3px}
-  .footer{border-top:2px solid #1a6fb5;padding-top:12px;margin-top:30px;display:flex;justify-content:space-between;font-size:11px;color:#555}
-  .stamp{text-align:right;padding-top:40px}
-  .stamp p{border-top:1px solid #333;display:inline-block;padding-top:4px;font-weight:bold;color:#222}
+  body{font-family:Arial,Helvetica,sans-serif;color:#222;padding:30px 40px;font-size:13px;line-height:1.6}
+  .header{display:flex;align-items:center;gap:20px;margin-bottom:6px}
+  .logo-box{width:120px;min-width:120px}
+  .logo-box img{width:100%;height:auto}
+  .logo-placeholder{width:110px;height:60px;background:#c41e1e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:11px;border-radius:4px;text-align:center;line-height:1.2}
+  .addr-block{text-align:center;flex:1;font-size:12px;color:#333;line-height:1.5}
+  .addr-block p{margin:0}
+  .title{text-align:center;color:#c41e1e;font-size:22px;font-weight:bold;margin:16px 0 10px;font-family:Georgia,serif}
+  .meta{text-align:right;font-size:12px;margin-bottom:6px}
+  .meta p{margin:2px 0}
+  .from{font-size:13px;margin-bottom:14px}
+  .from strong{font-size:14px}
+  table{width:100%;border-collapse:collapse;margin-bottom:0}
+  th{background:#f0f0f0;border:1px solid #bbb;padding:10px 12px;text-align:center;font-size:12px;font-weight:bold;color:#222}
+  td{border:1px solid #ddd;padding:10px 12px;font-size:12px;vertical-align:middle}
+  td.center{text-align:center}
+  td.right{text-align:right}
+  .totals-table{width:100%;border-collapse:collapse}
+  .totals-table td{border:1px solid #ddd;padding:8px 12px;font-size:12px}
+  .totals-table .label{text-align:right;font-weight:normal;width:75%}
+  .totals-table .value{text-align:right;font-weight:bold;width:25%}
+  .totals-table .grand .label,.totals-table .grand .value{font-weight:bold;font-size:13px;border-top:2px solid #333}
+  .terms-section{margin-top:24px;font-size:12px}
+  .terms-section h3{font-weight:bold;margin-bottom:8px;font-size:13px}
+  .terms-section p,.terms-section li{margin-bottom:4px;line-height:1.5}
+  .terms-section ol{padding-left:18px}
+  .signature{margin-top:50px;display:flex;justify-content:space-between;align-items:flex-end}
+  .sig-left{font-size:12px}
+  .sig-right{text-align:right;font-size:12px}
+  .sig-right p{margin-top:50px}
+  .page-footer{margin-top:40px;text-align:center;font-size:10px;color:#666;border-top:1px solid #ddd;padding-top:8px}
   @media print{body{padding:20px 30px}button{display:none!important}}
 </style></head><body>
 <div class="header">
-  <div class="logo-area">
-    <h1>TRILOK INFRATECH</h1>
-    <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
-    <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
-    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
-  </div>
-  <div class="quote-info">
-    <h2>QUOTATION</h2>
-    <p><strong>Quote No:</strong> ${q.id}</p>
-    <p><strong>Date:</strong> ${q.date}</p>
-    <p><strong>Valid Till:</strong> ${q.validTill}</p>
-    <p><strong>Status:</strong> ${q.status}</p>
+  <div class="logo-box"><div class="logo-placeholder">TRILOK<br/>INFRATECH PVT LTD<br/><span style="font-size:8px">FUTURE OF BHARAT</span></div></div>
+  <div class="addr-block">
+    <p>401, Vikas Shopper, Vraj Chowk Road,</p>
+    <p>Opposite Rushikesh Residency, Sarthana Jakatnaka,</p>
+    <p>Varaccha road, Surat – 395006</p>
+    <p>GST No. 24AAMCT7058C1Z9</p>
+    <p>Website: - www.trilokinfratech.com</p>
   </div>
 </div>
-<div class="section">
-  <h3>Bill To</h3>
-  <p><strong>${q.company}</strong></p>
-  ${q.contact ? `<p>${q.contact}</p>` : ""}
-  ${q.phone ? `<p>${q.phone}${q.email ? " | " + q.email : ""}</p>` : ""}
+<p class="title">Sales Quotation</p>
+<div class="meta">
+  <p><strong>Quotation Date :</strong> ${dateFormatted}</p>
+  <p><strong>Quotation Number :</strong> ${q.id}</p>
 </div>
-<div class="section">
-  <h3>Product Details</h3>
-  <table>
-    <thead><tr><th>Sr.</th><th>Product Description</th><th>Qty</th><th>Rate (₹)</th><th>Disc %</th><th>Amount (₹)</th></tr></thead>
-    <tbody>${itemRows}</tbody>
-  </table>
-  <table class="totals">
-    <tr><td>Subtotal:</td><td>${fmtINR(subtotal)}</td></tr>
-    ${discountPct > 0 ? `<tr class="disc"><td>Discount (${discountPct}%):</td><td>-${fmtINR(discountAmt)}</td></tr>` : ""}
-    <tr><td>GST (${gstPercent}%):</td><td>${fmtINR(gstAmount)}</td></tr>
-    <tr class="grand"><td>Grand Total:</td><td>${fmtINR(grandTotal)}</td></tr>
-  </table>
+<div class="from">
+  <p><strong>From :</strong> ${q.company}</p>
+  ${q.location ? `<p><strong>Location :</strong> ${q.location}</p>` : ""}
 </div>
-<div class="words"><strong>Amount in Words:</strong> ${numberToWords(grandTotal)}</div>
-<div class="section">
-  <h3>Terms & Conditions</h3>
-  <ol class="terms">
-    ${(() => { const tc = q.termsConditions ? q.termsConditions.split("\n").filter(t => t.trim()) : (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation); return [...tc, "This quotation is valid till " + q.validTill + "."].map(t => "<li>" + t + "</li>").join(""); })()}
-  </ol>
+<table>
+  <thead><tr><th style="width:30px"></th><th>Description</th><th>Unit Rate</th><th>Selling Price</th><th>Quantity</th><th>Total</th></tr></thead>
+  <tbody>${itemRows}</tbody>
+</table>
+<table class="totals-table">
+  <tr><td class="label">Net Price without TAX</td><td class="value">${Number(subtotal).toFixed(2)} ₹</td></tr>
+  <tr><td class="label">Tax ${Number(gstPercent).toFixed(2)}%</td><td class="value">${Number(gstAmount).toFixed(2)} ₹</td></tr>
+  <tr class="grand"><td class="label">Grand Total</td><td class="value">${Number(grandTotal).toFixed(2)} ₹</td></tr>
+</table>
+<div class="terms-section">
+  <h3>Terms and Conditions:-</h3>
+  ${(() => { const tc = q.termsConditions ? q.termsConditions.split("\\n").filter(t => t.trim()) : (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation); return tc.map((t, i) => i === 0 ? `<p><strong>${t}</strong></p>` : `<p>${i}. ${t}</p>`).join(""); })()}
 </div>
-<div class="footer">
-  <div><strong>Bank Details:</strong><br/>Trilok Infratech<br/>HDFC Bank, Surat</div>
-  <div class="stamp"><p>For Trilok Infratech<br/>Authorized Signatory</p></div>
+<p style="margin-top:16px;font-size:11px;color:#555">We trust that you shall find our offer competitive and will favor us with your valued order giving clear details, such as thanking you and assuring you of our best services always.</p>
+<div class="signature">
+  <div class="sig-left">
+    ${preparedBy ? `<p><strong>Prepared By:-</strong> ${preparedBy}</p>` : ""}
+  </div>
+  <div class="sig-right">
+    <p>For Trilok Infratech Pvt Ltd.</p>
+    <p style="margin-top:40px;border-top:1px solid #333;display:inline-block;padding-top:4px">Authorized Signature</p>
+  </div>
 </div>
+<div class="page-footer">Trilok Infratech Pvt Ltd &bull; Survey No. 18, NH 8 To Velanja Road, Antroli &bull; 394150 Surat &bull; Gujarat</div>
 </body></html>`;
 };
 
@@ -2576,37 +2659,30 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
 
   const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
-  const recalcQ = (items, discountPercent, gstPercent) => {
-    const subtotal = items.reduce((s, it) => {
-      const lineTotal = (it.qty || 0) * (it.rate || 0);
-      const lineDisc = Math.round(lineTotal * (it.discount || 0) / 100);
-      return s + (lineTotal - lineDisc);
-    }, 0);
-    const discountAmt = Math.round(subtotal * (discountPercent || 0) / 100);
-    const discounted = subtotal - discountAmt;
-    const gstAmount = Math.round(discounted * (gstPercent || 0) / 100);
-    const grandTotal = discounted + gstAmount;
-    return { subtotal, discountAmt, gstAmount, grandTotal };
+  const recalcQ = (items, gstPercent) => {
+    const subtotal = items.reduce((s, it) => s + (it.qty || 0) * (it.rate || 0), 0);
+    const gstAmount = Math.round(subtotal * (gstPercent || 0) / 100);
+    const grandTotal = subtotal + gstAmount;
+    return { subtotal, gstAmount, grandTotal };
   };
 
   const updateItem = (idx, key, val) => {
     const newItems = form.items.map((it, i) => {
       if (i !== idx) return it;
       const updated = { ...it, [key]: val };
-      const lineTotal = (updated.qty || 0) * (updated.rate || 0);
-      updated.amount = lineTotal - Math.round(lineTotal * (updated.discount || 0) / 100);
+      updated.amount = (updated.qty || 0) * (updated.rate || 0);
       return updated;
     });
-    const calc = recalcQ(newItems, form.discount, form.gstPercent);
+    const calc = recalcQ(newItems, form.gstPercent);
     setForm(p => ({ ...p, items: newItems, ...calc }));
   };
 
-  const addItem = () => setForm(p => ({ ...p, items: [...p.items, { product: "", size: "", qty: 1, rate: 0, discount: 0, amount: 0 }] }));
+  const addItem = () => setForm(p => ({ ...p, items: [...p.items, { product: "", unit: "RMTR", qty: 1, rate: 0, amount: 0 }] }));
 
   const removeItem = (idx) => {
     if (form.items.length <= 1) return;
     const newItems = form.items.filter((_, i) => i !== idx);
-    const calc = recalcQ(newItems, form.discount, form.gstPercent);
+    const calc = recalcQ(newItems, form.gstPercent);
     setForm(p => ({ ...p, items: newItems, ...calc }));
   };
 
@@ -2614,9 +2690,9 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
     setSelected(null);
     const tc = lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation;
     setForm({
-      company: "", contact: "", phone: "", email: "",
-      items: [{ product: "", size: "", qty: 1, rate: 0, discount: 0, amount: 0 }],
-      subtotal: 0, discount: 0, gstPercent: 18, gstAmount: 0, grandTotal: 0,
+      company: "", contact: "", phone: "", email: "", location: "",
+      items: [{ product: "", unit: "RMTR", qty: 1, rate: 0, amount: 0 }],
+      subtotal: 0, gstPercent: 18, gstAmount: 0, grandTotal: 0,
       status: "Pending", date: new Date().toISOString().slice(0, 10),
       validTill: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
       assignedTo: currentUser.salesId || "prashant", notes: "",
@@ -2634,7 +2710,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
   const save = () => {
     if (!canEdit("quotations")) return;
     if (!form.company?.trim()) { toast?.showToast("Company is required", "error"); return; }
-    const calc = recalcQ(form.items, form.discount, form.gstPercent);
+    const calc = recalcQ(form.items, form.gstPercent);
     const normalized = { ...form, ...calc };
     if (selected) {
       setQuotations(quotations.map(q => q.id === selected.id ? { ...q, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) } : q));
@@ -2707,7 +2783,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
             <tr>
-              {["Quote ID", "Company", "Items", "Subtotal", "Discount", "GST", "Grand Total", "Status", "Salesperson", "Valid Till", ""].map(h => (
+              {["Quote ID", "Company", "Items", "Subtotal", "GST", "Grand Total", "Status", "Salesperson", "Valid Till", ""].map(h => (
                 <th key={h} style={thS}>{h}</th>
               ))}
             </tr>
@@ -2719,7 +2795,6 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                 <td style={{ ...tdS, fontWeight: 700 }}>{q.company}</td>
                 <td style={{ ...tdS, fontSize: 12, color: T.muted }}>{q.items?.map(it => it.product).filter(Boolean).join(", ") || "—"}</td>
                 <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{fmt(q.subtotal || 0)}</td>
-                <td style={{ ...tdS, color: q.discount ? T.warm : T.muted, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{q.discount ? `${q.discount}% (${fmtINR(Math.round((q.subtotal || 0) * q.discount / 100))})` : "—"}</td>
                 <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontSize: 12 }}>{fmt(q.gstAmount || 0)}</td>
                 <td style={{ ...tdS, color: T.accent, fontWeight: 800, fontFamily: "Space Mono, monospace" }}>{fmt(q.grandTotal || 0)}</td>
                 <td style={tdS}>
@@ -2737,7 +2812,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                 </td>
               </tr>
             ))}
-            {filteredQ.length === 0 && <tr><td colSpan={11} style={{ padding: 32, textAlign: "center", color: T.muted }}>No quotations found.</td></tr>}
+            {filteredQ.length === 0 && <tr><td colSpan={10} style={{ padding: 32, textAlign: "center", color: T.muted }}>No quotations found.</td></tr>}
           </tbody>
         </table>
       </Card>
@@ -2754,6 +2829,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
             {/* Company Details */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
               <Input label="Company *" value={form.company} onChange={e => f("company", e.target.value)} placeholder="Organization name" />
+              <Input label="Location" value={form.location || ""} onChange={e => f("location", e.target.value)} placeholder="e.g. Saykha, Surat" />
               <Input label="Contact Person" value={form.contact} onChange={e => f("contact", e.target.value)} placeholder="Contact name" />
               <Input label="Phone" value={form.phone} onChange={e => f("phone", e.target.value)} placeholder="+91..." />
               <Input label="Email" value={form.email} onChange={e => f("email", e.target.value)} placeholder="email@co.com" />
@@ -2763,7 +2839,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
             <p style={lbl}>Line Items</p>
             <div style={{ background: T.surface, borderRadius: 10, border: `1px solid ${T.border}`, padding: 12, marginBottom: 14 }}>
               {form.items?.map((it, idx) => (
-                <div key={idx} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 0.7fr 1fr 1fr 1fr 36px", gap: 8, marginBottom: 8, alignItems: "end" }}>
+                <div key={idx} style={{ display: "grid", gridTemplateColumns: "2fr 0.7fr 1fr 1fr 1fr 36px", gap: 8, marginBottom: 8, alignItems: "end" }}>
                   <div>
                     {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Product</p>}
                     <select value={it.product} onChange={e => updateItem(idx, "product", e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }}>
@@ -2772,21 +2848,25 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                     </select>
                   </div>
                   <div>
-                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Qty</p>}
-                    <input type="number" value={it.qty} onChange={e => updateItem(idx, "qty", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Unit</p>}
+                    <select value={it.unit || "RMTR"} onChange={e => updateItem(idx, "unit", e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }}>
+                      <option value="RMTR">RMTR</option>
+                      <option value="NOS">NOS</option>
+                      <option value="SQM">SQM</option>
+                      <option value="SET">SET</option>
+                    </select>
                   </div>
                   <div>
-                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Rate (₹)</p>}
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Selling Price (₹)</p>}
                     <input type="number" value={it.rate} onChange={e => updateItem(idx, "rate", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
                   </div>
                   <div>
-                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Disc %</p>}
-                    <input type="number" value={it.discount || 0} min={0} max={100} onChange={e => updateItem(idx, "discount", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
-                    {it.discount > 0 && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#e65100", fontFamily: "Space Mono, monospace" }}>= {fmtINR(Math.round((it.qty || 0) * (it.rate || 0) * it.discount / 100))}</p>}
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Quantity</p>}
+                    <input type="number" value={it.qty} onChange={e => updateItem(idx, "qty", +e.target.value)} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
                   </div>
                   <div>
-                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Amount</p>}
-                    <div style={{ padding: "8px 10px", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 12, color: T.accent, fontWeight: 700, fontFamily: "Space Mono, monospace" }}>{fmt((() => { const lt = (it.qty || 0) * (it.rate || 0); return lt - Math.round(lt * (it.discount || 0) / 100); })())}</div>
+                    {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>Total</p>}
+                    <div style={{ padding: "8px 10px", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, fontSize: 12, color: T.accent, fontWeight: 700, fontFamily: "Space Mono, monospace" }}>{fmt((it.qty || 0) * (it.rate || 0))}</div>
                   </div>
                   <div>
                     {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>&nbsp;</p>}
@@ -2798,18 +2878,13 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
             </div>
 
             {/* Totals */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12, marginBottom: 16, padding: 14, background: T.surface, borderRadius: 10, border: `1px solid ${T.border}` }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16, padding: 14, background: T.surface, borderRadius: 10, border: `1px solid ${T.border}` }}>
               <div>
-                <p style={lbl}>Subtotal</p>
+                <p style={lbl}>Net Price without TAX</p>
                 <p style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0, fontFamily: "Space Mono, monospace" }}>{fmt(form.subtotal || 0)}</p>
               </div>
               <div>
-                <p style={lbl}>Discount (%)</p>
-                <input type="number" value={form.discount || 0} min={0} max={100} onChange={e => { const d = +e.target.value; const calc = recalcQ(form.items, d, form.gstPercent); setForm(p => ({ ...p, discount: d, ...calc })); }} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 10px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
-                {form.discount > 0 && <p style={{ margin: "3px 0 0", fontSize: 11, color: "#e65100", fontWeight: 600, fontFamily: "Space Mono, monospace" }}>= {fmtINR(Math.round((form.subtotal || 0) * form.discount / 100))}</p>}
-              </div>
-              <div>
-                <p style={lbl}>GST ({form.gstPercent || 18}%)</p>
+                <p style={lbl}>Tax ({form.gstPercent || 18}%)</p>
                 <p style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0, fontFamily: "Space Mono, monospace" }}>{fmt(form.gstAmount || 0)}</p>
               </div>
               <div>
@@ -2867,13 +2942,14 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
             <div style={{ marginBottom: 16 }}>
               <p style={{ fontSize: 13, color: "#1a6fb5", fontWeight: 700, borderBottom: "1px solid #ddd", paddingBottom: 4, marginBottom: 6 }}>Bill To</p>
               <p style={{ fontWeight: 700, fontSize: 14, margin: "0 0 2px" }}>{viewQ.company}</p>
+              {viewQ.location && <p style={{ fontSize: 12, margin: 0, color: "#555" }}>Location: {viewQ.location}</p>}
               {viewQ.contact && <p style={{ fontSize: 12, margin: 0, color: "#555" }}>{viewQ.contact}</p>}
               {viewQ.phone && <p style={{ fontSize: 12, margin: 0, color: "#555" }}>{viewQ.phone} {viewQ.email ? `| ${viewQ.email}` : ""}</p>}
             </div>
             <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
               <thead>
                 <tr style={{ background: "#1a6fb5" }}>
-                  {["Sr.", "Product", "Qty", "Rate (₹)", "Disc %", "Amount (₹)"].map(h => (
+                  {["Sr.", "Description", "Unit", "Selling Price", "Quantity", "Total"].map(h => (
                     <th key={h} style={{ padding: "8px 10px", color: "#fff", fontSize: 11, textAlign: "left" }}>{h}</th>
                   ))}
                 </tr>
@@ -2883,18 +2959,17 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                   <tr key={idx} style={{ borderBottom: "1px solid #e0e0e0" }}>
                     <td style={{ padding: "8px 10px", fontSize: 12 }}>{idx + 1}</td>
                     <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600 }}>{it.product || "—"}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{it.qty}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{it.unit || "RMTR"}</td>
                     <td style={{ padding: "8px 10px", fontSize: 12 }}>{fmtINR(it.rate)}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12, color: it.discount ? "#e65100" : "#999" }}>{it.discount ? `${it.discount}% (${fmtINR(Math.round((it.qty || 0) * (it.rate || 0) * it.discount / 100))})` : "—"}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 700 }}>{fmtINR((() => { const lt = (it.qty || 0) * (it.rate || 0); return lt - Math.round(lt * (it.discount || 0) / 100); })())}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{it.qty}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 700 }}>{fmtINR((it.qty || 0) * (it.rate || 0))}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <div style={{ textAlign: "right", marginBottom: 14 }}>
-              <p style={{ fontSize: 12 }}>Subtotal: <strong>{fmtINR(viewQ.subtotal || 0)}</strong></p>
-              {(viewQ.discount || 0) > 0 && <p style={{ fontSize: 12, color: "#e65100" }}>Discount: <strong>{viewQ.discount}% (-{fmtINR(Math.round((viewQ.subtotal || 0) * viewQ.discount / 100))})</strong></p>}
-              <p style={{ fontSize: 12 }}>GST ({viewQ.gstPercent || 18}%): <strong>{fmtINR(viewQ.gstAmount || 0)}</strong></p>
+              <p style={{ fontSize: 12 }}>Net Price without TAX: <strong>{fmtINR(viewQ.subtotal || 0)}</strong></p>
+              <p style={{ fontSize: 12 }}>Tax {viewQ.gstPercent || 18}%: <strong>{fmtINR(viewQ.gstAmount || 0)}</strong></p>
               <p style={{ fontSize: 14, fontWeight: 700, color: "#1a6fb5", borderTop: "2px solid #1a6fb5", display: "inline-block", paddingTop: 4 }}>Grand Total: {fmtINR(viewQ.grandTotal || 0)}</p>
             </div>
             <div style={{ background: "#f5f8fc", padding: "10px 14px", borderRadius: 4, fontSize: 12, marginBottom: 18 }}>
@@ -3087,7 +3162,7 @@ const OPP_STAGE_MAP = Object.fromEntries(OPP_STAGES.map(s => [s.name, s]));
 const Opportunities = ({ leads }) => {
   const { currentUser, canEdit } = useAuth();
   const toast = useToast();
-  const [opps, setOpps] = useState(() => lsGet(LS_KEYS.opportunities, []));
+  const [opps, setOpps] = useState(() => lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES));
   const [search, setSearch] = useState("");
   const [filterStage, setFilterStage] = useState("all");
   const [filterSales, setFilterSales] = useState("all");
@@ -3384,7 +3459,7 @@ const Opportunities = ({ leads }) => {
 const ContactsPage = () => {
   const { canEdit } = useAuth();
   const toast = useToast();
-  const [contacts, setContacts] = useState(() => lsGet(LS_KEYS.contacts, []));
+  const [contacts, setContacts] = useState(() => lsGet(LS_KEYS.contacts, SEED_CONTACTS));
   const [search, setSearch] = useState("");
   const [filterOrg, setFilterOrg] = useState("all");
   const [showModal, setShowModal] = useState(false);
@@ -3393,7 +3468,7 @@ const ContactsPage = () => {
 
   useEffect(() => { lsSet(LS_KEYS.contacts, contacts); }, [contacts]);
 
-  const orgs = lsGet(LS_KEYS.organizations, []);
+  const orgs = lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS);
   const orgMap = useMemo(() => {
     const m = {};
     orgs.forEach(o => { m[o.id] = o.company; });
@@ -3616,7 +3691,7 @@ const getNextSONumber = () => {
 const SalesOrdersPage = ({ leads, quotations }) => {
   const { currentUser, canEdit } = useAuth();
   const toast = useToast();
-  const [salesOrders, setSalesOrders] = useState(() => lsGet(LS_KEYS.salesOrders, []));
+  const [salesOrders, setSalesOrders] = useState(() => lsGet(LS_KEYS.salesOrders, SEED_SALES_ORDERS));
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterSales, setFilterSales] = useState("all");
@@ -3626,11 +3701,11 @@ const SalesOrdersPage = ({ leads, quotations }) => {
 
   useEffect(() => { lsSet(LS_KEYS.salesOrders, salesOrders); }, [salesOrders]);
 
-  const opps = lsGet(LS_KEYS.opportunities, []);
+  const opps = lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES);
   const orgs = useMemo(() => {
     const map = {};
     // From explicitly created organizations (lead conversion)
-    lsGet(LS_KEYS.organizations, []).forEach(o => { if (o.company) map[o.company] = { id: o.id, company: o.company, phone: o.phone || "", email: o.email || "", location: o.location || "" }; });
+    lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS).forEach(o => { if (o.company) map[o.company] = { id: o.id, company: o.company, phone: o.phone || "", email: o.email || "", location: o.location || "" }; });
     // From leads (all companies)
     leads.forEach(l => { if (l.company && !map[l.company]) map[l.company] = { id: `lead_org_${l.company}`, company: l.company, phone: l.phone || "", email: l.email || "", location: l.location || "" }; });
     // From opportunities
@@ -4860,7 +4935,7 @@ const SalesTeamPage = ({ leads }) => {
   const sp = getSalesperson(selected);
   const spLeads = leads.filter(l => l.assignedTo === selected);
   const spPipeline = spLeads.reduce((s, l) => s + l.value, 0);
-  const salesTargets = lsGet(LS_KEYS.salesTargets, {});
+  const salesTargets = lsGet(LS_KEYS.salesTargets, SEED_SALES_TARGETS);
 
   return (
     <div style={{ padding: 24 }}>
@@ -4918,7 +4993,8 @@ const SalesTeamPage = ({ leads }) => {
                   <div style={{ height: 6, background: T.surface, borderRadius: 4, overflow: "hidden", marginBottom: 4 }}>
                     <div style={{ height: "100%", width: `${pct}%`, background: barColor, borderRadius: 4, transition: "width 0.4s ease" }} />
                   </div>
-                  <p style={{ color: barColor, fontSize: 11, fontWeight: 700, margin: 0 }}>{pct}% achieved</p>
+                  <p style={{ color: barColor, fontSize: 11, fontWeight: 700, margin: "0 0 4px" }}>{pct}% achieved</p>
+                  {target - achieved > 0 && <p style={{ color: T.muted, fontSize: 11, fontWeight: 600, margin: 0, fontFamily: "Space Mono, monospace" }}>{fmt(target - achieved)} remaining</p>}
                 </>) : (
                   <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>No target set</p>
                 )}
@@ -6346,7 +6422,7 @@ const LoginPage = ({ onLogin }) => {
 // ── ACTIVITY LOG ─────────────────────────────────────────────────────────────
 const ActivityLog = () => {
   const { canExport } = useAuth();
-  const [logs, setLogs] = useState(() => lsGet(LS_KEYS.auditLog, []));
+  const [logs, setLogs] = useState(() => lsGet(LS_KEYS.auditLog, SEED_ACTIVITY_LOG));
   const [filterUser, setFilterUser] = useState("all");
   const [filterAction, setFilterAction] = useState("all");
   const [filterEntity, setFilterEntity] = useState("all");
@@ -6354,7 +6430,7 @@ const ActivityLog = () => {
   const perPage = 25;
 
   // Refresh logs when page is viewed
-  useEffect(() => { setLogs(lsGet(LS_KEYS.auditLog, [])); }, []);
+  useEffect(() => { setLogs(lsGet(LS_KEYS.auditLog, SEED_ACTIVITY_LOG)); }, []);
 
   const actionColors = { create: T.green, update: T.accent, delete: T.hot, import: T.cyan, login: T.yellow, logout: T.muted, mark_done: T.green, mark_pending: T.warm };
   const entityIcons = { lead: TrendingUp, task: CheckSquare, dispatch: Truck, session: Lock, user: Users };
@@ -6400,7 +6476,7 @@ const ActivityLog = () => {
           <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{filtered.length} entries · Tracks all edits, creates, and deletes</p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <Btn variant="ghost" onClick={() => setLogs(lsGet(LS_KEYS.auditLog, []))}><RefreshCw size={14} /> Refresh</Btn>
+          <Btn variant="ghost" onClick={() => setLogs(lsGet(LS_KEYS.auditLog, SEED_ACTIVITY_LOG))}><RefreshCw size={14} /> Refresh</Btn>
           {canExport() && <Btn variant="ghost" onClick={exportActivityLog}><Download size={14} /> Export CSV</Btn>}
         </div>
       </div>
@@ -6476,7 +6552,7 @@ const UserManagement = () => {
   const [editPhone, setEditPhone] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [contactMsg, setContactMsg] = useState("");
-  const [editTarget, setEditTarget] = useState(() => lsGet(LS_KEYS.salesTargets, {})["prashant"] || "");
+  const [editTarget, setEditTarget] = useState(() => lsGet(LS_KEYS.salesTargets, SEED_SALES_TARGETS)["prashant"] || "");
 
   if (currentUser?.role !== "admin") return <div style={{ padding: 48, textAlign: "center", color: T.muted }}>Access denied. Admin only.</div>;
 
@@ -6493,7 +6569,7 @@ const UserManagement = () => {
     setEditStates(sp ? sp.states.join(", ") : "");
     setEditPhone(sp?.phone || "");
     setEditEmail(sp?.email || "");
-    setEditTarget(lsGet(LS_KEYS.salesTargets, {})[uname] || "");
+    setEditTarget(lsGet(LS_KEYS.salesTargets, SEED_SALES_TARGETS)[uname] || "");
   };
 
   // Initialize fields for first selected user
@@ -6711,7 +6787,7 @@ const UserManagement = () => {
               <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Monthly Sales Target</p>
               <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
                 <div style={{ flex: 1 }}>
-                  <Input label="Target Amount (₹)" type="number" value={editTarget} onChange={e => { setEditTarget(e.target.value); const targets = { ...lsGet(LS_KEYS.salesTargets, {}), [selectedUser]: Number(e.target.value) || 0 }; lsSet(LS_KEYS.salesTargets, targets); }} placeholder="e.g. 10000000" />
+                  <Input label="Target Amount (₹)" type="number" value={editTarget} onChange={e => { setEditTarget(e.target.value); const targets = { ...lsGet(LS_KEYS.salesTargets, SEED_SALES_TARGETS), [selectedUser]: Number(e.target.value) || 0 }; lsSet(LS_KEYS.salesTargets, targets); }} placeholder="e.g. 10000000" />
                 </div>
                 <div style={{ paddingBottom: 2 }}>
                   <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>Current: <strong style={{ color: T.accent, fontFamily: "Space Mono, monospace" }}>{fmt(Number(editTarget) || 0)}</strong></p>
@@ -8420,7 +8496,7 @@ const SavedViewsBar = ({ module, currentFilters, onApply }) => {
 
 // ── WEBFORMS ────────────────────────────────────────────────────────────────
 const WebformsPage = () => {
-  const [forms, setForms] = useState(() => lsGet(LS_KEYS.webforms, []));
+  const [forms, setForms] = useState(() => lsGet(LS_KEYS.webforms, SEED_WEBFORMS));
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({});
   const [preview, setPreview] = useState(null);
@@ -8878,7 +8954,7 @@ const LoginHistoryTab = () => {
 
 // ── RECURRING INVOICES ──────────────────────────────────────────────────────
 const RecurringInvoicesTab = () => {
-  const [invoices, setInvoices] = useState(() => lsGet(LS_KEYS.recurringInvoices, []));
+  const [invoices, setInvoices] = useState(() => lsGet(LS_KEYS.recurringInvoices, SEED_RECURRING_INVOICES));
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({});
   const toast = useToast();
@@ -8946,7 +9022,7 @@ const RecurringInvoicesTab = () => {
 
 // ── REPORT BUILDER ──────────────────────────────────────────────────────────
 const ReportBuilderPage = ({ leads, payments }) => {
-  const [reports, setReports] = useState(() => lsGet(LS_KEYS.customReports, []));
+  const [reports, setReports] = useState(() => lsGet(LS_KEYS.customReports, SEED_CUSTOM_REPORTS));
   const [showBuilder, setShowBuilder] = useState(false);
   const [form, setForm] = useState({});
   const [preview, setPreview] = useState(null);
@@ -9345,7 +9421,7 @@ function AppMain() {
           if (item.module === "Leads" && item.data) setLeads(prev => [...prev, item.data]);
           if (item.module === "Quotations" && item.data) { const q = lsGet(LS_KEYS.quotations, []); lsSet(LS_KEYS.quotations, [...q, item.data]); }
           if (item.module === "Contacts" && item.data) { const c = lsGet(LS_KEYS.contacts, []); lsSet(LS_KEYS.contacts, [...c, item.data]); }
-          if (item.module === "Organizations" && item.data) { const o = lsGet(LS_KEYS.organizations, []); lsSet(LS_KEYS.organizations, [...o, item.data]); }
+          if (item.module === "Organizations" && item.data) { const o = lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS); lsSet(LS_KEYS.organizations, [...o, item.data]); }
         }} />}
         {page === "settings" && <SettingsPage aiProps={{ leads: visibleLeads, setLeads, payments: initialPayments, importedIndiamartIds, setImportedIndiamartIds }} />}
         </div>

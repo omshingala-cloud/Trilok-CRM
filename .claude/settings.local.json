@@ -26,7 +26,15 @@
       "Bash(where py:*)",
       "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python.exe ~/.claude/skills/docx/scripts/office/unpack.py \"/c/Users/omshi/Desktop/Infratech CRM Analysis/Trilok CRM Revised Analysis.docx\" /tmp/analysis_unpacked/)",
       "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python.exe -m pip install defusedxml)",
-      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python.exe -c \":*)"
+      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python.exe -c \":*)",
+      "Bash(python3 fix_aria.py)",
+      "Read(//usr/**)",
+      "Read(//usr/local/**)",
+      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python fix_aria.py)",
+      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python fix_aria3.py)",
+      "Bash(grep -n \"^.*<button[^>]*>$\" trilok-infratech-crm.jsx)",
+      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python fix_aria4.py)",
+      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python check_remaining.py)"
     ]
   }
 }

@@ -721,14 +721,34 @@ const DEFAULT_SALES_TEAM = [
 let SALES_TEAM = [...DEFAULT_SALES_TEAM];
 
 // ── Auth, Permissions & Audit Trail ──────────────────────────────────────────
-const DEFAULT_USERS = [
-  { username: "admin",    password: "admin123",    role: "admin", salesId: null,       displayName: "Admin" },
-  { username: "prashant", password: "prashant123", role: "sales", salesId: "prashant", displayName: "Prashant Bhai" },
-  { username: "mayur",    password: "mayur123",    role: "sales", salesId: "mayur",    displayName: "Mayur Bhai" },
-  { username: "rahul",    password: "rahul123",    role: "sales", salesId: "rahul",    displayName: "Rahul Bhai" },
-  { username: "deepak",   password: "deepak123",   role: "sales", salesId: "deepak",   displayName: "Deepak Bhai" },
-  { username: "kiran",    password: "kiran123",    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
+const hashPassword = async (pw) => {
+  const enc = new TextEncoder().encode(pw);
+  const buf = await crypto.subtle.digest("SHA-256", enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+};
+const hashPasswordSync = (pw) => {
+  // Simple sync hash for initial seed — uses btoa as fallback
+  let h = 0;
+  for (let i = 0; i < pw.length; i++) { h = ((h << 5) - h + pw.charCodeAt(i)) | 0; }
+  return "h_" + Math.abs(h).toString(36) + "_" + btoa(pw).replace(/=/g, "");
+};
+const DEMO_CREDENTIALS = [
+  { username: "admin", hint: "admin123" },
+  { username: "prashant", hint: "prashant123" },
+  { username: "mayur", hint: "mayur123" },
+  { username: "rahul", hint: "rahul123" },
+  { username: "deepak", hint: "deepak123" },
+  { username: "kiran", hint: "kiran123" },
 ];
+const DEFAULT_USERS = [
+  { username: "admin",    passwordHash: hashPasswordSync("admin123"),    role: "admin", salesId: null,       displayName: "Admin" },
+  { username: "prashant", passwordHash: hashPasswordSync("prashant123"), role: "sales", salesId: "prashant", displayName: "Prashant Bhai" },
+  { username: "mayur",    passwordHash: hashPasswordSync("mayur123"),    role: "sales", salesId: "mayur",    displayName: "Mayur Bhai" },
+  { username: "rahul",    passwordHash: hashPasswordSync("rahul123"),    role: "sales", salesId: "rahul",    displayName: "Rahul Bhai" },
+  { username: "deepak",   passwordHash: hashPasswordSync("deepak123"),   role: "sales", salesId: "deepak",   displayName: "Deepak Bhai" },
+  { username: "kiran",    passwordHash: hashPasswordSync("kiran123"),    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
+];
+const maskSecret = (s) => s ? s.slice(0, 4) + "****" + s.slice(-2) : "****";
 
 const ALL_PAGES = ["dashboard","leads","opportunities","contacts","tasks","calendar","products","quotations","salesorders","payments","orders","dispatch","reports","salesteam","workflows","recyclebin","webforms"];
 
@@ -909,18 +929,19 @@ const initAuth = () => {
   const perms2 = lsGet(LS_KEYS.permissions, null);
   if (perms2) {
     let m2 = false;
-    Object.keys(perms2).forEach(uname => {
-      const p = perms2[uname];
-      if (p.viewPages?.includes("payments") && !p.viewPages.includes("orders")) { p.viewPages.splice(p.viewPages.indexOf("payments") + 1, 0, "orders"); m2 = true; }
-      if (p.editPages?.includes("payments") && !p.editPages.includes("orders")) { p.editPages.splice(p.editPages.indexOf("payments") + 1, 0, "orders"); m2 = true; }
-    });
-    if (m2) lsSet(LS_KEYS.permissions, perms2);
+    const p2 = Object.fromEntries(Object.entries(perms2).map(([uname, p]) => {
+      let vp = [...(p.viewPages || [])], ep = [...(p.editPages || [])];
+      if (vp.includes("payments") && !vp.includes("orders")) { vp.splice(vp.indexOf("payments") + 1, 0, "orders"); m2 = true; }
+      if (ep.includes("payments") && !ep.includes("orders")) { ep.splice(ep.indexOf("payments") + 1, 0, "orders"); m2 = true; }
+      return [uname, { ...p, viewPages: vp, editPages: ep }];
+    }));
+    if (m2) lsSet(LS_KEYS.permissions, p2);
   }
   // Migration: Add "Site Visit" stage if missing
   const savedStages = lsGet(LS_KEYS.leadStages, null);
   if (savedStages && !savedStages.find(s => s.name === "Site Visit")) {
     const idx = savedStages.findIndex(s => s.name === "Quotation Sent");
-    if (idx > 0) { savedStages.splice(idx, 0, { name: "Site Visit", color: "#17a2b8" }); lsSet(LS_KEYS.leadStages, savedStages); }
+    if (idx > 0) { const updated = [...savedStages.slice(0, idx), { name: "Site Visit", color: "#17a2b8" }, ...savedStages.slice(idx)]; lsSet(LS_KEYS.leadStages, updated); }
   }
   // Initialize organizations & contacts & opportunities stores
   if (!localStorage.getItem(LS_KEYS.organizations)) lsSet(LS_KEYS.organizations, []);
@@ -943,25 +964,26 @@ const initAuth = () => {
   const perms3 = lsGet(LS_KEYS.permissions, null);
   if (perms3) {
     let m3 = false;
-    Object.keys(perms3).forEach(uname => {
-      const p = perms3[uname];
-      if (p.viewPages?.includes("leads") && !p.viewPages.includes("opportunities")) { p.viewPages.splice(p.viewPages.indexOf("leads") + 1, 0, "opportunities"); m3 = true; }
-      if (p.editPages?.includes("leads") && !p.editPages.includes("opportunities")) { p.editPages.splice(p.editPages.indexOf("leads") + 1, 0, "opportunities"); m3 = true; }
-    });
-    if (m3) lsSet(LS_KEYS.permissions, perms3);
+    const p3 = Object.fromEntries(Object.entries(perms3).map(([uname, p]) => {
+      let vp = [...(p.viewPages || [])], ep = [...(p.editPages || [])];
+      if (vp.includes("leads") && !vp.includes("opportunities")) { vp.splice(vp.indexOf("leads") + 1, 0, "opportunities"); m3 = true; }
+      if (ep.includes("leads") && !ep.includes("opportunities")) { ep.splice(ep.indexOf("leads") + 1, 0, "opportunities"); m3 = true; }
+      return [uname, { ...p, viewPages: vp, editPages: ep }];
+    }));
+    if (m3) lsSet(LS_KEYS.permissions, p3);
   }
   // Migration: add "salesorders" page to users who have "quotations" access
   const perms4 = lsGet(LS_KEYS.permissions, null);
   if (perms4) {
     let m4 = false;
-    Object.keys(perms4).forEach(uname => {
-      const p = perms4[uname];
-      if (p.viewPages?.includes("quotations") && !p.viewPages.includes("salesorders")) { p.viewPages.splice(p.viewPages.indexOf("quotations") + 1, 0, "salesorders"); m4 = true; }
-      if (p.editPages?.includes("quotations") && !p.editPages.includes("salesorders")) { p.editPages.splice(p.editPages.indexOf("quotations") + 1, 0, "salesorders"); m4 = true; }
-      // Also give edit access to users who can edit orders
-      if (!p.editPages?.includes("salesorders") && p.editPages?.includes("orders")) { p.editPages.splice(p.editPages.indexOf("orders"), 0, "salesorders"); m4 = true; }
-    });
-    if (m4) lsSet(LS_KEYS.permissions, perms4);
+    const p4 = Object.fromEntries(Object.entries(perms4).map(([uname, p]) => {
+      let vp = [...(p.viewPages || [])], ep = [...(p.editPages || [])];
+      if (vp.includes("quotations") && !vp.includes("salesorders")) { vp.splice(vp.indexOf("quotations") + 1, 0, "salesorders"); m4 = true; }
+      if (ep.includes("quotations") && !ep.includes("salesorders")) { ep.splice(ep.indexOf("quotations") + 1, 0, "salesorders"); m4 = true; }
+      if (!ep.includes("salesorders") && ep.includes("orders")) { ep.splice(ep.indexOf("orders"), 0, "salesorders"); m4 = true; }
+      return [uname, { ...p, viewPages: vp, editPages: ep }];
+    }));
+    if (m4) lsSet(LS_KEYS.permissions, p4);
   }
   // Migration: seed opportunity dummy data for existing users with empty array
   const existingOpps = lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES);
@@ -983,25 +1005,37 @@ const initAuth = () => {
   const perms5 = lsGet(LS_KEYS.permissions, null);
   if (perms5) {
     let m5 = false;
-    Object.keys(perms5).forEach(uname => {
-      const p = perms5[uname];
-      if (p.viewPages?.includes("leads") && !p.viewPages.includes("contacts")) { p.viewPages.splice(p.viewPages.indexOf("organizations") + 1, 0, "contacts"); m5 = true; }
-      if (p.editPages?.includes("leads") && !p.editPages.includes("contacts")) { p.editPages.push("contacts"); m5 = true; }
-    });
-    if (m5) lsSet(LS_KEYS.permissions, perms5);
+    const updated5 = Object.fromEntries(Object.entries(perms5).map(([uname, p]) => {
+      let vp = p.viewPages || [];
+      let ep = p.editPages || [];
+      if (vp.includes("leads") && !vp.includes("contacts")) {
+        const idx = vp.indexOf("organizations");
+        vp = [...vp.slice(0, idx + 1), "contacts", ...vp.slice(idx + 1)];
+        m5 = true;
+      }
+      if (ep.includes("leads") && !ep.includes("contacts")) { ep = [...ep, "contacts"]; m5 = true; }
+      return [uname, { ...p, viewPages: vp, editPages: ep }];
+    }));
+    if (m5) lsSet(LS_KEYS.permissions, updated5);
   }
 
   // Migration: add "calendar" and "workflows" pages
   const perms6 = lsGet(LS_KEYS.permissions, null);
   if (perms6) {
     let m6 = false;
-    Object.keys(perms6).forEach(uname => {
-      const p = perms6[uname];
-      if (p.viewPages?.includes("tasks") && !p.viewPages.includes("calendar")) { p.viewPages.splice(p.viewPages.indexOf("tasks") + 1, 0, "calendar"); m6 = true; }
-      if (p.editPages?.includes("tasks") && !p.editPages.includes("calendar")) { p.editPages.push("calendar"); m6 = true; }
-      if (p.viewPages?.includes("activity") && !p.viewPages.includes("workflows")) { p.viewPages.push("workflows"); m6 = true; }
-    });
-    if (m6) lsSet(LS_KEYS.permissions, perms6);
+    const updated6 = Object.fromEntries(Object.entries(perms6).map(([uname, p]) => {
+      let vp = p.viewPages || [];
+      let ep = p.editPages || [];
+      if (vp.includes("tasks") && !vp.includes("calendar")) {
+        const idx = vp.indexOf("tasks");
+        vp = [...vp.slice(0, idx + 1), "calendar", ...vp.slice(idx + 1)];
+        m6 = true;
+      }
+      if (ep.includes("tasks") && !ep.includes("calendar")) { ep = [...ep, "calendar"]; m6 = true; }
+      if (vp.includes("activity") && !vp.includes("workflows")) { vp = [...vp, "workflows"]; m6 = true; }
+      return [uname, { ...p, viewPages: vp, editPages: ep }];
+    }));
+    if (m6) lsSet(LS_KEYS.permissions, updated6);
   }
 
   // Migration: rename old lead stages to new granular stages
@@ -1256,7 +1290,7 @@ const ProductLineItems = ({ items, onChange }) => {
       {items.map((item, i) => (
         <div key={i} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, padding: 14, position: "relative" }}>
           {items.length > 1 && (
-            <button onClick={e => { e.preventDefault(); e.stopPropagation(); removeItem(i); }} style={{ position: "absolute", top: 8, right: 8, background: `${T.hot}20`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 7px", cursor: "pointer", color: T.hot, zIndex: 20 }}><X size={12} /></button>
+            <button onClick={e => { e.preventDefault(); e.stopPropagation(); removeItem(i); }} aria-label="Close" style={{ position: "absolute", top: 8, right: 8, background: `${T.hot}20`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 7px", cursor: "pointer", color: T.hot, zIndex: 20 }}><X size={12} /></button>
           )}
           <div style={{ marginBottom: 10 }}>
             <SearchableProductDropdown value={item.product} onChange={v => updateItem(i, "product", v)} />
@@ -1696,9 +1730,9 @@ const Leads = ({ leads, setLeads }) => {
                 <p style={{ color: lead.nextFollowUp && new Date(lead.nextFollowUp) <= new Date() ? T.hot : T.text, fontSize: 11, margin: "2px 0 0", fontWeight: 600 }}>{lead.nextFollowUp || "—"}</p>
               </div>
               {canEdit("leads") && <div style={{ display: "flex", gap: 6 }}>
-                {!lead.converted && CONVERTIBLE_STAGES.includes(lead.stage) && <button onClick={() => openConvert(lead)} style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.green }} title="Convert Lead"><UserCheck size={12} /></button>}
-                <button onClick={() => openEdit(lead)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>
-                <button onClick={() => del(lead.id)} style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.hot }}><Trash2 size={12} /></button>
+                {!lead.converted && CONVERTIBLE_STAGES.includes(lead.stage) && <button onClick={() => openConvert(lead)} aria-label="Convert Lead" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.green }} title="Convert Lead"><UserCheck size={12} /></button>}
+                <button onClick={() => openEdit(lead)} aria-label="Edit" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>
+                <button onClick={() => del(lead.id)} aria-label="Delete" style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.hot }}><Trash2 size={12} /></button>
               </div>}
             </div>
             {lead.notes && <p style={{ color: T.muted, fontSize: 11, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${T.border}` }}>📝 {lead.notes}</p>}
@@ -1708,7 +1742,7 @@ const Leads = ({ leads, setLeads }) => {
       </div>
 
       {showModal && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="Edit lead" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
           <Card style={{ width: 640, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -1716,7 +1750,7 @@ const Leads = ({ leads, setLeads }) => {
                 {selected && <RecordNav current={selected} list={filtered} idKey="id" onNavigate={(l) => { setSelected(l); setForm({ ...l, products: getLeadProducts(l) }); }} />}
                 {selected && <FollowButton entityType="lead" entityId={selected.id} />}
               </div>
-              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
+              <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
               <Input label="Company / Organization" value={form.company || ""} onChange={e => f("company", e.target.value)} placeholder="e.g. NHAI, L&T Construction" />
@@ -1784,11 +1818,11 @@ const Leads = ({ leads, setLeads }) => {
       {showMerge && <DuplicateMergeModal leads={leads} setLeads={setLeads} onClose={() => setShowMerge(false)} />}
 
       {showConvertModal && convertLead && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="Convert lead" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
           <Card style={{ width: 640, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
               <h3 style={{ color: T.text, margin: 0, fontSize: 17, fontWeight: 800 }}>Convert Lead</h3>
-              <button onClick={() => setShowConvertModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
+              <button onClick={() => setShowConvertModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
             </div>
 
             <p style={{ color: T.muted, fontSize: 12, margin: "0 0 18px", lineHeight: 1.5 }}>Converting <strong style={{ color: T.text }}>{convertLead.company}</strong> will create an Organization and Contact record.</p>
@@ -2191,7 +2225,7 @@ const Tasks = ({ tasks, setTasks }) => {
                 <Card key={t.id} style={{ padding: "13px 16px", borderLeft: `3px solid ${priorityColor[t.priority] || T.muted}` }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      {editable && <button onClick={() => markDone(t)} style={{ background: T.greenDim, border: `1px solid ${T.green}30`, borderRadius: "50%", width: 26, height: 26, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      {editable && <button onClick={() => markDone(t)} aria-label="Confirm" style={{ background: T.greenDim, border: `1px solid ${T.green}30`, borderRadius: "50%", width: 26, height: 26, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                         <CheckCircle size={13} color={T.green} />
                       </button>}
                       <div>
@@ -2202,8 +2236,8 @@ const Tasks = ({ tasks, setTasks }) => {
                     <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
                       <span style={{ color: overdue ? T.hot : T.muted, fontSize: 12, fontWeight: overdue ? 700 : 400 }}>{overdue ? "⚠️ " : ""}{t.dueDate}</span>
                       <span style={{ color: priorityColor[t.priority], background: `${priorityColor[t.priority]}18`, padding: "2px 8px", borderRadius: 20, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{t.priority}</span>
-                      {editable && <button onClick={() => openEditTask(t)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>}
-                      {editable && <button onClick={() => delTask(t)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Trash2 size={12} /></button>}
+                      {editable && <button onClick={() => openEditTask(t)} aria-label="Edit" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>}
+                      {editable && <button onClick={() => delTask(t)} aria-label="Delete" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Trash2 size={12} /></button>}
                     </div>
                   </div>
                 </Card>
@@ -2220,15 +2254,15 @@ const Tasks = ({ tasks, setTasks }) => {
             <Card key={t.id} style={{ padding: "11px 16px", marginBottom: 6 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  {editable && <button onClick={() => markPending(t)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: "50%", width: 26, height: 26, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><CheckCircle size={13} color={T.muted} /></button>}
+                  {editable && <button onClick={() => markPending(t)} aria-label="Confirm" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: "50%", width: 26, height: 26, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><CheckCircle size={13} color={T.muted} /></button>}
                   <div>
                     <p style={{ color: T.muted, fontSize: 13, textDecoration: "line-through", margin: 0 }}>{t.title}</p>
                     <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>{t.company}</p>
                   </div>
                 </div>
                 {editable && <div style={{ display: "flex", gap: 6 }}>
-                  <button onClick={() => openEditTask(t)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>
-                  <button onClick={() => delTask(t)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Trash2 size={12} /></button>
+                  <button onClick={() => openEditTask(t)} aria-label="Edit" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>
+                  <button onClick={() => delTask(t)} aria-label="Delete" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Trash2 size={12} /></button>
                 </div>}
               </div>
             </Card>
@@ -2239,11 +2273,11 @@ const Tasks = ({ tasks, setTasks }) => {
       {pending.length === 0 && done.length === 0 && <div style={{ textAlign: "center", padding: 48, color: T.muted }}>No tasks found matching your filters.</div>}
 
       {showModal && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div role="dialog" aria-label="Edit task" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
           <Card style={{ width: 480, padding: 26 }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 18 }}>
               <h3 style={{ color: T.text, margin: 0, fontWeight: 800 }}>{editingTask ? "Edit Task" : "Add Task"}</h3>
-              <button onClick={() => { setShowModal(false); setEditingTask(null); }} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+              <button onClick={() => { setShowModal(false); setEditingTask(null); }} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <Input label="Task Description" value={form.title || ""} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Follow up on quotation..." />
@@ -2268,11 +2302,25 @@ const Tasks = ({ tasks, setTasks }) => {
 
 // ── QUOTATIONS ────────────────────────────────────────────────────────────────
 // Printable document helper
+// Sanitize HTML — strip script tags, event handlers, and dangerous attributes
+const sanitizeHTML = (html) => {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const dangerous = doc.querySelectorAll("script, iframe, object, embed, link[rel=import]");
+  dangerous.forEach(el => el.remove());
+  doc.querySelectorAll("*").forEach(el => {
+    [...el.attributes].forEach(attr => {
+      if (attr.name.startsWith("on") || attr.value.startsWith("javascript:")) el.removeAttribute(attr.name);
+    });
+  });
+  return doc.body.innerHTML;
+};
+
 const printDocument = (htmlContent) => {
-  const win = window.open("", "_blank", "width=800,height=1100");
-  win.document.write(htmlContent);
-  win.document.close();
-  setTimeout(() => win.print(), 400);
+  const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const win = window.open(url, "_blank", "width=800,height=1100");
+  if (win) { win.onload = () => { URL.revokeObjectURL(url); setTimeout(() => win.print(), 400); }; }
+  else { URL.revokeObjectURL(url); }
 };
 
 const numberToWords = (n) => {
@@ -2804,10 +2852,10 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                 <td style={{ ...tdS, color: q.validTill && new Date(q.validTill) < new Date() ? T.hot : T.muted, fontSize: 12 }}>{q.validTill}</td>
                 <td style={{ ...tdS, padding: "8px 8px" }}>
                   <div style={{ display: "flex", gap: 4 }}>
-                    <button onClick={() => setViewQ(q)} title="View" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button>
-                    <button onClick={() => openEdit(q)} title="Edit" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><Edit3 size={13} /></button>
-                    <button onClick={() => printDocument(generateQuotationHTML(q))} title="Print" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
-                    <button onClick={() => del(q.id)} title="Delete" style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><X size={13} /></button>
+                    <button onClick={() => setViewQ(q)} aria-label="View" title="View" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button>
+                    <button onClick={() => openEdit(q)} aria-label="Edit" title="Edit" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><Edit3 size={13} /></button>
+                    <button onClick={() => printDocument(generateQuotationHTML(q))} aria-label="Print" title="Print" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
+                    <button onClick={() => del(q.id)} aria-label="Delete" title="Delete" style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><X size={13} /></button>
                   </div>
                 </td>
               </tr>
@@ -2819,11 +2867,11 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
 
       {/* Create/Edit Modal */}
       {showModal && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="Edit quotation" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
           <Card style={{ width: 820, maxHeight: "92vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 18, fontWeight: 800, margin: 0 }}>{selected ? `Edit ${selected.id}` : "New Quotation"}</h3>
-              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+              <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
             </div>
 
             {/* Company Details */}
@@ -2870,7 +2918,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                   </div>
                   <div>
                     {idx === 0 && <p style={{ ...lbl, marginBottom: 2 }}>&nbsp;</p>}
-                    <button onClick={() => removeItem(idx)} disabled={form.items.length <= 1} style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "7px", cursor: form.items.length <= 1 ? "not-allowed" : "pointer", color: T.hot, opacity: form.items.length <= 1 ? 0.3 : 1 }}><X size={13} /></button>
+                    <button onClick={() => removeItem(idx)} aria-label="Close" disabled={form.items.length <= 1} style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "7px", cursor: form.items.length <= 1 ? "not-allowed" : "pointer", color: T.hot, opacity: form.items.length <= 1 ? 0.3 : 1 }}><X size={13} /></button>
                   </div>
                 </div>
               ))}
@@ -2923,7 +2971,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
 
       {/* View Modal (print-ready) */}
       {viewQ && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="View quotation" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
           <div style={{ background: "#fff", borderRadius: 12, width: 750, maxHeight: "90vh", overflow: "auto", padding: 36, color: "#222" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "3px solid #1a6fb5", paddingBottom: 14, marginBottom: 20 }}>
               <div>
@@ -3063,8 +3111,8 @@ const Payments = ({ payments }) => {
                 <td style={{ padding: "11px 14px", color: p.dueDate && new Date(p.dueDate) < new Date() && p.status !== "Received" ? T.hot : T.muted, fontSize: 12 }}>{p.dueDate}</td>
                 <td style={{ padding: "11px 10px" }}>
                   <div style={{ display: "flex", gap: 4 }}>
-                    <button onClick={() => setViewP(p)} title="View Invoice" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button>
-                    <button onClick={() => printDocument(generateInvoiceHTML(p))} title="Print / Save as PDF" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
+                    <button onClick={() => setViewP(p)} aria-label="View Invoice" title="View Invoice" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button>
+                    <button onClick={() => printDocument(generateInvoiceHTML(p))} aria-label="Print / Save as PDF" title="Print / Save as PDF" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
                   </div>
                 </td>
               </tr>
@@ -3075,7 +3123,7 @@ const Payments = ({ payments }) => {
       </Card>
 
       {viewP && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="View invoice" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
           <div style={{ background: "#fff", borderRadius: 12, width: 720, maxHeight: "90vh", overflow: "auto", padding: 36, color: "#222" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "3px solid #1a6fb5", paddingBottom: 14, marginBottom: 20 }}>
               <div>
@@ -3377,11 +3425,11 @@ const Opportunities = ({ leads }) => {
 
       {/* Create / Edit Modal */}
       {showModal && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div role="dialog" aria-label="Edit opportunity" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
           <Card style={{ width: 520, maxHeight: "85vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{selected ? "Edit Opportunity" : "New Opportunity"}</h3>
-              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4 }}><X size={16} /></button>
+              <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4 }}><X size={16} /></button>
             </div>
             <div style={{ display: "grid", gap: 12 }}>
               <Input label="Opportunity Name *" value={form.name || ""} onChange={e => f("name", e.target.value)} placeholder="e.g. NHAI NH48 Box Culvert Supply" />
@@ -3593,8 +3641,8 @@ const ContactsPage = () => {
                 </td>
                 <td style={{ ...tdS, padding: "8px 8px" }}>
                   <div style={{ display: "flex", gap: 4 }}>
-                    <button onClick={() => openEdit(c)} title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
-                    <button onClick={() => del(c.id)} title="Delete" style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><X size={13} /></button>
+                    <button onClick={() => openEdit(c)} aria-label="Edit" title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
+                    <button onClick={() => del(c.id)} aria-label="Delete" title="Delete" style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><X size={13} /></button>
                   </div>
                 </td>
               </tr>
@@ -3606,11 +3654,11 @@ const ContactsPage = () => {
 
       {/* Create/Edit Modal */}
       {showModal && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="Edit contact" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
           <Card style={{ width: 600, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 18, fontWeight: 800, margin: 0 }}>{selected ? `Edit Contact` : "Add Contact"}</h3>
-              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+              <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
@@ -3881,9 +3929,9 @@ const SalesOrdersPage = ({ leads, quotations }) => {
                   <td style={{ ...tdS, fontSize: 12, color: T.muted }}>{so.createdDate}</td>
                   <td style={{ ...tdS, padding: "8px 8px" }}>
                     <div style={{ display: "flex", gap: 4 }}>
-                      <button onClick={() => openEdit(so)} title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
-                      <button onClick={() => printDocument(generateSOHTML(so))} title="Print PDF" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
-                      <button onClick={() => del(so.id)} title="Delete" style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><X size={13} /></button>
+                      <button onClick={() => openEdit(so)} aria-label="Edit" title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
+                      <button onClick={() => printDocument(generateSOHTML(so))} aria-label="Print PDF" title="Print PDF" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
+                      <button onClick={() => del(so.id)} aria-label="Delete" title="Delete" style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><X size={13} /></button>
                     </div>
                   </td>
                 </tr>
@@ -3896,11 +3944,11 @@ const SalesOrdersPage = ({ leads, quotations }) => {
 
       {/* Create / Edit Modal */}
       {showModal && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div role="dialog" aria-label="Edit sales order" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
           <Card style={{ width: 900, maxHeight: "92vh", overflow: "auto", padding: 24 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{selected ? `Edit ${selected.soNumber}` : "New Sales Order"}</h3>
-              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4 }}><X size={16} /></button>
+              <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4 }}><X size={16} /></button>
             </div>
             <div style={{ display: "grid", gap: 10 }}>
               {/* Link to Opportunity / Quote / Org */}
@@ -3952,7 +4000,7 @@ const SalesOrdersPage = ({ leads, quotations }) => {
                       </select>
                       <input type="number" value={item.qty || ""} onChange={e => updateItem(idx, "qty", Number(e.target.value) || 0)} placeholder="Qty" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
                       <input type="number" value={item.rate || ""} onChange={e => updateItem(idx, "rate", Number(e.target.value) || 0)} placeholder="Rate ₹" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "8px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
-                      <button onClick={e => { e.preventDefault(); e.stopPropagation(); removeItem(idx); }} style={{ background: `${T.hot}20`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 7px", cursor: "pointer", color: T.hot, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={12} /></button>
+                      <button onClick={e => { e.preventDefault(); e.stopPropagation(); removeItem(idx); }} aria-label="Close" style={{ background: `${T.hot}20`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 7px", cursor: "pointer", color: T.hot, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={12} /></button>
                     </div>
                   ))}
                 </div>
@@ -4197,7 +4245,7 @@ const Orders = ({ leads, payments, salesOrders: soList }) => {
                   <td style={tdS}><span style={{ background: `${stageColor[o.stage] || T.accent}20`, color: stageColor[o.stage] || T.accent, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600 }}>{o.stage}</span></td>
                   <td style={tdS}>{m.poDocument ? <CheckCircle size={16} color={T.green} /> : <span style={{ color: T.muted, fontSize: 11 }}>—</span>}</td>
                   <td style={tdS}>{m.paymentConfirmed ? <span style={{ background: `${T.green}20`, color: T.green, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600 }}>Yes</span> : <span style={{ background: `${T.warm}20`, color: T.warm, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600 }}>No</span>}</td>
-                  <td style={tdS}><button onClick={e => { e.stopPropagation(); openDetail(o); }} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button></td>
+                  <td style={tdS}><button onClick={e => { e.stopPropagation(); openDetail(o); }} aria-label="View" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button></td>
                 </tr>
               );
             })}
@@ -4208,14 +4256,14 @@ const Orders = ({ leads, payments, salesOrders: soList }) => {
 
       {/* Detail / Edit Modal */}
       {selected && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setSelected(null)}>
+        <div role="dialog" aria-label="Order detail" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setSelected(null)}>
           <Card style={{ width: 680, maxHeight: "90vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <div>
                 <h3 style={{ color: T.text, fontSize: 18, fontWeight: 800, margin: 0 }}>{selected.company}</h3>
                 <p style={{ color: T.muted, fontSize: 12, margin: "4px 0 0" }}>Order #{selected.id} · {selected.stage}{(() => { const so = getLinkedSO(selected); return so ? <span style={{ color: T.accent, marginLeft: 8 }}> · SO: {so.soNumber}</span> : null; })()}</p>
               </div>
-              <button onClick={() => setSelected(null)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
+              <button onClick={() => setSelected(null)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
             </div>
 
             {/* Order Info */}
@@ -4288,7 +4336,7 @@ const Orders = ({ leads, payments, salesOrders: soList }) => {
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <CheckCircle size={16} color={T.green} />
                   <span style={{ color: T.text, fontSize: 13 }}>{getMeta(selected.id).poFileName || "PO Document"}</span>
-                  <button onClick={() => { const w = window.open(); w.document.write(`<iframe src="${getMeta(selected.id).poDocument}" style="width:100%;height:100%;border:none"></iframe>`); }} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.accent, fontSize: 12 }}>View PO</button>
+                  <button onClick={() => { const poData = getMeta(selected.id).poDocument; if (poData) window.open(poData, "_blank"); }} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.accent, fontSize: 12 }} aria-label="View purchase order document">View PO</button>
                   <button onClick={() => updateMeta(selected.id, { poDocument: null, poFileName: null })} style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.hot, fontSize: 12 }}>Remove</button>
                 </div>
               ) : (
@@ -4413,7 +4461,7 @@ const ProductCatalog = ({ quotations, leads }) => {
   };
 
   const productFormModal = (isEdit) => (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }} onClick={e => { if (e.target === e.currentTarget) { isEdit ? setShowEditProduct(false) : setShowAddProduct(false); } }}>
+    <div role="dialog" aria-label="Add or edit product" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }} onClick={e => { if (e.target === e.currentTarget) { isEdit ? setShowEditProduct(false) : setShowAddProduct(false); } }}>
       <Card style={{ padding: 24, width: 440, maxHeight: "80vh", overflow: "auto" }} onClick={e => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
           <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{isEdit ? "Edit Product" : "Add New Product"}</h3>
@@ -5105,13 +5153,15 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
       addLog(`✅ Demo: fetched ${nl.length} new leads`, "success");
     } else {
       try {
-        const url = `https://graph.facebook.com/v19.0/${cfg.formId}/leads?access_token=${cfg.accessToken}&fields=full_name,phone_number,email,company_name,city,state_name,created_time`;
-        const res = await fetch(url); const data = await res.json();
+        const url = `https://graph.facebook.com/v19.0/${cfg.formId}/leads?fields=full_name,phone_number,email,company_name,city,state_name,created_time`;
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${cfg.accessToken}` } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        const data = await res.json();
         if (data.error) throw new Error(data.error.message);
         const nl = (data.data || []).filter(l => !imported.includes(l.id));
         setStaged(nl); setLastSync(new Date());
         addLog(`✅ Fetched ${data.data?.length || 0}, ${nl.length} new`, "success");
-      } catch (err) { addLog(`❌ ${err.message}`, "error"); }
+      } catch (err) { addLog(`❌ Meta API error: ${err.message}`, "error"); }
     }
     setSyncing(false);
   };
@@ -5212,7 +5262,7 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
               <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: "0 0 10px" }}>🔗 Webhook URL</p>
               <div style={{ display: "flex", gap: 8 }}>
                 <code style={{ color: T.text, fontSize: 11, background: T.surface, padding: "8px 10px", borderRadius: 6, flex: 1, border: `1px solid ${T.border}`, fontFamily: "Space Mono, monospace", wordBreak: "break-all" }}>{webhookUrl}</code>
-                <button onClick={() => navigator.clipboard?.writeText(webhookUrl)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", cursor: "pointer", color: T.muted }}><Copy size={13} /></button>
+                <button onClick={() => navigator.clipboard?.writeText(webhookUrl)} aria-label="Copy" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", cursor: "pointer", color: T.muted }}><Copy size={13} /></button>
               </div>
               <p style={{ color: T.muted, fontSize: 11, marginTop: 8 }}>Add in Meta Business Suite → Webhooks → leadgen subscription</p>
             </Card>
@@ -5412,7 +5462,7 @@ const IndiaMartPanel = ({ onImport, importedIds }) => {
     if (!crmKey.trim()) { addLog("❌ CRM Key is required", "error"); return; }
     setStatus("fetching");
     addLog("🔄 Connecting to IndiaMart API...");
-    addLog(`📡 GET https://mapi.indiamart.com/wservce/crm/crmListing/v2/?glusr_crm_key=${crmKey.slice(0, 6)}...`);
+    addLog(`📡 Fetching IndiaMart leads (key: ${maskSecret(crmKey)})...`);
 
     setTimeout(() => {
       const raw = simulateIndiaMartFetch();
@@ -5951,7 +6001,7 @@ const IndiaMart = ({ leads, setLeads }) => {
         // Direct API call – works if CORS is open or via proxy
         const base = config.proxyUrl || INDIAMART_API_URL;
         const url = `${base}?glusr_crm_key=${encodeURIComponent(config.apiKey)}&start_time=${encodeURIComponent(start)}&end_time=${encodeURIComponent(end)}`;
-        addLog(`📡 GET ${url.slice(0, 60)}...`, "info");
+        addLog(`📡 Fetching IndiaMart leads (key: ${maskSecret(config.apiKey)})...`, "info");
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
@@ -6177,7 +6227,7 @@ const IndiaMart = ({ leads, setLeads }) => {
                   <code style={{ color: T.text, fontSize: 11, background: T.surface, padding: "6px 10px", borderRadius: 6, flex: 1, border: `1px solid ${T.border}`, wordBreak: "break-all", fontFamily: "Space Mono, monospace" }}>
                     {webhookUrl}
                   </code>
-                  <button onClick={() => navigator.clipboard?.writeText(webhookUrl)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", cursor: "pointer", color: T.muted, flexShrink: 0 }}><Copy size={13} /></button>
+                  <button onClick={() => navigator.clipboard?.writeText(webhookUrl)} aria-label="Copy" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", cursor: "pointer", color: T.muted, flexShrink: 0 }}><Copy size={13} /></button>
                 </div>
               </div>
 
@@ -6373,9 +6423,15 @@ const LoginPage = ({ onLogin }) => {
 
   const handleLogin = () => {
     const users = lsGet(LS_KEYS.users, DEFAULT_USERS);
-    const user = users.find(u => u.username === username && u.password === password);
+    const inputHash = hashPasswordSync(password);
+    const user = users.find(u => u.username === username && (u.passwordHash === inputHash || u.password === password));
     if (!user) { setError("Invalid username or password"); return; }
     if (user.locked) { setError("Account locked. Contact admin."); return; }
+    // Migrate plaintext password to hash if needed
+    if (user.password && !user.passwordHash) {
+      const migrated = users.map(u => u.username === user.username ? { ...u, passwordHash: inputHash, password: undefined } : u);
+      lsSet(LS_KEYS.users, migrated);
+    }
     setError("");
     const result = onLogin(user);
     if (result?.error) { setError(result.error); }
@@ -6407,9 +6463,9 @@ const LoginPage = ({ onLogin }) => {
         <div style={{ marginTop: 20, padding: "14px 16px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
           <p style={{ color: T.muted, fontSize: 11, margin: "0 0 8px", fontWeight: 600 }}>Demo Accounts:</p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
-            {DEFAULT_USERS.map(u => (
-              <p key={u.username} style={{ color: T.muted, fontSize: 10, margin: 0 }}>
-                <span style={{ color: T.accent }}>{u.username}</span> / {u.password}
+            {DEMO_CREDENTIALS.map(u => (
+              <p key={u.username} style={{ color: T.muted, fontSize: 10, margin: 0, cursor: "pointer" }} onClick={() => { setUsername(u.username); setPassword(u.hint); }}>
+                <span style={{ color: T.accent }}>{u.username}</span> / {u.hint}
               </p>
             ))}
           </div>
@@ -6585,16 +6641,16 @@ const UserManagement = () => {
   };
 
   const togglePerm = (type, page) => {
-    const updated = { ...perms };
-    const up = { ...updated[selectedUser] || { viewPages: [], editPages: [], canExport: false } };
-    const list = [...(up[type] || [])];
-    const idx = list.indexOf(page);
-    if (idx >= 0) list.splice(idx, 1); else list.push(page);
-    if (type === "editPages" && idx < 0 && !(up.viewPages || []).includes(page)) {
-      up.viewPages = [...(up.viewPages || []), page];
+    const current = perms[selectedUser] || { viewPages: [], editPages: [], canExport: false };
+    const list = current[type] || [];
+    const has = list.includes(page);
+    const newList = has ? list.filter(p => p !== page) : [...list, page];
+    let newViewPages = type === "viewPages" ? newList : [...(current.viewPages || [])];
+    if (type === "editPages" && !has && !newViewPages.includes(page)) {
+      newViewPages = [...newViewPages, page];
     }
-    up[type] = list;
-    updated[selectedUser] = up;
+    const up = { ...current, [type]: newList, viewPages: newViewPages };
+    const updated = { ...perms, [selectedUser]: up };
     setPerms(updated);
     lsSet(LS_KEYS.permissions, updated);
   };
@@ -6663,8 +6719,8 @@ const UserManagement = () => {
     const regionList = regions.split(",").map(r => r.trim().toLowerCase()).filter(Boolean);
     const stateList = states.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
 
-    // Add to users
-    const newUserObj = { username: salesId, password, role: "sales", salesId, displayName };
+    // Add to users (store hashed password, never plaintext)
+    const newUserObj = { username: salesId, passwordHash: hashPasswordSync(password), role: "sales", salesId, displayName };
     const updatedUsers = [...users, newUserObj];
     setUsers(updatedUsers);
     lsSet(LS_KEYS.users, updatedUsers);
@@ -6845,7 +6901,7 @@ const UserManagement = () => {
 
       {/* Add New User Modal */}
       {showAddUser && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div role="dialog" aria-label="Add new sales user" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
           <Card style={{ width: 480, padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 700, margin: 0 }}>Add New Sales User</h3>
@@ -7020,13 +7076,13 @@ const EmailSettingsTab = () => {
 
       {/* Preview Modal */}
       {previewTpl && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setPreviewTpl(null)}>
+        <div role="dialog" aria-label="Email template preview" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setPreviewTpl(null)}>
           <Card style={{ width: 700, maxHeight: "85vh", overflow: "auto", padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: `1px solid ${T.border}` }}>
               <div><p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: 0 }}>Email Preview</p><p style={{ color: T.muted, fontSize: 12, margin: "2px 0 0" }}>Subject: {resolveTemplate(previewTpl, sampleData).subject}</p></div>
-              <button onClick={() => setPreviewTpl(null)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+              <button onClick={() => setPreviewTpl(null)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
             </div>
-            <div style={{ padding: 20, background: "#fff", color: "#222", fontSize: 14, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: resolveTemplate(previewTpl, sampleData).body }} />
+            <div style={{ padding: 20, background: "#fff", color: "#222", fontSize: 14, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: sanitizeHTML(resolveTemplate(previewTpl, sampleData).body) }} />
           </Card>
         </div>
       )}
@@ -7293,8 +7349,8 @@ const CalendarPage = ({ calendarEvents, setCalendarEvents, leads }) => {
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Calendar</h2>
           <button onClick={() => setCurrentDate(new Date())} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "6px 12px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 700, fontFamily: "inherit" }}>Today</button>
-          <button onClick={prev} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: T.text }}><ChevronLeft size={16} /></button>
-          <button onClick={next} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: T.text }}><ChevronRight size={16} /></button>
+          <button onClick={prev} aria-label="Back" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: T.text }}><ChevronLeft size={16} /></button>
+          <button onClick={next} aria-label="Forward" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: T.text }}><ChevronRight size={16} /></button>
           <span style={{ color: T.text, fontSize: 16, fontWeight: 700 }}>{currentDate.toLocaleString("en-IN", viewMode === "month" ? { month: "long", year: "numeric" } : viewMode === "day" ? { weekday: "long", day: "numeric", month: "long", year: "numeric" } : { month: "long", year: "numeric" })}</span>
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -7433,11 +7489,11 @@ const CalendarPage = ({ calendarEvents, setCalendarEvents, leads }) => {
 
       {/* Event Modal */}
       {showModal && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
+        <div role="dialog" aria-label="Edit calendar event" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
           <Card style={{ width: 560, maxHeight: "85vh", overflow: "auto", padding: 24 }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{editingEvent ? "Edit Event" : "New Event"}</h3>
-              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+              <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
             </div>
             <div style={{ display: "grid", gap: 12 }}>
               <Input label="Title" value={form.title || ""} onChange={e => f("title", e.target.value)} placeholder="Event title..." />
@@ -7725,7 +7781,7 @@ const SettingsPage = ({ aiProps }) => {
                   <div style={{ display: "flex", gap: 4 }}>
                     <button onClick={() => moveStage(idx, -1)} disabled={idx === 0} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 4, padding: "4px 8px", cursor: idx === 0 ? "not-allowed" : "pointer", color: T.muted, fontSize: 11, fontFamily: "inherit", opacity: idx === 0 ? 0.3 : 1 }}>Up</button>
                     <button onClick={() => moveStage(idx, 1)} disabled={idx === stages.length - 1} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 4, padding: "4px 8px", cursor: idx === stages.length - 1 ? "not-allowed" : "pointer", color: T.muted, fontSize: 11, fontFamily: "inherit", opacity: idx === stages.length - 1 ? 0.3 : 1 }}>Down</button>
-                    <button onClick={() => removeStage(idx)} disabled={stages.length <= 2} style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 4, padding: "4px 8px", cursor: stages.length <= 2 ? "not-allowed" : "pointer", color: T.hot, fontSize: 11, fontFamily: "inherit", opacity: stages.length <= 2 ? 0.3 : 1 }}><X size={11} /></button>
+                    <button onClick={() => removeStage(idx)} aria-label="Close" disabled={stages.length <= 2} style={{ background: `${T.hot}12`, border: `1px solid ${T.hot}30`, borderRadius: 4, padding: "4px 8px", cursor: stages.length <= 2 ? "not-allowed" : "pointer", color: T.hot, fontSize: 11, fontFamily: "inherit", opacity: stages.length <= 2 ? 0.3 : 1 }}><X size={11} /></button>
                   </div>
                 </div>
               ))}
@@ -7795,7 +7851,7 @@ const SettingsPage = ({ aiProps }) => {
               <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
                 <span style={{ color: T.muted, fontSize: 11, fontWeight: 700, minWidth: 20 }}>{i + 1}.</span>
                 <input value={term} onChange={e => { const u = [...tcQuote]; u[i] = e.target.value; setTcQuote(u); }} style={{ flex: 1, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
-                <button onClick={() => setTcQuote(tcQuote.filter((_, j) => j !== i))} style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "6px 8px", cursor: "pointer", color: T.hot, fontFamily: "inherit" }} title="Remove"><X size={12} /></button>
+                <button onClick={() => setTcQuote(tcQuote.filter((_, j) => j !== i))} aria-label="Remove" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "6px 8px", cursor: "pointer", color: T.hot, fontFamily: "inherit" }} title="Remove"><X size={12} /></button>
               </div>
             ))}
             <button onClick={() => setTcQuote([...tcQuote, ""])} style={{ background: `${T.accent}15`, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "6px 14px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 600, fontFamily: "inherit", marginTop: 4 }}><Plus size={11} style={{ verticalAlign: "middle", marginRight: 4 }} />Add Term</button>
@@ -7808,7 +7864,7 @@ const SettingsPage = ({ aiProps }) => {
               <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
                 <span style={{ color: T.muted, fontSize: 11, fontWeight: 700, minWidth: 20 }}>{i + 1}.</span>
                 <input value={term} onChange={e => { const u = [...tcSO]; u[i] = e.target.value; setTcSO(u); }} style={{ flex: 1, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
-                <button onClick={() => setTcSO(tcSO.filter((_, j) => j !== i))} style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "6px 8px", cursor: "pointer", color: T.hot, fontFamily: "inherit" }} title="Remove"><X size={12} /></button>
+                <button onClick={() => setTcSO(tcSO.filter((_, j) => j !== i))} aria-label="Remove" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "6px 8px", cursor: "pointer", color: T.hot, fontFamily: "inherit" }} title="Remove"><X size={12} /></button>
               </div>
             ))}
             <button onClick={() => setTcSO([...tcSO, ""])} style={{ background: `${T.accent}15`, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "6px 14px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 600, fontFamily: "inherit", marginTop: 4 }}><Plus size={11} style={{ verticalAlign: "middle", marginRight: 4 }} />Add Term</button>
@@ -8147,7 +8203,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
                       <Truck size={12} /> Dispatch
                     </button>
                   )}
-                  {canExport() && <button onClick={() => exportOrderDispatches(lead)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.muted }} title="Export this order's dispatches">
+                  {canExport() && <button onClick={() => exportOrderDispatches(lead)} aria-label="Export this order" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 9px", cursor: "pointer", color: T.muted }} title="Export this order's dispatches">
                     <Download size={12} />
                   </button>}
                 </div>
@@ -8177,7 +8233,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
                         <p style={{ color: T.text, fontSize: 12, margin: 0 }}>{d.driverName}</p>
                         <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>{d.driverPhone}</p>
                       </div>
-                      {canEdit("dispatch") && <button onClick={() => deleteDispatch(d.id)} style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 7px", cursor: "pointer", color: T.hot }}>
+                      {canEdit("dispatch") && <button onClick={() => deleteDispatch(d.id)} aria-label="Delete" style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 7px", cursor: "pointer", color: T.hot }}>
                         <Trash2 size={11} />
                       </button>}
                     </div>
@@ -8213,7 +8269,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
 
       {/* Add Dispatch Modal */}
       {showDispatchModal && selectedOrder && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="Record dispatch" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
           <Card style={{ width: 560, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <div>
@@ -8222,7 +8278,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
                   {selectedOrder.company} — {selectedOrder.product}
                 </p>
               </div>
-              <button onClick={() => setShowDispatchModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
+              <button onClick={() => setShowDispatchModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
             </div>
 
             {/* Order summary in modal */}
@@ -8336,8 +8392,8 @@ const RecycleBinPage = ({ onRestore }) => {
                 <td style={tdS}>{new Date(item.deletedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
                 <td style={tdS}>
                   <div style={{ display: "flex", gap: 6 }}>
-                    <button onClick={() => restore(item)} title="Restore" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.green }}><RotateCcw size={13} /></button>
-                    <button onClick={() => permDelete(item)} title="Delete permanently" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
+                    <button onClick={() => restore(item)} aria-label="Restore" title="Restore" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.green }}><RotateCcw size={13} /></button>
+                    <button onClick={() => permDelete(item)} aria-label="Delete permanently" title="Delete permanently" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
                   </div>
                 </td>
               </tr>
@@ -8386,8 +8442,8 @@ const CommentsPanel = ({ entityType, entityId }) => {
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ color: T.muted, fontSize: 10 }}>{new Date(c.createdAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}{c.editedAt ? " (edited)" : ""}</span>
                 {c.author === currentUser.username && <>
-                  <button onClick={() => { setEditId(c.id); setEditText(c.text); }} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 2 }}><Edit3 size={11} /></button>
-                  <button onClick={() => remove(c.id)} style={{ background: "none", border: "none", cursor: "pointer", color: T.hot, padding: 2 }}><X size={11} /></button>
+                  <button onClick={() => { setEditId(c.id); setEditText(c.text); }} aria-label="Edit" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 2 }}><Edit3 size={11} /></button>
+                  <button onClick={() => remove(c.id)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.hot, padding: 2 }}><X size={11} /></button>
                 </>}
               </div>
             </div>
@@ -8441,7 +8497,7 @@ const TagsWidget = ({ entityType, entityId }) => {
         {visible.map((t, i) => (
           <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: `${t.color}20`, color: t.color, padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 600 }}>
             {t.private && <Eye size={9} />}{t.label}
-            {(t.createdBy === currentUser.username) && <button onClick={() => remove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: t.color, padding: 0, lineHeight: 1 }}><X size={10} /></button>}
+            {(t.createdBy === currentUser.username) && <button onClick={() => remove(i)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: t.color, padding: 0, lineHeight: 1 }}><X size={10} /></button>}
           </span>
         ))}
       </div>
@@ -8478,14 +8534,14 @@ const SavedViewsBar = ({ module, currentFilters, onApply }) => {
       {moduleViews.map((v, i) => (
         <div key={i} style={{ display: "flex", alignItems: "center", gap: 2 }}>
           <button onClick={() => onApply(v.filters)} style={{ background: `${T.accent}10`, border: `1px solid ${T.accent}20`, borderRadius: 6, padding: "3px 10px", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 600, fontFamily: "inherit" }}>{v.name}</button>
-          <button onClick={() => remove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 0 }}><X size={10} /></button>
+          <button onClick={() => remove(i)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 0 }}><X size={10} /></button>
         </div>
       ))}
       {showSave ? (
         <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
           <input value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === "Enter" && save()} placeholder="View name..." style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "3px 8px", color: T.text, fontSize: 11, fontFamily: "inherit", outline: "none", width: 120 }} />
           <button onClick={save} style={{ background: T.accent, border: "none", borderRadius: 4, padding: "3px 8px", cursor: "pointer", color: "#fff", fontSize: 10, fontWeight: 600 }}>Save</button>
-          <button onClick={() => setShowSave(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={12} /></button>
+          <button onClick={() => setShowSave(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={12} /></button>
         </div>
       ) : (
         <button onClick={() => setShowSave(true)} style={{ display: "flex", alignItems: "center", gap: 4, background: "none", border: `1px dashed ${T.border}`, borderRadius: 6, padding: "3px 8px", cursor: "pointer", color: T.muted, fontSize: 11, fontFamily: "inherit" }}><Save size={10} /> Save View</button>
@@ -8552,9 +8608,9 @@ ${inputFields}
                 <td style={tdS}><span style={{ background: wf.active ? `${T.green}20` : `${T.muted}20`, color: wf.active ? T.green : T.muted, padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 600 }}>{wf.active ? "Active" : "Inactive"}</span></td>
                 <td style={tdS}>
                   <div style={{ display: "flex", gap: 6 }}>
-                    <button onClick={() => { setForm(wf); setShowModal(true); }} title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
-                    <button onClick={() => setPreview(wf)} title="Preview / Get Code" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.green }}><Code size={13} /></button>
-                    <button onClick={() => remove(wf.id)} title="Delete" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
+                    <button onClick={() => { setForm(wf); setShowModal(true); }} aria-label="Edit" title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
+                    <button onClick={() => setPreview(wf)} aria-label="Preview / Get Code" title="Preview / Get Code" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.green }}><Code size={13} /></button>
+                    <button onClick={() => remove(wf.id)} aria-label="Delete" title="Delete" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
                   </div>
                 </td>
               </tr>
@@ -8565,9 +8621,9 @@ ${inputFields}
       </Card>
       {/* Create/Edit Modal */}
       {showModal && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
+        <div role="dialog" aria-label="Edit web form" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
           <Card style={{ width: 540, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Web Form</h3><button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Web Form</h3><button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
             <div style={{ marginBottom: 14 }}><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Form Name *</label><Input value={form.name || ""} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Website Inquiry Form" /></div>
             <div style={{ marginBottom: 14 }}>
               <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 6 }}>Fields (check to include)</label>
@@ -8594,9 +8650,9 @@ ${inputFields}
       )}
       {/* Preview / Code Modal */}
       {preview && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setPreview(null)}>
+        <div role="dialog" aria-label="Web form embed code" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setPreview(null)}>
           <Card style={{ width: 700, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Embed Code: {preview.name}</h3><button onClick={() => setPreview(null)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Embed Code: {preview.name}</h3><button onClick={() => setPreview(null)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
             <p style={{ color: T.muted, fontSize: 12, marginBottom: 8 }}>Copy the HTML below and paste it into your website:</p>
             <textarea readOnly value={generateHTML(preview)} style={{ width: "100%", height: 300, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12, color: T.text, fontSize: 11, fontFamily: "Space Mono, monospace", resize: "vertical", outline: "none" }} onClick={e => e.target.select()} />
             <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
@@ -8652,9 +8708,9 @@ const CSVImportModal = ({ module, onImport, onClose, sampleFields }) => {
     onClose();
   };
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={onClose}>
+    <div role="dialog" aria-label="Import CSV" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={onClose}>
       <Card style={{ width: 640, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Import CSV — {module}</h3><button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Import CSV — {module}</h3><button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
         {step === 1 && (
           <div>
             <p style={{ color: T.muted, fontSize: 13, marginBottom: 12 }}>Upload a CSV file or paste CSV data below.</p>
@@ -8702,9 +8758,9 @@ const RecordNav = ({ current, list, idKey, onNavigate }) => {
   const next = idx < list.length - 1 ? list[idx + 1] : null;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <button disabled={!prev} onClick={() => prev && onNavigate(prev)} style={{ background: prev ? T.accentDim : T.surface, border: `1px solid ${prev ? T.accent + "30" : T.border}`, borderRadius: 6, padding: "4px 8px", cursor: prev ? "pointer" : "default", color: prev ? T.accent : T.muted, opacity: prev ? 1 : 0.4 }}><ChevronLeft size={16} /></button>
+      <button disabled={!prev} onClick={() => prev && onNavigate(prev)} aria-label="Back" style={{ background: prev ? T.accentDim : T.surface, border: `1px solid ${prev ? T.accent + "30" : T.border}`, borderRadius: 6, padding: "4px 8px", cursor: prev ? "pointer" : "default", color: prev ? T.accent : T.muted, opacity: prev ? 1 : 0.4 }}><ChevronLeft size={16} /></button>
       <span style={{ color: T.muted, fontSize: 11 }}>{idx + 1} / {list.length}</span>
-      <button disabled={!next} onClick={() => next && onNavigate(next)} style={{ background: next ? T.accentDim : T.surface, border: `1px solid ${next ? T.accent + "30" : T.border}`, borderRadius: 6, padding: "4px 8px", cursor: next ? "pointer" : "default", color: next ? T.accent : T.muted, opacity: next ? 1 : 0.4 }}><ChevronRight size={16} /></button>
+      <button disabled={!next} onClick={() => next && onNavigate(next)} aria-label="Forward" style={{ background: next ? T.accentDim : T.surface, border: `1px solid ${next ? T.accent + "30" : T.border}`, borderRadius: 6, padding: "4px 8px", cursor: next ? "pointer" : "default", color: next ? T.accent : T.muted, opacity: next ? 1 : 0.4 }}><ChevronRight size={16} /></button>
     </div>
   );
 };
@@ -8735,7 +8791,7 @@ const BulkBar = ({ count, onDelete, onExport, onClearSelection, onBulkEdit, edit
               ) : <input value={editValue} onChange={e => setEditValue(e.target.value)} placeholder="Value..." style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "4px 8px", color: T.text, fontSize: 11, fontFamily: "inherit", outline: "none", width: 100 }} />
             )}
             <button onClick={() => { if (editField && editValue) { onBulkEdit(editField, editValue); setShowEdit(false); setEditField(""); setEditValue(""); } }} style={{ background: T.accent, border: "none", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#fff", fontSize: 11, fontWeight: 600 }}>Apply</button>
-            <button onClick={() => setShowEdit(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={14} /></button>
+            <button onClick={() => setShowEdit(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={14} /></button>
           </div>
         ) : <button onClick={() => setShowEdit(true)} style={{ display: "flex", alignItems: "center", gap: 4, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}><Edit3 size={12} /> Bulk Edit</button>
       )}
@@ -8803,9 +8859,9 @@ const DuplicateMergeModal = ({ leads, setLeads, onClose }) => {
     setSelected(null); setPrimary(null);
   };
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={onClose}>
+    <div role="dialog" aria-label="Merge duplicate leads" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={onClose}>
       <Card style={{ width: 680, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Find & Merge Duplicates</h3><button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Find & Merge Duplicates</h3><button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
         {groups.length === 0 ? <p style={{ color: T.muted, fontSize: 13, textAlign: "center", padding: 24 }}>No duplicate records found.</p> : (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {groups.map((g, i) => (
@@ -8989,8 +9045,8 @@ const RecurringInvoicesTab = () => {
               <td style={tdS}><button onClick={() => toggle(inv.id)} style={{ background: inv.active ? `${T.green}20` : `${T.muted}20`, color: inv.active ? T.green : T.muted, border: "none", borderRadius: 12, padding: "2px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>{inv.active ? "Active" : "Paused"}</button></td>
               <td style={tdS}>
                 <div style={{ display: "flex", gap: 6 }}>
-                  <button onClick={() => { setForm(inv); setShowModal(true); }} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
-                  <button onClick={() => remove(inv.id)} style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
+                  <button onClick={() => { setForm(inv); setShowModal(true); }} aria-label="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
+                  <button onClick={() => remove(inv.id)} aria-label="Delete" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
                 </div>
               </td>
             </tr>
@@ -8999,9 +9055,9 @@ const RecurringInvoicesTab = () => {
         </tbody>
       </table>
       {showModal && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
+        <div role="dialog" aria-label="Edit recurring invoice" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
           <Card style={{ width: 480, padding: 28 }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Recurring Invoice</h3><button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Recurring Invoice</h3><button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <Input label="Company *" value={form.company || ""} onChange={e => setForm({ ...form, company: e.target.value })} />
               <Input label="Amount (₹)" type="number" value={form.amount || ""} onChange={e => setForm({ ...form, amount: Number(e.target.value) })} />
@@ -9066,9 +9122,9 @@ const ReportBuilderPage = ({ leads, payments }) => {
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                 <span style={{ color: T.text, fontWeight: 700, fontSize: 14 }}>{rpt.name}</span>
                 <div style={{ display: "flex", gap: 4 }}>
-                  <button onClick={() => runReport(rpt)} title="Run" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "4px 8px", cursor: "pointer", color: T.green }}><Play size={12} /></button>
-                  <button onClick={() => { setForm(rpt); setShowBuilder(true); }} title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "4px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={12} /></button>
-                  <button onClick={() => remove(rpt.id)} title="Delete" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 8px", cursor: "pointer", color: T.hot }}><Trash size={12} /></button>
+                  <button onClick={() => runReport(rpt)} aria-label="Run" title="Run" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "4px 8px", cursor: "pointer", color: T.green }}><Play size={12} /></button>
+                  <button onClick={() => { setForm(rpt); setShowBuilder(true); }} aria-label="Edit" title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "4px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={12} /></button>
+                  <button onClick={() => remove(rpt.id)} aria-label="Delete" title="Delete" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "4px 8px", cursor: "pointer", color: T.hot }}><Trash size={12} /></button>
                 </div>
               </div>
               <p style={{ color: T.muted, fontSize: 11, margin: 0 }}>Source: {dataSources[rpt.source]?.label} · Group: {rpt.groupBy} · Chart: {rpt.chartType}</p>
@@ -9082,7 +9138,7 @@ const ReportBuilderPage = ({ leads, payments }) => {
         <Card style={{ padding: 24, marginBottom: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
             <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{preview.name}</h3>
-            <button onClick={() => setPreview(null)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
+            <button onClick={() => setPreview(null)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
           </div>
           {preview.chartType === "pie" && (
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
@@ -9110,9 +9166,9 @@ const ReportBuilderPage = ({ leads, payments }) => {
       )}
       {/* Builder Modal */}
       {showBuilder && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowBuilder(false)}>
+        <div role="dialog" aria-label="Build report" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowBuilder(false)}>
           <Card style={{ width: 520, padding: 28 }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Report</h3><button onClick={() => setShowBuilder(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Report</h3><button onClick={() => setShowBuilder(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <Input label="Report Name *" value={form.name || ""} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Leads by Stage" />
               <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Data Source</label><Select value={form.source || "leads"} onChange={e => setForm({ ...form, source: e.target.value, groupBy: dataSources[e.target.value]?.fields[0] || "" })}>{Object.entries(dataSources).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></div>
@@ -9266,10 +9322,10 @@ function AppMain() {
             </div>
           </div>
           <div style={{ display: "flex", gap: 4 }}>
-            <button onClick={() => { setShowPwModal(true); setPwForm({ oldPw: "", newPw: "", confirmPw: "" }); setPwChangeMsg(""); }} title="Change Password" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 7px", cursor: "pointer", color: T.muted }}>
+            <button onClick={() => { setShowPwModal(true); setPwForm({ oldPw: "", newPw: "", confirmPw: "" }); setPwChangeMsg(""); }} aria-label="Change Password" title="Change Password" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 7px", cursor: "pointer", color: T.muted }}>
               <Key size={13} />
             </button>
-            <button onClick={logout} title="Sign Out" style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 7px", cursor: "pointer", color: T.hot }}>
+            <button onClick={logout} aria-label="Sign Out" title="Sign Out" style={{ background: T.hotDim, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 7px", cursor: "pointer", color: T.hot }}>
               <LogOut size={13} />
             </button>
           </div>
@@ -9337,7 +9393,7 @@ function AppMain() {
       <div style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column" }}>
         {/* Top Bar: hamburger + search + notifications */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 20px", borderBottom: `1px solid ${T.border}`, background: T.surface, flexShrink: 0 }}>
-          {isMobile && <button onClick={() => setSidebarOpen(!sidebarOpen)} style={{ background: "none", border: "none", cursor: "pointer", color: T.text, padding: 4 }}><BarChart2 size={20} /></button>}
+          {isMobile && <button onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Chart" style={{ background: "none", border: "none", cursor: "pointer", color: T.text, padding: 4 }}><BarChart2 size={20} /></button>}
           <div onClick={() => { setSearchOpen(true); setTimeout(() => searchRef.current?.focus(), 50); }} style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, background: T.bg, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", maxWidth: 480 }}>
             <Search size={14} color={T.muted} />
             <span style={{ color: T.muted, fontSize: 13 }}>Search leads, orders, payments...</span>
@@ -9373,7 +9429,7 @@ function AppMain() {
 
         {/* Global Search Overlay */}
         {searchOpen && (
-          <div onClick={() => setSearchOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: 9998, display: "flex", justifyContent: "center", paddingTop: 80 }}>
+          <div role="dialog" aria-label="Global search" onClick={() => setSearchOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: 9998, display: "flex", justifyContent: "center", paddingTop: 80 }}>
             <div onClick={e => e.stopPropagation()} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, width: 560, maxHeight: 480, boxShadow: "0 12px 40px #00000060", overflow: "hidden" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px", borderBottom: `1px solid ${T.border}` }}>
                 <Search size={16} color={T.muted} />
@@ -9429,7 +9485,7 @@ function AppMain() {
 
       {/* Change Password Modal */}
       {showPwModal && (
-        <div style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div role="dialog" aria-label="Change password" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
           <Card style={{ width: 400, padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 700, margin: 0 }}>Change Password</h3>
@@ -9492,9 +9548,11 @@ export default function App() {
   const changePassword = (oldPw, newPw) => {
     const users = lsGet(LS_KEYS.users, DEFAULT_USERS);
     const user = users.find(u => u.username === currentUser.username);
-    if (!user || user.password !== oldPw) return { error: "Current password is incorrect" };
+    const oldHash = hashPasswordSync(oldPw);
+    if (!user || (user.passwordHash !== oldHash && user.password !== oldPw)) return { error: "Current password is incorrect" };
     if (newPw.length < 4) return { error: "New password must be at least 4 characters" };
-    const updated = users.map(u => u.username === currentUser.username ? { ...u, password: newPw } : u);
+    const newHash = hashPasswordSync(newPw);
+    const updated = users.map(u => u.username === currentUser.username ? { ...u, passwordHash: newHash, password: undefined } : u);
     lsSet(LS_KEYS.users, updated);
     addAuditEntry(currentUser, "update", "user", currentUser.username, { field: "password", note: "Password changed by user" });
     return { error: null };

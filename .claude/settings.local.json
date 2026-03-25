@@ -34,7 +34,16 @@
       "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python fix_aria3.py)",
       "Bash(grep -n \"^.*<button[^>]*>$\" trilok-infratech-crm.jsx)",
       "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python fix_aria4.py)",
-      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python check_remaining.py)"
+      "Bash(/c/Users/omshi/AppData/Local/Programs/Python/Python313/python check_remaining.py)",
+      "Read(//c/Users/omshi/Desktop/files CRM/**)",
+      "Bash(python3.exe --version)",
+      "Bash(py --version)",
+      "Bash(py -3 -c \"import sys; print\\(sys.version\\)\")",
+      "Bash(node -e \":*)",
+      "Bash(node:*)",
+      "Bash(npx vitest:*)",
+      "Bash(find 'C:\\\\Users\\\\omshi\\\\Desktop\\\\files CRM' -type f -name *.test.js -o -name *.test.jsx -o -name *.spec.js -o -name *.spec.jsx)",
+      "Bash(find 'C:\\\\Users\\\\omshi\\\\Desktop\\\\files CRM\\\\test' -type f -name *.test.js -o -name *.test.jsx -o -name *.spec.js -o -name *.spec.jsx)"
     ]
   }
 }

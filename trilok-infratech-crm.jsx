@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, createContext, useContext, Fragment } from "react";
+import { useState, useEffect, useMemo, useRef, createContext, useContext, Fragment, memo, useCallback } from "react";
 import {
   LayoutDashboard, Users, TrendingUp, FileText, CreditCard,
   CheckSquare, BarChart2, Plus, Search, X, Flame, Droplets,
@@ -70,6 +70,64 @@ const LIGHT_THEME = {
 };
 const _savedTheme = (() => { try { return localStorage.getItem("trilok_theme") || "dark"; } catch { return "dark"; } })();
 const T = _savedTheme === "light" ? LIGHT_THEME : DARK_THEME;
+
+// ── Constants ─────────────────────────────────────────────────────────────────────────────────
+const PAGINATION_DEFAULT = 15;
+const SIDEBAR_WIDTH = 240;
+const SIDEBAR_COLLAPSED_WIDTH = 60;
+const MOBILE_BREAKPOINT = 768;
+const TOAST_DURATION_MS = 3000;
+const DEBOUNCE_DELAY_MS = 300;
+const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+const AUTO_SAVE_INTERVAL_MS = 60 * 1000; // 1 minute
+const MAX_RECENT_ACTIVITIES = 50;
+const SYNC_INTERVAL_DEFAULT = 30; // minutes
+const PRINT_DELAY_MS = 400;
+const SEARCH_DEBOUNCE_MS = 200;
+
+// ── Shared Styles ─────────────────────────────────────────────────────────────
+const S = {
+  // Page container
+  page: { padding: 24 },
+  // Section header
+  pageTitle: { color: T.text, fontSize: 20, fontWeight: 800, margin: 0 },
+  pageSubtitle: { color: T.muted, fontSize: 13, margin: "4px 0 0" },
+  // Card
+  card: { background: T.card, borderRadius: 12, border: `1px solid ${T.border}`, padding: 20 },
+  cardHover: { background: T.card, borderRadius: 12, border: `1px solid ${T.border}`, padding: 20, cursor: "pointer", transition: "border-color 0.2s" },
+  // Table header cell
+  th: { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" },
+  // Table data cell
+  td: { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` },
+  // Form input
+  input: { width: "100%", padding: "10px 12px", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none" },
+  // Form select
+  select: { width: "100%", padding: "10px 12px", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none" },
+  // Form textarea
+  textarea: { width: "100%", padding: "10px 12px", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none", resize: "vertical" },
+  // Form label
+  label: { display: "block", color: T.muted, fontSize: 11, fontWeight: 700, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.5px" },
+  // Flex row with gap
+  flexRow: { display: "flex", gap: 10, alignItems: "center" },
+  flexBetween: { display: "flex", justifyContent: "space-between", alignItems: "center" },
+  // Badge/pill
+  badge: (color, bg) => ({ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, color, background: bg }),
+  // Icon button (no border)
+  iconBtn: { background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4 },
+  // Modal overlay
+  overlay: { position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 },
+  // Modal content box
+  modalBox: { background: T.card, borderRadius: 16, padding: 28, width: "100%", maxWidth: 600, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` },
+  modalBoxWide: { background: T.card, borderRadius: 16, padding: 28, width: "100%", maxWidth: 900, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` },
+  // Section heading in modals/forms
+  sectionHeading: { color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 10 },
+  // Muted small text
+  muted: { color: T.muted, fontSize: 11 },
+  mutedBold: { color: T.muted, fontSize: 11, fontWeight: 700 },
+  // Stat value
+  statValue: { fontSize: 22, fontWeight: 800, color: T.text, fontFamily: "Space Mono, monospace" },
+  statLabel: { color: T.muted, fontSize: 11, fontWeight: 600, marginTop: 2 },
+};
 
 const stageColors = {
   "Inquiry": "#3b9eff",
@@ -721,16 +779,55 @@ const DEFAULT_SALES_TEAM = [
 let SALES_TEAM = [...DEFAULT_SALES_TEAM];
 
 // ── Auth, Permissions & Audit Trail ──────────────────────────────────────────
+/**
+ * Hashes a password string using SHA-256 via the Web Crypto API.
+ * @param {string} pw - The plain-text password to hash.
+ * @returns {Promise<string>} Hex-encoded SHA-256 digest.
+ */
 const hashPassword = async (pw) => {
   const enc = new TextEncoder().encode(pw);
   const buf = await crypto.subtle.digest("SHA-256", enc);
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 };
+/**
+ * Synchronously hashes a password using a simple polynomial hash combined with btoa encoding.
+ * Intended only for seeding default credentials — not cryptographically secure.
+ * @param {string} pw - The plain-text password to hash.
+ * @returns {string} An obfuscated hash string prefixed with "h_".
+ */
 const hashPasswordSync = (pw) => {
   // Simple sync hash for initial seed — uses btoa as fallback
   let h = 0;
   for (let i = 0; i < pw.length; i++) { h = ((h << 5) - h + pw.charCodeAt(i)) | 0; }
   return "h_" + Math.abs(h).toString(36) + "_" + btoa(pw).replace(/=/g, "");
+};
+
+// ── Secret Encryption (client-side obfuscation for localStorage) ──
+// NOTE: True secret security requires a backend. These utilities provide
+// basic obfuscation to prevent plain-text secrets in localStorage.
+const SECRET_SALT = "TI_CRM_2026";
+/**
+ * Obfuscates a plain-text secret for storage in localStorage using base64 + salt + reversal.
+ * NOTE: This is obfuscation only, not true encryption — a backend is required for real security.
+ * @param {string} plain - The plain-text secret to obfuscate.
+ * @returns {string} The obfuscated cipher string, or empty string if input is falsy.
+ */
+const encryptSecret = (plain) => {
+  if (!plain) return "";
+  try { return btoa(SECRET_SALT + plain).split("").reverse().join(""); }
+  catch { return plain; }
+};
+/**
+ * Reverses the obfuscation applied by encryptSecret to recover the original plain-text secret.
+ * @param {string} cipher - The obfuscated cipher string from encryptSecret.
+ * @returns {string} The original plain-text secret, or the cipher unchanged if decoding fails.
+ */
+const decryptSecret = (cipher) => {
+  if (!cipher) return "";
+  try {
+    const decoded = atob(cipher.split("").reverse().join(""));
+    return decoded.startsWith(SECRET_SALT) ? decoded.slice(SECRET_SALT.length) : cipher;
+  } catch { return cipher; }
 };
 const DEMO_CREDENTIALS = [
   { username: "admin", hint: "admin123" },
@@ -748,6 +845,11 @@ const DEFAULT_USERS = [
   { username: "deepak",   passwordHash: hashPasswordSync("deepak123"),   role: "sales", salesId: "deepak",   displayName: "Deepak Bhai" },
   { username: "kiran",    passwordHash: hashPasswordSync("kiran123"),    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
 ];
+/**
+ * Masks a secret string for safe display, showing only the first 4 and last 2 characters.
+ * @param {string} s - The secret string to mask.
+ * @returns {string} Masked string (e.g. "abcd****xy"), or "****" if input is falsy.
+ */
 const maskSecret = (s) => s ? s.slice(0, 4) + "****" + s.slice(-2) : "****";
 
 const ALL_PAGES = ["dashboard","leads","opportunities","contacts","tasks","calendar","products","quotations","salesorders","payments","orders","dispatch","reports","salesteam","workflows","recyclebin","webforms"];
@@ -801,7 +903,19 @@ const DEFAULT_TERMS = {
   ],
 };
 
+/**
+ * Retrieves and JSON-parses a value from localStorage, returning a fallback on error or absence.
+ * @param {string} key - The localStorage key to retrieve.
+ * @param {*} fallback - Value to return if the key is missing or parsing fails.
+ * @returns {*} The parsed value, or fallback.
+ */
 const lsGet = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
+/**
+ * JSON-serializes a value and stores it in localStorage, silently ignoring errors.
+ * @param {string} key - The localStorage key to set.
+ * @param {*} value - The value to serialize and store.
+ * @returns {void}
+ */
 const lsSet = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 
 // ── EMAIL TEMPLATES ──────────────────────────────────────────────────────────
@@ -1067,7 +1181,7 @@ const ToastProvider = ({ children }) => {
   const showToast = (message, type = "success") => {
     const id = Date.now();
     setToasts(prev => [...prev, { id, message, type }]);
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), TOAST_DURATION_MS);
   };
   const typeStyles = { success: { bg: "#00d97e20", border: "#00d97e", color: "#00d97e", icon: "✓" }, error: { bg: "#ff4d4f20", border: "#ff4d4f", color: "#ff4d4f", icon: "✕" }, info: { bg: "#3b9eff20", border: "#3b9eff", color: "#3b9eff", icon: "ℹ" } };
   return (
@@ -1114,23 +1228,23 @@ const SOURCES = {
   other:     { label: "Other",      color: "#6b8aaa", bg: "#6b8aaa18", icon: "📋" },
 };
 
-const SourceBadge = ({ source }) => {
+const SourceBadge = memo(({ source }) => {
   const s = SOURCES[source] || SOURCES.other;
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 20, background: s.bg, color: s.color, fontSize: 10, fontWeight: 700, border: `1px solid ${s.color}25` }}>
       {s.icon} {s.label}
     </span>
   );
-};
+});
 
-const SpAvatar = ({ spId, size = 28 }) => {
+const SpAvatar = memo(({ spId, size = 28 }) => {
   const sp = getSalesperson(spId);
   return (
     <div title={sp.name} style={{ width: size, height: size, borderRadius: "50%", background: sp.color + "28", border: `2px solid ${sp.color}50`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.35, fontWeight: 800, color: sp.color, flexShrink: 0, fontFamily: "Space Mono, monospace" }}>
       {sp.avatar}
     </div>
   );
-};
+});
 
 
 const fmt = (n) => {
@@ -1139,6 +1253,13 @@ const fmt = (n) => {
   const sign = n < 0 ? "-" : "";
   return `${sign}₹${abs.toLocaleString("en-IN")}`;
 };
+/**
+ * Exports data as a UTF-8 CSV file download in the browser.
+ * @param {string} filename - The filename for the downloaded file (e.g. "report.csv").
+ * @param {string[]} headers - Array of column header labels.
+ * @param {Array<Array<*>>} rows - 2D array of row data; each cell is coerced to string.
+ * @returns {void}
+ */
 const exportCSV = (filename, headers, rows) => {
   const escape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const csv = [headers.map(escape).join(","), ...rows.map(r => r.map(escape).join(","))].join("\n");
@@ -1146,13 +1267,64 @@ const exportCSV = (filename, headers, rows) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
 };
+/**
+ * Parses a single CSV line into an array of field strings, correctly handling quoted fields
+ * that may contain commas and escaped double-quotes.
+ * @param {string} line - A single raw CSV line.
+ * @returns {string[]} Array of trimmed field values.
+ */
+const parseCSVLine = (line) => {
+  const fields = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+      else inQuotes = !inQuotes;
+    } else if (ch === ',' && !inQuotes) {
+      fields.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  fields.push(current.trim());
+  return fields;
+};
+
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/svg+xml", "image/gif", "image/webp"];
+const ALLOWED_DOC_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/svg+xml", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+const ALLOWED_CSV_TYPES = ["text/csv", "text/plain", "application/vnd.ms-excel"];
+const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+const MAX_LOGO_SIZE = 500 * 1024; // 500KB
+
+/**
+ * Validates a File object against allowed MIME types and a maximum size limit.
+ * Falls back to extension-based type checking when the browser MIME type is missing/generic.
+ * @param {File} file - The File object to validate.
+ * @param {{ allowedTypes?: string[], maxSize?: number, label?: string }} [options] - Validation options.
+ * @returns {string|null} An error message string if invalid, or null if the file is valid.
+ */
+const validateFile = (file, { allowedTypes, maxSize = MAX_FILE_SIZE, label = "File" } = {}) => {
+  if (!file) return "No file selected";
+  if (file.size > maxSize) return `${label} must be under ${Math.round(maxSize / 1024)}KB`;
+  if (allowedTypes && !allowedTypes.includes(file.type)) {
+    const ext = file.name.split(".").pop()?.toLowerCase();
+    // Fallback: check extension if MIME type is missing/generic
+    const extMap = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", svg: "image/svg+xml", gif: "image/gif", webp: "image/webp", pdf: "application/pdf", csv: "text/csv", txt: "text/plain", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+    if (!ext || !allowedTypes.includes(extMap[ext])) return `${label} type not allowed. Accepted: ${allowedTypes.map(t => t.split("/")[1]).join(", ")}`;
+  }
+  return null; // valid
+};
+
 const leadTypeConfig = {
   hot: { color: T.hot, bg: T.hotDim, icon: Flame, label: "Hot" },
   warm: { color: T.warm, bg: T.warmDim, icon: Thermometer, label: "Warm" },
   cold: { color: T.cold, bg: T.coldDim, icon: Droplets, label: "Cold" },
 };
 
-const Badge = ({ type }) => {
+const Badge = memo(({ type }) => {
   const cfg = leadTypeConfig[type];
   const Icon = cfg.icon;
   return (
@@ -1160,36 +1332,36 @@ const Badge = ({ type }) => {
       <Icon size={9} /> {cfg.label}
     </span>
   );
-};
+});
 
-const StageDot = ({ stage }) => (
+const StageDot = memo(({ stage }) => (
   <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 4, background: `${stageColors[stage]}18`, color: stageColors[stage], fontSize: 11, fontWeight: 600, border: `1px solid ${stageColors[stage]}30` }}>
     <span style={{ width: 6, height: 6, borderRadius: "50%", background: stageColors[stage], display: "inline-block" }} />
     {stage}
   </span>
-);
+));
 
-const Card = ({ children, style = {}, ...rest }) => (
+const Card = memo(({ children, style = {}, ...rest }) => (
   <div {...rest} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, ...style }}>{children}</div>
-);
+));
 
-const Input = ({ label, ...props }) => (
+const Input = memo(({ label, ...props }) => (
   <div>
     {label && <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>{label}</label>}
     <input {...props} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "inherit", ...props.style }} />
   </div>
-);
+));
 
-const Select = ({ label, children, ...props }) => (
+const Select = memo(({ label, children, ...props }) => (
   <div>
     {label && <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>{label}</label>}
     <select {...props} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", fontFamily: "inherit" }}>
       {children}
     </select>
   </div>
-);
+));
 
-const Btn = ({ children, onClick, variant = "primary", style = {} }) => {
+const Btn = memo(({ children, onClick, variant = "primary", style = {} }) => {
   const styles = {
     primary: { background: T.accent, color: "#fff", border: "none" },
     ghost: { background: T.surface, color: T.text, border: `1px solid ${T.border}` },
@@ -1200,7 +1372,7 @@ const Btn = ({ children, onClick, variant = "primary", style = {} }) => {
       {children}
     </button>
   );
-};
+});
 
 // ── PRODUCT SIZE PICKER ───────────────────────────────────────────────────────
 const SizePicker = ({ product, value, onChange }) => {
@@ -2301,8 +2473,12 @@ const Tasks = ({ tasks, setTasks }) => {
 };
 
 // ── QUOTATIONS ────────────────────────────────────────────────────────────────
-// Printable document helper
-// Sanitize HTML — strip script tags, event handlers, and dangerous attributes
+/**
+ * Strips dangerous HTML elements (script, iframe, object, embed) and removes all
+ * inline event handlers and javascript: URLs to prevent XSS.
+ * @param {string} html - Raw HTML string to sanitize.
+ * @returns {string} Sanitized inner HTML string safe for rendering.
+ */
 const sanitizeHTML = (html) => {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const dangerous = doc.querySelectorAll("script, iframe, object, embed, link[rel=import]");
@@ -2315,11 +2491,17 @@ const sanitizeHTML = (html) => {
   return doc.body.innerHTML;
 };
 
+/**
+ * Opens a full HTML document in a new browser window and triggers the print dialog.
+ * Creates a temporary Blob URL that is revoked after the window loads.
+ * @param {string} htmlContent - Complete HTML string to render and print.
+ * @returns {void}
+ */
 const printDocument = (htmlContent) => {
   const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const win = window.open(url, "_blank", "width=800,height=1100");
-  if (win) { win.onload = () => { URL.revokeObjectURL(url); setTimeout(() => win.print(), 400); }; }
+  if (win) { win.onload = () => { URL.revokeObjectURL(url); setTimeout(() => win.print(), PRINT_DELAY_MS); }; }
   else { URL.revokeObjectURL(url); }
 };
 
@@ -2338,6 +2520,11 @@ const numberToWords = (n) => {
   return convert(Math.round(n)) + " Rupees Only";
 };
 
+/**
+ * Formats a number as an Indian Rupee currency string with two decimal places.
+ * @param {number} n - The numeric value to format.
+ * @returns {string} Formatted string, e.g. "₹1,23,456.00".
+ */
 const fmtINR = (n) => `₹${Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const generateQuotationHTML = (q) => {
@@ -2707,6 +2894,12 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
 
   const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
+  /**
+   * Recalculates quotation totals from line items and a GST percentage.
+   * @param {Array<{qty: number, rate: number}>} items - Array of quotation line items.
+   * @param {number} gstPercent - GST percentage to apply (e.g. 18 for 18%).
+   * @returns {{ subtotal: number, gstAmount: number, grandTotal: number }} Computed totals.
+   */
   const recalcQ = (items, gstPercent) => {
     const subtotal = items.reduce((s, it) => s + (it.qty || 0) * (it.rate || 0), 0);
     const gstAmount = Math.round(subtotal * (gstPercent || 0) / 100);
@@ -2779,8 +2972,8 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
   };
 
   const getSp = (id) => SALES_TEAM.find(s => s.id === id) || { name: id || "—" };
-  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" };
-  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const thS = S.th;
+  const tdS = S.td;
   const lbl = { color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 };
 
   return (
@@ -3565,8 +3758,8 @@ const ContactsPage = () => {
     toast?.showToast("Contact deleted", "success");
   };
 
-  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" };
-  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const thS = S.th;
+  const tdS = S.td;
 
   return (
     <div style={{ padding: 24 }}>
@@ -3844,8 +4037,8 @@ const SalesOrdersPage = ({ leads, quotations }) => {
 
   const getSp = (id) => SALES_TEAM.find(s => s.id === id) || { name: id || "Unassigned" };
 
-  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" };
-  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const thS = S.th;
+  const tdS = S.td;
 
   return (
     <div style={{ padding: 24 }}>
@@ -4151,15 +4344,16 @@ const Orders = ({ leads, payments, salesOrders: soList }) => {
   const handlePoUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2000000) { alert("PO document must be under 2MB"); return; }
+    const err = validateFile(file, { allowedTypes: ALLOWED_DOC_TYPES, maxSize: MAX_FILE_SIZE, label: "PO document" });
+    if (err) { alert(err); e.target.value = ""; return; }
     const reader = new FileReader();
     reader.onload = () => { updateMeta(selected.id, { poDocument: reader.result, poFileName: file.name }); addEvent(selected.id, "po", `PO uploaded: ${file.name}`); toast?.showToast("Purchase order uploaded", "success"); };
     reader.readAsDataURL(file);
     e.target.value = "";
   };
 
-  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" };
-  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const thS = S.th;
+  const tdS = S.td;
 
   return (
     <div style={{ padding: 24 }}>
@@ -5174,12 +5368,14 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
   };
 
   const parseFile = (file) => {
+    const err = validateFile(file, { allowedTypes: ALLOWED_CSV_TYPES, maxSize: MAX_FILE_SIZE, label: "CSV file" });
+    if (err) { setParseStatus({ status: "error", msg: err }); return; }
     setParseStatus({ status: "parsing" });
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
         const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
-        const headers = lines[0].split(",").map(h => h.trim().replace(/"/g, "").toLowerCase());
+        const headers = parseCSVLine(lines[0]).map(h => h.toLowerCase());
         const findCol = (aliases) => { for (const a of aliases) { const i = headers.findIndex(h => h.includes(a)); if (i >= 0) return i; } return -1; };
         const cols = {
           company: findCol(["company", "organization", "firm"]),
@@ -5191,7 +5387,7 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
           notes: findCol(["message", "query", "remarks"]),
         };
         const rows = lines.slice(1).map(line => {
-          const v = line.split(",").map(x => x.trim().replace(/"/g, ""));
+          const v = parseCSVLine(line);
           const g = k => cols[k] >= 0 ? v[cols[k]] || "" : "";
           const loc = g("location");
           const _prod = guessProduct("", g("product") + " " + g("notes"));
@@ -7125,7 +7321,7 @@ const WorkflowsPage = () => {
   const triggerColor = { lead_created: T.green, lead_stage_changed: T.accent, lead_assigned: T.cyan, followup_overdue: T.hot, quotation_created: T.warm, quotation_accepted: T.green, salesorder_created: T.accent, invoice_generated: T.purple, payment_received: T.green, payment_overdue: T.hot, delivery_scheduled: T.cyan, sitevisit_scheduled: T.purple, task_created: T.warm, task_overdue: T.hot, contact_created: T.accent, opportunity_won: T.green, opportunity_lost: T.hot, monthly_report: T.muted, data_import: T.cyan };
 
   const thS = { padding: "10px 12px", textAlign: "left", fontSize: 10, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
-  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const tdS = S.td;
 
   return (
     <div style={{ padding: 24 }}>
@@ -7700,7 +7896,8 @@ const SettingsPage = ({ aiProps }) => {
                     <input type="file" accept="image/*" style={{ display: "none" }} onChange={e => {
                       const file = e.target.files?.[0];
                       if (!file) return;
-                      if (file.size > 500000) { alert("Logo must be under 500KB"); return; }
+                      const err = validateFile(file, { allowedTypes: ALLOWED_IMAGE_TYPES, maxSize: MAX_LOGO_SIZE, label: "Logo" });
+                      if (err) { alert(err); return; }
                       const reader = new FileReader();
                       reader.onload = () => setCompanyProfile(p => ({ ...p, logoData: reader.result }));
                       reader.readAsDataURL(file);
@@ -8355,8 +8552,8 @@ const RecycleBinPage = ({ onRestore }) => {
     toast?.showToast("Permanently deleted", "success");
   };
   const emptyBin = () => { setBin([]); lsSet(LS_KEYS.recycleBin, []); toast?.showToast("Recycle bin emptied", "success"); };
-  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
-  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const thS = { ...S.th, whiteSpace: undefined };
+  const tdS = S.td;
   return (
     <div style={{ padding: 24 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
@@ -8425,7 +8622,9 @@ const CommentsPanel = ({ entityType, entityId }) => {
   const remove = (id) => save(list.filter(c => c.id !== id));
   const addFile = (id, e) => {
     const file = e.target.files?.[0];
-    if (!file || file.size > 2000000) return;
+    if (!file) return;
+    const err = validateFile(file, { allowedTypes: [...ALLOWED_IMAGE_TYPES, ...ALLOWED_DOC_TYPES], maxSize: MAX_FILE_SIZE, label: "Attachment" });
+    if (err) { alert(err); e.target.value = ""; return; }
     const reader = new FileReader();
     reader.onload = () => save(list.map(c => c.id === id ? { ...c, attachments: [...(c.attachments || []), { name: file.name, data: reader.result, type: file.type }] } : c));
     reader.readAsDataURL(file);
@@ -8588,8 +8787,8 @@ ${inputFields}
 <button type="submit">Submit Inquiry</button>
 </form></div></body></html>`;
   };
-  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
-  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const thS = { ...S.th, whiteSpace: undefined };
+  const tdS = S.td;
   return (
     <div style={{ padding: 24 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
@@ -8676,12 +8875,14 @@ const CSVImportModal = ({ module, onImport, onClose, sampleFields }) => {
   const handleFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const err = validateFile(file, { allowedTypes: ALLOWED_CSV_TYPES, maxSize: MAX_FILE_SIZE, label: "CSV file" });
+    if (err) { alert(err); e.target.value = ""; return; }
     const reader = new FileReader();
     reader.onload = () => { setCsvText(reader.result); parseCSV(reader.result); };
     reader.readAsText(file);
   };
   const parseCSV = (text) => {
-    const lines = text.trim().split("\n").map(l => l.split(",").map(c => c.trim().replace(/^"|"$/g, "")));
+    const lines = text.trim().split("\n").map(l => parseCSVLine(l));
     if (lines.length < 2) return;
     const headers = lines[0];
     const rows = lines.slice(1).map(r => Object.fromEntries(headers.map((h, i) => [h, r[i] || ""])));
@@ -8752,7 +8953,7 @@ const CSVImportModal = ({ module, onImport, onClose, sampleFields }) => {
 };
 
 // ── RECORD NAVIGATION HELPER ────────────────────────────────────────────────
-const RecordNav = ({ current, list, idKey, onNavigate }) => {
+const RecordNav = memo(({ current, list, idKey, onNavigate }) => {
   const idx = list.findIndex(item => (idKey ? item[idKey] : item.id) === (idKey ? current[idKey] : current.id));
   const prev = idx > 0 ? list[idx - 1] : null;
   const next = idx < list.length - 1 ? list[idx + 1] : null;
@@ -8763,7 +8964,7 @@ const RecordNav = ({ current, list, idKey, onNavigate }) => {
       <button disabled={!next} onClick={() => next && onNavigate(next)} aria-label="Forward" style={{ background: next ? T.accentDim : T.surface, border: `1px solid ${next ? T.accent + "30" : T.border}`, borderRadius: 6, padding: "4px 8px", cursor: next ? "pointer" : "default", color: next ? T.accent : T.muted, opacity: next ? 1 : 0.4 }}><ChevronRight size={16} /></button>
     </div>
   );
-};
+});
 
 // ── BULK OPERATIONS TOOLBAR ─────────────────────────────────────────────────
 const BulkBar = ({ count, onDelete, onExport, onClearSelection, onBulkEdit, editFields }) => {
@@ -8891,7 +9092,7 @@ const DuplicateMergeModal = ({ leads, setLeads, onClose }) => {
 };
 
 // ── SHOW MAP BUTTON ─────────────────────────────────────────────────────────
-const MapButton = ({ location }) => {
+const MapButton = memo(({ location }) => {
   if (!location) return null;
   const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
   return (
@@ -8899,7 +9100,7 @@ const MapButton = ({ location }) => {
       <MapPin size={11} /> Map
     </a>
   );
-};
+});
 
 // ── MODULE NUMBERING CONFIG ─────────────────────────────────────────────────
 const DEFAULT_MODULE_NUMBERING = { lead: { prefix: "LEA", nextNum: 12 }, opportunity: { prefix: "POT", nextNum: 1 }, quotation: { prefix: "TI-Q", nextNum: 8 }, salesOrder: { prefix: "TI-SO", nextNum: 1 }, invoice: { prefix: "INV", nextNum: 1 }, purchaseOrder: { prefix: "PO", nextNum: 1 } };
@@ -8972,8 +9173,8 @@ const LoginHistoryTab = () => {
   const [history] = useState(() => lsGet(LS_KEYS.loginHistory, []));
   const [search, setSearch] = useState("");
   const filtered = history.filter(h => !search || h.username?.toLowerCase().includes(search.toLowerCase()) || h.displayName?.toLowerCase().includes(search.toLowerCase()));
-  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
-  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const thS = { ...S.th, whiteSpace: undefined };
+  const tdS = S.td;
   return (
     <div>
       <Card style={{ padding: 24, marginBottom: 16 }}>
@@ -9025,8 +9226,8 @@ const RecurringInvoicesTab = () => {
   const remove = (id) => { const next = invoices.filter(i => i.id !== id); setInvoices(next); lsSet(LS_KEYS.recurringInvoices, next); };
   const toggle = (id) => { const next = invoices.map(i => i.id === id ? { ...i, active: !i.active } : i); setInvoices(next); lsSet(LS_KEYS.recurringInvoices, next); };
   const freqLabel = { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
-  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
-  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const thS = { ...S.th, whiteSpace: undefined };
+  const tdS = S.td;
   return (
     <Card style={{ padding: 24 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
@@ -9106,8 +9307,8 @@ const ReportBuilderPage = ({ leads, payments }) => {
     const result = Object.entries(grouped).map(([name, g]) => ({ name, count: g.items.length, total: g.total })).sort((a, b) => b.count - a.count);
     setPreview({ ...rpt, data: result });
   };
-  const thS = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}` };
-  const tdS = { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` };
+  const thS = { ...S.th, whiteSpace: undefined };
+  const tdS = S.td;
   const CHART_COLORS = ["#3b9eff", "#00d97e", "#ff6b35", "#9b5de5", "#00c8e0", "#ffc107", "#ff4757", "#10e09a", "#6f42c1", "#fd7e14"];
   return (
     <div style={{ padding: 24 }}>
@@ -9284,8 +9485,8 @@ function AppMain() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [windowWidth, setWindowWidth] = useState(typeof window !== "undefined" ? window.innerWidth : 1200);
   useEffect(() => { const h = () => setWindowWidth(window.innerWidth); window.addEventListener("resize", h); return () => window.removeEventListener("resize", h); }, []);
-  const isMobile = windowWidth < 768;
-  const isTablet = windowWidth >= 768 && windowWidth < 1024;
+  const isMobile = windowWidth < MOBILE_BREAKPOINT;
+  const isTablet = windowWidth >= MOBILE_BREAKPOINT && windowWidth < 1024;
 
   return (
     <div style={{ display: "flex", height: "100vh", background: T.bg, fontFamily: "'Outfit', sans-serif", color: T.text, overflow: "hidden" }}>
@@ -9295,7 +9496,7 @@ function AppMain() {
       {isMobile && sidebarOpen && <div onClick={() => setSidebarOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: 998 }} />}
 
       {/* Sidebar */}
-      <div style={{ width: isTablet ? 60 : 232, background: T.surface, borderRight: `1px solid ${T.border}`, display: "flex", flexDirection: "column", flexShrink: 0, ...(isMobile ? { position: "fixed", left: sidebarOpen ? 0 : -240, top: 0, bottom: 0, width: 232, zIndex: 999, transition: "left 0.25s ease" } : {}) }}>
+      <div style={{ width: isTablet ? SIDEBAR_COLLAPSED_WIDTH : 232, background: T.surface, borderRight: `1px solid ${T.border}`, display: "flex", flexDirection: "column", flexShrink: 0, ...(isMobile ? { position: "fixed", left: sidebarOpen ? 0 : -SIDEBAR_WIDTH, top: 0, bottom: 0, width: 232, zIndex: 999, transition: "left 0.25s ease" } : {}) }}>
         {/* Logo */}
         <div style={{ padding: "20px 18px", borderBottom: `1px solid ${T.border}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

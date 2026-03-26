@@ -43,7 +43,9 @@
       "Bash(node:*)",
       "Bash(npx vitest:*)",
       "Bash(find 'C:\\\\Users\\\\omshi\\\\Desktop\\\\files CRM' -type f -name *.test.js -o -name *.test.jsx -o -name *.spec.js -o -name *.spec.jsx)",
-      "Bash(find 'C:\\\\Users\\\\omshi\\\\Desktop\\\\files CRM\\\\test' -type f -name *.test.js -o -name *.test.jsx -o -name *.spec.js -o -name *.spec.jsx)"
+      "Bash(find 'C:\\\\Users\\\\omshi\\\\Desktop\\\\files CRM\\\\test' -type f -name *.test.js -o -name *.test.jsx -o -name *.spec.js -o -name *.spec.jsx)",
+      "Bash(start \"\" \"C:\\\\Users\\\\omshi\\\\Desktop\\\\files CRM\\\\code-review-graph.html\")",
+      "Bash(grep -v \"//.*password\\\\|//.*secret\\\\|//.*api_key\")"
     ]
   }
 }

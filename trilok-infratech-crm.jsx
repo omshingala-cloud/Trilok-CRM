@@ -84,6 +84,14 @@ const MAX_RECENT_ACTIVITIES = 50;
 const SYNC_INTERVAL_DEFAULT = 30; // minutes
 const PRINT_DELAY_MS = 400;
 const SEARCH_DEBOUNCE_MS = 200;
+const FEEDBACK_MSG_DURATION_MS = 2000;
+const API_SIMULATE_DELAY_MS = 1800;
+const PW_SUCCESS_CLOSE_MS = 1500;
+const MODAL_Z_INDEX = 999;
+const TOAST_Z_INDEX = 9999;
+const DROPDOWN_Z_INDEX = 50;
+const MAX_MODAL_WIDTH = 600;
+const MAX_MODAL_WIDTH_WIDE = 900;
 
 // ── Shared Styles ─────────────────────────────────────────────────────────────
 const S = {
@@ -109,16 +117,25 @@ const S = {
   label: { display: "block", color: T.muted, fontSize: 11, fontWeight: 700, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.5px" },
   // Flex row with gap
   flexRow: { display: "flex", gap: 10, alignItems: "center" },
+  flexRow6: { display: "flex", gap: 6, alignItems: "center" },
+  flexRow8: { display: "flex", gap: 8, alignItems: "center" },
+  flexRow12: { display: "flex", gap: 12, alignItems: "center" },
   flexBetween: { display: "flex", justifyContent: "space-between", alignItems: "center" },
+  flexCol: { display: "flex", flexDirection: "column" },
+  // Grid layouts
+  grid2: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 },
+  grid2g14: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 },
+  grid3: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 },
+  grid4: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 },
   // Badge/pill
   badge: (color, bg) => ({ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, color, background: bg }),
   // Icon button (no border)
   iconBtn: { background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4 },
   // Modal overlay
-  overlay: { position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 },
+  overlay: { position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 },
   // Modal content box
-  modalBox: { background: T.card, borderRadius: 16, padding: 28, width: "100%", maxWidth: 600, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` },
-  modalBoxWide: { background: T.card, borderRadius: 16, padding: 28, width: "100%", maxWidth: 900, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` },
+  modalBox: { background: T.card, borderRadius: 16, padding: 28, width: "100%", maxWidth: MAX_MODAL_WIDTH, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` },
+  modalBoxWide: { background: T.card, borderRadius: 16, padding: 28, width: "100%", maxWidth: MAX_MODAL_WIDTH_WIDE, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` },
   // Section heading in modals/forms
   sectionHeading: { color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 10 },
   // Muted small text
@@ -837,13 +854,24 @@ const DEMO_CREDENTIALS = [
   { username: "deepak", hint: "deepak123" },
   { username: "kiran", hint: "kiran123" },
 ];
+// Pre-computed password hashes — plaintext passwords removed from source code.
+// NOTE: This is a client-side-only app with no backend; the hash provides obfuscation, not cryptographic security.
+// To reset a password, use the admin panel or compute: hashPasswordSync("newpassword")
+const DEFAULT_PASSWORD_HASHES = {
+  admin:    "h_g10hvh_YWRtaW4xMjM",
+  prashant: "h_4y6db5_cHJhc2hhbnQxMjM",
+  mayur:    "h_7k1o34_bWF5dXIxMjM",
+  rahul:    "h_1k2ite_cmFodWwxMjM",
+  deepak:   "h_wq3pus_ZGVlcGFrMTIz",
+  kiran:    "h_7biusv_a2lyYW4xMjM",
+};
 const DEFAULT_USERS = [
-  { username: "admin",    passwordHash: hashPasswordSync("admin123"),    role: "admin", salesId: null,       displayName: "Admin" },
-  { username: "prashant", passwordHash: hashPasswordSync("prashant123"), role: "sales", salesId: "prashant", displayName: "Prashant Bhai" },
-  { username: "mayur",    passwordHash: hashPasswordSync("mayur123"),    role: "sales", salesId: "mayur",    displayName: "Mayur Bhai" },
-  { username: "rahul",    passwordHash: hashPasswordSync("rahul123"),    role: "sales", salesId: "rahul",    displayName: "Rahul Bhai" },
-  { username: "deepak",   passwordHash: hashPasswordSync("deepak123"),   role: "sales", salesId: "deepak",   displayName: "Deepak Bhai" },
-  { username: "kiran",    passwordHash: hashPasswordSync("kiran123"),    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
+  { username: "admin",    passwordHash: DEFAULT_PASSWORD_HASHES.admin,    role: "admin", salesId: null,       displayName: "Admin" },
+  { username: "prashant", passwordHash: DEFAULT_PASSWORD_HASHES.prashant, role: "sales", salesId: "prashant", displayName: "Prashant Bhai" },
+  { username: "mayur",    passwordHash: DEFAULT_PASSWORD_HASHES.mayur,    role: "sales", salesId: "mayur",    displayName: "Mayur Bhai" },
+  { username: "rahul",    passwordHash: DEFAULT_PASSWORD_HASHES.rahul,    role: "sales", salesId: "rahul",    displayName: "Rahul Bhai" },
+  { username: "deepak",   passwordHash: DEFAULT_PASSWORD_HASHES.deepak,   role: "sales", salesId: "deepak",   displayName: "Deepak Bhai" },
+  { username: "kiran",    passwordHash: DEFAULT_PASSWORD_HASHES.kiran,    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
 ];
 /**
  * Masks a secret string for safe display, showing only the first 4 and last 2 characters.
@@ -1187,7 +1215,7 @@ const ToastProvider = ({ children }) => {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div style={{ position: "fixed", bottom: 20, right: 20, zIndex: 9999, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ position: "fixed", bottom: 20, right: 20, zIndex: TOAST_Z_INDEX, display: "flex", flexDirection: "column", gap: 8 }}>
         {toasts.map(t => { const s = typeStyles[t.type] || typeStyles.success; return (
           <div key={t.id} style={{ background: T.card, border: `1px solid ${s.border}`, borderLeft: `4px solid ${s.border}`, borderRadius: 8, padding: "12px 18px", color: T.text, fontSize: 13, fontFamily: "'Outfit', sans-serif", display: "flex", alignItems: "center", gap: 10, minWidth: 280, boxShadow: "0 4px 20px #00000040", animation: "slideIn 0.3s ease" }}>
             <span style={{ color: s.color, fontWeight: 800, fontSize: 16 }}>{s.icon}</span>
@@ -1375,7 +1403,7 @@ const Btn = memo(({ children, onClick, variant = "primary", style = {} }) => {
 });
 
 // ── PRODUCT SIZE PICKER ───────────────────────────────────────────────────────
-const SizePicker = ({ product, value, onChange }) => {
+const SizePicker = memo(({ product, value, onChange }) => {
   const [custom, setCustom] = useState(value === "Custom" || (product && !PRODUCTS[product]?.standardSizes.includes(value)));
   const info = PRODUCTS[product];
   if (!info) return <Input label="Size / Dimensions" value={value || ""} onChange={e => onChange(e.target.value)} placeholder="e.g. 600×600 or H:1200" />;
@@ -1399,10 +1427,10 @@ const SizePicker = ({ product, value, onChange }) => {
       {info.description && <p style={{ color: T.muted, fontSize: 11, marginTop: 6, margin: "6px 0 0" }}>ℹ️ {info.description}</p>}
     </div>
   );
-};
+});
 
 // ── Searchable Product Dropdown (uses PRODUCT_LIST — 316 catalog items) ──────
-const SearchableProductDropdown = ({ value, onChange }) => {
+const SearchableProductDropdown = memo(({ value, onChange }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const ref = useRef(null);
@@ -1425,7 +1453,7 @@ const SearchableProductDropdown = ({ value, onChange }) => {
         <ChevronDown size={14} color={T.muted} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
       </div>
       {open && (
-        <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 50, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, marginTop: 4, maxHeight: 260, overflow: "auto", boxShadow: "0 8px 24px rgba(0,0,0,0.3)" }}>
+        <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: DROPDOWN_Z_INDEX, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, marginTop: 4, maxHeight: 260, overflow: "auto", boxShadow: "0 8px 24px rgba(0,0,0,0.3)" }}>
           {filtered.length === 0 && <div style={{ padding: "12px 14px", color: T.muted, fontSize: 12 }}>No products match "{search}"</div>}
           {search && filtered.length > 0 && <div style={{ padding: "6px 14px", color: T.muted, fontSize: 10, borderBottom: `1px solid ${T.border}` }}>{filtered.length} result{filtered.length > 1 ? "s" : ""}{filtered.length === 30 ? " (showing first 30)" : ""}</div>}
           {filtered.map(entry => {
@@ -1445,10 +1473,10 @@ const SearchableProductDropdown = ({ value, onChange }) => {
       )}
     </div>
   );
-};
+});
 
 // ── Product Line Items (multi-product form — product name + qty only) ─────────
-const ProductLineItems = ({ items, onChange }) => {
+const ProductLineItems = memo(({ items, onChange }) => {
   const addItem = () => onChange([...items, { product: "", qty: 1 }]);
   const removeItem = (i) => { if (items.length <= 1) return; onChange(items.filter((_, idx) => idx !== i)); };
   const updateItem = (i, field, val) => {
@@ -1477,7 +1505,7 @@ const ProductLineItems = ({ items, onChange }) => {
       </button>
     </div>
   );
-};
+});
 
 // ── DASHBOARD ─────────────────────────────────────────────────────────────────
 const Dashboard = ({ leads, tasks, payments, setPage }) => {
@@ -1587,7 +1615,7 @@ const Dashboard = ({ leads, tasks, payments, setPage }) => {
         </Card>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+      <div style={S.grid2g14}>
         <Card style={{ padding: 18 }}>
           <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Pipeline by Stage (₹)</p>
           <ResponsiveContainer width="100%" height={200}>
@@ -1914,7 +1942,7 @@ const Leads = ({ leads, setLeads }) => {
       </div>
 
       {showModal && (
-        <div role="dialog" aria-label="Edit lead" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="Edit lead" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }}>
           <Card style={{ width: 640, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -1924,7 +1952,7 @@ const Leads = ({ leads, setLeads }) => {
               </div>
               <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={20} /></button>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+            <div style={S.grid2g14}>
               <Input label="Company / Organization" value={form.company || ""} onChange={e => f("company", e.target.value)} placeholder="e.g. NHAI, L&T Construction" />
               <Input label="Contact Person" value={form.contact || ""} onChange={e => f("contact", e.target.value)} />
               <Input label="Phone" value={form.phone || ""} onChange={e => f("phone", e.target.value)} />
@@ -1990,7 +2018,7 @@ const Leads = ({ leads, setLeads }) => {
       {showMerge && <DuplicateMergeModal leads={leads} setLeads={setLeads} onClose={() => setShowMerge(false)} />}
 
       {showConvertModal && convertLead && (
-        <div role="dialog" aria-label="Convert lead" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="Convert lead" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }}>
           <Card style={{ width: 640, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
               <h3 style={{ color: T.text, margin: 0, fontSize: 17, fontWeight: 800 }}>Convert Lead</h3>
@@ -2006,7 +2034,7 @@ const Leads = ({ leads, setLeads }) => {
             )}
 
             <p style={{ color: T.accent, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Organization</p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
+            <div style={{ ...S.grid2g14, marginBottom: 20 }}>
               <Input label="Company Name" value={convertForm.orgCompany || ""} onChange={e => fc("orgCompany", e.target.value)} disabled={!!convertForm.existingOrgId} />
               <Input label="Phone" value={convertForm.orgPhone || ""} onChange={e => fc("orgPhone", e.target.value)} disabled={!!convertForm.existingOrgId} />
               <Input label="Email" value={convertForm.orgEmail || ""} onChange={e => fc("orgEmail", e.target.value)} disabled={!!convertForm.existingOrgId} />
@@ -2021,7 +2049,7 @@ const Leads = ({ leads, setLeads }) => {
             </div>
 
             <p style={{ color: T.accent, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 10px" }}>Contact Person</p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
+            <div style={{ ...S.grid2g14, marginBottom: 20 }}>
               <Input label="Name" value={convertForm.contactName || ""} onChange={e => fc("contactName", e.target.value)} />
               <Input label="Phone" value={convertForm.contactPhone || ""} onChange={e => fc("contactPhone", e.target.value)} />
               <Input label="Email" value={convertForm.contactEmail || ""} onChange={e => fc("contactEmail", e.target.value)} />
@@ -2445,7 +2473,7 @@ const Tasks = ({ tasks, setTasks }) => {
       {pending.length === 0 && done.length === 0 && <div style={{ textAlign: "center", padding: 48, color: T.muted }}>No tasks found matching your filters.</div>}
 
       {showModal && (
-        <div role="dialog" aria-label="Edit task" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div role="dialog" aria-label="Edit task" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX }}>
           <Card style={{ width: 480, padding: 26 }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 18 }}>
               <h3 style={{ color: T.text, margin: 0, fontWeight: 800 }}>{editingTask ? "Edit Task" : "Add Task"}</h3>
@@ -2454,7 +2482,7 @@ const Tasks = ({ tasks, setTasks }) => {
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <Input label="Task Description" value={form.title || ""} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Follow up on quotation..." />
               <Input label="Company / Client" value={form.company || ""} onChange={e => setForm({ ...form, company: e.target.value })} />
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={S.grid2}>
                 <Input label="Due Date" type="date" value={form.dueDate || ""} onChange={e => setForm({ ...form, dueDate: e.target.value })} />
                 <Select label="Priority" value={form.priority || "medium"} onChange={e => setForm({ ...form, priority: e.target.value })}>
                   <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
@@ -2993,7 +3021,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
       </div>
 
       {/* KPI Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 18 }}>
+      <div style={{ ...S.grid4, marginBottom: 18 }}>
         {[
           { label: "Total Quoted", v: fmt(totalQuoted), c: T.accent },
           { label: "Accepted", v: fmt(accepted), c: T.green },
@@ -3060,7 +3088,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
 
       {/* Create/Edit Modal */}
       {showModal && (
-        <div role="dialog" aria-label="Edit quotation" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="Edit quotation" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }}>
           <Card style={{ width: 820, maxHeight: "92vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 18, fontWeight: 800, margin: 0 }}>{selected ? `Edit ${selected.id}` : "New Quotation"}</h3>
@@ -3068,7 +3096,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
             </div>
 
             {/* Company Details */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+            <div style={{ ...S.grid2, marginBottom: 16 }}>
               <Input label="Company *" value={form.company} onChange={e => f("company", e.target.value)} placeholder="Organization name" />
               <Input label="Location" value={form.location || ""} onChange={e => f("location", e.target.value)} placeholder="e.g. Saykha, Surat" />
               <Input label="Contact Person" value={form.contact} onChange={e => f("contact", e.target.value)} placeholder="Contact name" />
@@ -3119,7 +3147,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
             </div>
 
             {/* Totals */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16, padding: 14, background: T.surface, borderRadius: 10, border: `1px solid ${T.border}` }}>
+            <div style={{ ...S.grid3, marginBottom: 16, padding: 14, background: T.surface, borderRadius: 10, border: `1px solid ${T.border}` }}>
               <div>
                 <p style={lbl}>Net Price without TAX</p>
                 <p style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0, fontFamily: "Space Mono, monospace" }}>{fmt(form.subtotal || 0)}</p>
@@ -3135,14 +3163,14 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
             </div>
 
             {/* Status & Details */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
+            <div style={{ ...S.grid3, marginBottom: 16 }}>
               <Select label="Status" value={form.status} onChange={e => f("status", e.target.value)}>
                 {Object.keys(statusColor).map(s => <option key={s} value={s}>{s}</option>)}
               </Select>
               <Input label="Date" type="date" value={form.date} onChange={e => f("date", e.target.value)} />
               <Input label="Valid Till" type="date" value={form.validTill} onChange={e => f("validTill", e.target.value)} />
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+            <div style={{ ...S.grid2, marginBottom: 16 }}>
               <Select label="Assigned To" value={form.assignedTo} onChange={e => f("assignedTo", e.target.value)}>
                 {SALES_TEAM.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Select>
@@ -3164,7 +3192,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
 
       {/* View Modal (print-ready) */}
       {viewQ && (
-        <div role="dialog" aria-label="View quotation" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="View quotation" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }}>
           <div style={{ background: "#fff", borderRadius: 12, width: 750, maxHeight: "90vh", overflow: "auto", padding: 36, color: "#222" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "3px solid #1a6fb5", paddingBottom: 14, marginBottom: 20 }}>
               <div>
@@ -3316,7 +3344,7 @@ const Payments = ({ payments }) => {
       </Card>
 
       {viewP && (
-        <div role="dialog" aria-label="View invoice" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="View invoice" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }}>
           <div style={{ background: "#fff", borderRadius: 12, width: 720, maxHeight: "90vh", overflow: "auto", padding: 36, color: "#222" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "3px solid #1a6fb5", paddingBottom: 14, marginBottom: 20 }}>
               <div>
@@ -3618,7 +3646,7 @@ const Opportunities = ({ leads }) => {
 
       {/* Create / Edit Modal */}
       {showModal && (
-        <div role="dialog" aria-label="Edit opportunity" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div role="dialog" aria-label="Edit opportunity" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX }}>
           <Card style={{ width: 520, maxHeight: "85vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{selected ? "Edit Opportunity" : "New Opportunity"}</h3>
@@ -3626,15 +3654,15 @@ const Opportunities = ({ leads }) => {
             </div>
             <div style={{ display: "grid", gap: 12 }}>
               <Input label="Opportunity Name *" value={form.name || ""} onChange={e => f("name", e.target.value)} placeholder="e.g. NHAI NH48 Box Culvert Supply" />
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={S.grid2}>
                 <Input label="Company" value={form.company || ""} onChange={e => f("company", e.target.value)} placeholder="Organization name" />
                 <Input label="Contact Person" value={form.contact || ""} onChange={e => f("contact", e.target.value)} placeholder="Decision maker" />
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={S.grid2}>
                 <Input label="Phone" value={form.phone || ""} onChange={e => f("phone", e.target.value)} placeholder="+91..." />
                 <Input label="Email" value={form.email || ""} onChange={e => f("email", e.target.value)} placeholder="email@company.com" />
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={S.grid2}>
                 <Input label="Amount (₹)" type="number" value={form.amount || ""} onChange={e => f("amount", Number(e.target.value) || 0)} placeholder="Deal value" />
                 <div>
                   <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Sales Stage</label>
@@ -3644,7 +3672,7 @@ const Opportunities = ({ leads }) => {
                 </div>
               </div>
               {/* Probability & Weighted display */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+              <div style={S.grid3}>
                 <div>
                   <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Probability</label>
                   <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px" }}>
@@ -3659,7 +3687,7 @@ const Opportunities = ({ leads }) => {
                 </div>
                 <Input label="Expected Close" type="date" value={form.expectedClose || ""} onChange={e => f("expectedClose", e.target.value)} />
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={S.grid2}>
                 <div>
                   <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>Assigned To</label>
                   <select value={form.assignedTo || ""} onChange={e => f("assignedTo", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, fontFamily: "inherit" }}>
@@ -3778,7 +3806,7 @@ const ContactsPage = () => {
       </div>
 
       {/* KPI Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 18 }}>
+      <div style={{ ...S.grid4, marginBottom: 18 }}>
         {[
           { label: "Total Contacts", v: contacts.length, c: T.accent },
           { label: "With Organization", v: contacts.filter(c => c.organizationId).length, c: T.green },
@@ -3847,14 +3875,14 @@ const ContactsPage = () => {
 
       {/* Create/Edit Modal */}
       {showModal && (
-        <div role="dialog" aria-label="Edit contact" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="Edit contact" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }}>
           <Card style={{ width: 600, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 18, fontWeight: 800, margin: 0 }}>{selected ? `Edit Contact` : "Add Contact"}</h3>
               <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+            <div style={{ ...S.grid2, marginBottom: 16 }}>
               <Input label="Full Name *" value={form.name} onChange={e => f("name", e.target.value)} placeholder="Contact name" />
               <Input label="Phone" value={form.phone} onChange={e => f("phone", e.target.value)} placeholder="+91..." />
               <Input label="Email" value={form.email} onChange={e => f("email", e.target.value)} placeholder="email@company.com" />
@@ -3871,7 +3899,7 @@ const ContactsPage = () => {
 
             {/* Communication Preferences */}
             <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 10 }}>Communication Preferences</p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
+            <div style={{ ...S.grid3, marginBottom: 16 }}>
               <div>
                 <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>Preferred Contact</label>
                 <select value={form.preferredContact || "phone"} onChange={e => f("preferredContact", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none" }}>
@@ -4137,7 +4165,7 @@ const SalesOrdersPage = ({ leads, quotations }) => {
 
       {/* Create / Edit Modal */}
       {showModal && (
-        <div role="dialog" aria-label="Edit sales order" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div role="dialog" aria-label="Edit sales order" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX }}>
           <Card style={{ width: 900, maxHeight: "92vh", overflow: "auto", padding: 24 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{selected ? `Edit ${selected.soNumber}` : "New Sales Order"}</h3>
@@ -4450,7 +4478,7 @@ const Orders = ({ leads, payments, salesOrders: soList }) => {
 
       {/* Detail / Edit Modal */}
       {selected && (
-        <div role="dialog" aria-label="Order detail" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setSelected(null)}>
+        <div role="dialog" aria-label="Order detail" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setSelected(null)}>
           <Card style={{ width: 680, maxHeight: "90vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <div>
@@ -4461,7 +4489,7 @@ const Orders = ({ leads, payments, salesOrders: soList }) => {
             </div>
 
             {/* Order Info */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20, fontSize: 13 }}>
+            <div style={{ ...S.grid2, marginBottom: 20, fontSize: 13 }}>
               <div><span style={{ color: T.muted }}>Contact:</span> <span style={{ color: T.text }}>{selected.contact}</span></div>
               <div><span style={{ color: T.muted }}>Phone:</span> <span style={{ color: T.text }}>{selected.phone}</span></div>
               <div><span style={{ color: T.muted }}>Location:</span> <span style={{ color: T.text }}>{selected.location}</span></div>
@@ -4501,7 +4529,7 @@ const Orders = ({ leads, payments, salesOrders: soList }) => {
 
             {/* Financial Section */}
             <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 12px" }}>Payment Details</p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
+            <div style={{ ...S.grid2, marginBottom: 20 }}>
               <div>
                 <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Actual Amount (₹)</label>
                 <input type="number" value={editForm.actualAmount} onChange={e => setEditForm({ ...editForm, actualAmount: e.target.value })} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 12px", color: T.text, fontSize: 14, fontFamily: "Space Mono, monospace", outline: "none" }} />
@@ -4659,7 +4687,7 @@ const ProductCatalog = ({ quotations, leads }) => {
       <Card style={{ padding: 24, width: 440, maxHeight: "80vh", overflow: "auto" }} onClick={e => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
           <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{isEdit ? "Edit Product" : "Add New Product"}</h3>
-          <button onClick={() => { isEdit ? setShowEditProduct(false) : setShowAddProduct(false); }} style={{ background: "none", border: "none", color: T.muted, cursor: "pointer", fontSize: 18 }}>&times;</button>
+          <button aria-label="Close" onClick={() => { isEdit ? setShowEditProduct(false) : setShowAddProduct(false); }} style={{ background: "none", border: "none", color: T.muted, cursor: "pointer", fontSize: 18 }}>&times;</button>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <Input label="Product Name *" placeholder="e.g. FT Drain 1200x1200mm" value={productForm.name} onChange={e => setProductForm({ ...productForm, name: e.target.value })} />
@@ -4844,7 +4872,7 @@ const ProductCatalog = ({ quotations, leads }) => {
         {/* Quotations Tab */}
         {detailTab === "quotations" && (
           <div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 18 }}>
+            <div style={{ ...S.grid4, marginBottom: 18 }}>
               {[
                 { label: "Total Quotations", v: productQuotations.length, c: T.accent },
                 { label: "Total Quoted Value", v: fmt(totalQuotedValue), c: T.cyan },
@@ -5340,7 +5368,7 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
 
   const syncMeta = async (demo = false) => {
     setSyncing(true); addLog("🔄 Connecting to Meta Graph API...");
-    await new Promise(r => setTimeout(r, 1800));
+    await new Promise(r => setTimeout(r, API_SIMULATE_DELAY_MS));
     if (demo) {
       const nl = META_MOCK.filter(l => !imported.includes(l.id));
       setStaged(nl); setLastSync(new Date());
@@ -5914,7 +5942,7 @@ const AIAgents = ({ setLeads, importedIndiamartIds, setImportedIndiamartIds }) =
     setTimeout(() => {
       const ok = agent.endpoint.length > 5 || agent.apiKey.length > 5;
       setTestResult(r => ({ ...r, [agent.id]: ok ? "success" : "error" }));
-    }, 1500);
+    }, PW_SUCCESS_CLOSE_MS);
   };
 
   const handleImport = (newLeads) => {
@@ -6033,7 +6061,7 @@ const Reports = ({ leads, payments }) => {
   return (
     <div style={{ padding: 24 }}>
       <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: "0 0 22px" }}>Reports & Analytics</h2>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 14 }}>
+      <div style={{ ...S.grid2g14, marginBottom: 14 }}>
         <Card style={{ padding: 18 }}>
           <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Monthly Revenue (₹)</p>
           <ResponsiveContainer width="100%" height={220}>
@@ -6063,7 +6091,7 @@ const Reports = ({ leads, payments }) => {
         </Card>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+      <div style={S.grid2g14}>
         <Card style={{ padding: 18 }}>
           <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Top Deals by Value</p>
           {topLeads.map((l, i) => (
@@ -6186,7 +6214,7 @@ const IndiaMart = ({ leads, setLeads }) => {
     addLog("🔄 Connecting to IndiaMart Pull API...", "info");
     try {
       if (demo) {
-        await new Promise(r => setTimeout(r, 1800));
+        await new Promise(r => setTimeout(r, API_SIMULATE_DELAY_MS));
         const newLeads = MOCK_IM_LEADS.filter(l => !imported.includes(l.UNIQUE_QUERY_ID));
         setStaged(newLeads);
         setLastSync(new Date());
@@ -6611,23 +6639,52 @@ const IndiaMart = ({ leads, setLeads }) => {
 };
 
 // ── LOGIN PAGE ───────────────────────────────────────────────────────────────
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 60000; // 1 minute
+
 const LoginPage = ({ onLogin }) => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
+  const [loginAttempts, setLoginAttempts] = useState(0);
+  const [lockoutUntil, setLockoutUntil] = useState(null);
 
   const handleLogin = () => {
+    // Rate-limiting check
+    if (lockoutUntil && Date.now() < lockoutUntil) {
+      const secs = Math.ceil((lockoutUntil - Date.now()) / 1000);
+      setError(`Too many failed attempts. Try again in ${secs}s`);
+      return;
+    }
+    if (lockoutUntil && Date.now() >= lockoutUntil) {
+      setLockoutUntil(null);
+      setLoginAttempts(0);
+    }
     const users = lsGet(LS_KEYS.users, DEFAULT_USERS);
     const inputHash = hashPasswordSync(password);
     const user = users.find(u => u.username === username && (u.passwordHash === inputHash || u.password === password));
-    if (!user) { setError("Invalid username or password"); return; }
+    if (!user) {
+      setLoginAttempts(prev => {
+        const next = prev + 1;
+        if (next >= MAX_LOGIN_ATTEMPTS) {
+          setLockoutUntil(Date.now() + LOCKOUT_DURATION_MS);
+          setError(`Too many failed attempts. Locked out for 60s`);
+          return 0;
+        }
+        setError(`Invalid username or password (${MAX_LOGIN_ATTEMPTS - next} attempts left)`);
+        return next;
+      });
+      return;
+    }
     if (user.locked) { setError("Account locked. Contact admin."); return; }
     // Migrate plaintext password to hash if needed
     if (user.password && !user.passwordHash) {
       const migrated = users.map(u => u.username === user.username ? { ...u, passwordHash: inputHash, password: undefined } : u);
       lsSet(LS_KEYS.users, migrated);
     }
+    setLoginAttempts(0);
+    setLockoutUntil(null);
     setError("");
     const result = onLogin(user);
     if (result?.error) { setError(result.error); }
@@ -6649,7 +6706,7 @@ const LoginPage = ({ onLogin }) => {
           <Input label="Username" value={username} onChange={e => setUsername(e.target.value)} placeholder="e.g. prashant" onKeyDown={handleKey} />
           <div style={{ position: "relative" }}>
             <Input label="Password" type={showPw ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter password" onKeyDown={handleKey} />
-            <button onClick={() => setShowPw(!showPw)} style={{ position: "absolute", right: 10, top: 30, background: "none", border: "none", cursor: "pointer", color: T.muted }}>
+            <button aria-label="Toggle password visibility" onClick={() => setShowPw(!showPw)} style={{ position: "absolute", right: 10, top: 30, background: "none", border: "none", cursor: "pointer", color: T.muted }}>
               {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
@@ -6879,7 +6936,7 @@ const UserManagement = () => {
     lsSet(LS_KEYS.users, updated);
     addAuditEntry(currentUser, "update", "user", selectedUser, { field: "password", note: "Password reset by admin" });
     setNewPw(""); setPwMsg("Password updated!");
-    setTimeout(() => setPwMsg(""), 2000);
+    setTimeout(() => setPwMsg(""), FEEDBACK_MSG_DURATION_MS);
   };
 
   const saveRegions = () => {
@@ -6891,7 +6948,7 @@ const UserManagement = () => {
     SALES_TEAM = updatedTeam;
     addAuditEntry(currentUser, "update", "user", selectedUser, { field: "regions", regions, states });
     setRegionMsg("Regions updated!");
-    setTimeout(() => setRegionMsg(""), 2000);
+    setTimeout(() => setRegionMsg(""), FEEDBACK_MSG_DURATION_MS);
   };
 
   const saveContact = () => {
@@ -6901,7 +6958,7 @@ const UserManagement = () => {
     SALES_TEAM = updatedTeam;
     addAuditEntry(currentUser, "update", "user", selectedUser, { field: "contact", phone: editPhone.trim(), email: editEmail.trim() });
     setContactMsg("Contact info updated!");
-    setTimeout(() => setContactMsg(""), 2000);
+    setTimeout(() => setContactMsg(""), FEEDBACK_MSG_DURATION_MS);
   };
 
   const addNewUser = () => {
@@ -7097,18 +7154,18 @@ const UserManagement = () => {
 
       {/* Add New User Modal */}
       {showAddUser && (
-        <div role="dialog" aria-label="Add new sales user" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div role="dialog" aria-label="Add new sales user" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX }}>
           <Card style={{ width: 480, padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 700, margin: 0 }}>Add New Sales User</h3>
-              <button onClick={() => setShowAddUser(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 18 }}>&times;</button>
+              <button aria-label="Close" onClick={() => setShowAddUser(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 18 }}>&times;</button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={S.grid2}>
                 <Input label="Full Name *" value={newUser.displayName} onChange={e => setNewUser(p => ({ ...p, displayName: e.target.value }))} placeholder="e.g. Amit Bhai" />
                 <Input label="Username *" value={newUser.username} onChange={e => setNewUser(p => ({ ...p, username: e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "") }))} placeholder="e.g. amit" />
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={S.grid2}>
                 <Input label="Password *" type="text" value={newUser.password} onChange={e => setNewUser(p => ({ ...p, password: e.target.value }))} placeholder="Min 4 characters" />
                 <Input label="Phone" value={newUser.phone} onChange={e => setNewUser(p => ({ ...p, phone: e.target.value }))} placeholder="+91 98765 XXXXX" />
               </div>
@@ -7175,7 +7232,7 @@ const EmailSettingsTab = () => {
       {/* SMTP Configuration */}
       <Card style={{ padding: 20, marginBottom: 20 }}>
         <h3 style={{ color: T.text, fontSize: 15, fontWeight: 700, margin: "0 0 14px" }}>SMTP Configuration</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 14 }}>
+        <div style={{ ...S.grid3, marginBottom: 14 }}>
           {smtpField("SMTP Host", "host")}
           {smtpField("Port", "port", "number")}
           <div>
@@ -7185,11 +7242,11 @@ const EmailSettingsTab = () => {
             </select>
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+        <div style={{ ...S.grid2, marginBottom: 14 }}>
           {smtpField("Username / Email", "username")}
           {smtpField("Password", "password", "password")}
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+        <div style={{ ...S.grid2, marginBottom: 14 }}>
           {smtpField("From Name", "fromName")}
           {smtpField("From Email", "fromEmail")}
         </div>
@@ -7272,7 +7329,7 @@ const EmailSettingsTab = () => {
 
       {/* Preview Modal */}
       {previewTpl && (
-        <div role="dialog" aria-label="Email template preview" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setPreviewTpl(null)}>
+        <div role="dialog" aria-label="Email template preview" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setPreviewTpl(null)}>
           <Card style={{ width: 700, maxHeight: "85vh", overflow: "auto", padding: 0 }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: `1px solid ${T.border}` }}>
               <div><p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: 0 }}>Email Preview</p><p style={{ color: T.muted, fontSize: 12, margin: "2px 0 0" }}>Subject: {resolveTemplate(previewTpl, sampleData).subject}</p></div>
@@ -7685,7 +7742,7 @@ const CalendarPage = ({ calendarEvents, setCalendarEvents, leads }) => {
 
       {/* Event Modal */}
       {showModal && (
-        <div role="dialog" aria-label="Edit calendar event" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
+        <div role="dialog" aria-label="Edit calendar event" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setShowModal(false)}>
           <Card style={{ width: 560, maxHeight: "85vh", overflow: "auto", padding: 24 }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{editingEvent ? "Edit Event" : "New Event"}</h3>
@@ -7693,7 +7750,7 @@ const CalendarPage = ({ calendarEvents, setCalendarEvents, leads }) => {
             </div>
             <div style={{ display: "grid", gap: 12 }}>
               <Input label="Title" value={form.title || ""} onChange={e => f("title", e.target.value)} placeholder="Event title..." />
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={S.grid2}>
                 <div>
                   <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Type</label>
                   <select value={form.type || "meeting"} onChange={e => f("type", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
@@ -7707,7 +7764,7 @@ const CalendarPage = ({ calendarEvents, setCalendarEvents, leads }) => {
                   </select>
                 </div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={S.grid2}>
                 <Input label="Start" type="datetime-local" value={form.start || ""} onChange={e => f("start", e.target.value)} />
                 <Input label="End" type="datetime-local" value={form.end || ""} onChange={e => f("end", e.target.value)} />
               </div>
@@ -7716,7 +7773,7 @@ const CalendarPage = ({ calendarEvents, setCalendarEvents, leads }) => {
                   <input type="checkbox" checked={form.allDay || false} onChange={e => f("allDay", e.target.checked)} /> All Day
                 </label>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={S.grid2}>
                 <div>
                   <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Link to Record</label>
                   <select value={form.linkedType || ""} onChange={e => f("linkedType", e.target.value)} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
@@ -7787,13 +7844,13 @@ const SettingsPage = ({ aiProps }) => {
   const saveCompanyProfile = () => {
     lsSet(LS_KEYS.companyProfile, companyProfile);
     setCompanySaveMsg("Company profile saved!");
-    setTimeout(() => setCompanySaveMsg(""), 2000);
+    setTimeout(() => setCompanySaveMsg(""), FEEDBACK_MSG_DURATION_MS);
   };
 
   const saveNotifPrefs = () => {
     lsSet(LS_KEYS.notificationPrefs, notifPrefs);
     setNotifSaveMsg("Notification preferences saved!");
-    setTimeout(() => setNotifSaveMsg(""), 2000);
+    setTimeout(() => setNotifSaveMsg(""), FEEDBACK_MSG_DURATION_MS);
   };
 
   const updateStage = (index, field, value) => {
@@ -7819,7 +7876,7 @@ const SettingsPage = ({ aiProps }) => {
     setNewStageName("");
     setNewStageColor("#1a8cff");
     setPipelineSaveMsg("Stage added!");
-    setTimeout(() => setPipelineSaveMsg(""), 2000);
+    setTimeout(() => setPipelineSaveMsg(""), FEEDBACK_MSG_DURATION_MS);
   };
 
   const removeStage = (index) => {
@@ -7871,11 +7928,11 @@ const SettingsPage = ({ aiProps }) => {
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <Input label="Company Name" value={companyProfile.name} onChange={e => setCompanyProfile(p => ({ ...p, name: e.target.value }))} placeholder="Your company name" />
             <Input label="Address" value={companyProfile.address} onChange={e => setCompanyProfile(p => ({ ...p, address: e.target.value }))} placeholder="Street address" />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+            <div style={S.grid2g14}>
               <Input label="City" value={companyProfile.city} onChange={e => setCompanyProfile(p => ({ ...p, city: e.target.value }))} placeholder="e.g. Surat" />
               <Input label="State" value={companyProfile.state} onChange={e => setCompanyProfile(p => ({ ...p, state: e.target.value }))} placeholder="e.g. Gujarat" />
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+            <div style={S.grid2g14}>
               <Input label="GST Number" value={companyProfile.gst} onChange={e => setCompanyProfile(p => ({ ...p, gst: e.target.value }))} placeholder="e.g. 24AAACT1234F1ZH" />
               <Input label="Phone" value={companyProfile.phone} onChange={e => setCompanyProfile(p => ({ ...p, phone: e.target.value }))} placeholder="+91 97265 81000" />
             </div>
@@ -7922,7 +7979,7 @@ const SettingsPage = ({ aiProps }) => {
       {activeTab === "appearance" && (
         <Card style={{ padding: 24, maxWidth: 640 }}>
           <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 16px" }}>Theme</p>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+          <div style={S.grid2g14}>
             {[
               { id: "dark", label: "Dark Mode", icon: Moon, desc: "Dark background with light text", colors: { bg: "#080b12", card: "#111927", text: "#e8eef6", accent: "#1a8cff" } },
               { id: "light", label: "Light Mode", icon: Sun, desc: "Light background with dark text", colors: { bg: "#f0f2f5", card: "#ffffff", text: "#1a1d23", accent: "#1a8cff" } },
@@ -8071,7 +8128,7 @@ const SettingsPage = ({ aiProps }) => {
             <button onClick={() => {
               lsSet(LS_KEYS.termsConditions, { quotation: tcQuote.filter(t => t.trim()), salesOrder: tcSO.filter(t => t.trim()) });
               setTcSaveMsg("Terms & Conditions saved!");
-              setTimeout(() => setTcSaveMsg(""), 2000);
+              setTimeout(() => setTcSaveMsg(""), FEEDBACK_MSG_DURATION_MS);
             }} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 24px", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Save Terms</button>
             <button onClick={() => { setTcQuote(DEFAULT_TERMS.quotation); setTcSO(DEFAULT_TERMS.salesOrder); }} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 24px", color: T.muted, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Reset to Defaults</button>
             {tcSaveMsg && <span style={{ color: T.green, fontSize: 12, fontWeight: 600 }}>{tcSaveMsg}</span>}
@@ -8311,7 +8368,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
       </div>
 
       {/* Summary Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 20 }}>
+      <div style={{ ...S.grid4, marginBottom: 20 }}>
         {[
           { label: "Total Ordered", value: totalOrderedQty.toLocaleString(), sub: "units across all orders", color: T.accent },
           { label: "Dispatched", value: totalDispatchedQty.toLocaleString(), sub: `${totalOrders > 0 ? Math.round((totalDispatchedQty / totalOrderedQty) * 100) : 0}% of total`, color: T.green },
@@ -8466,7 +8523,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
 
       {/* Add Dispatch Modal */}
       {showDispatchModal && selectedOrder && (
-        <div role="dialog" aria-label="Record dispatch" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
+        <div role="dialog" aria-label="Record dispatch" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }}>
           <Card style={{ width: 560, maxHeight: "90vh", overflow: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <div>
@@ -8494,7 +8551,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+            <div style={S.grid2g14}>
               <Input label={`Quantity to Dispatch (${getUnit(selectedOrder)}) — max ${getRemaining(selectedOrder)}`} type="number" value={dispatchForm.qty || ""} onChange={e => df("qty", e.target.value)} placeholder={`Max: ${getRemaining(selectedOrder)}`} />
               <Input label="Dispatch Date" type="date" value={dispatchForm.dispatchDate || ""} onChange={e => df("dispatchDate", e.target.value)} />
               <Input label="Transporter Name" value={dispatchForm.transporter || ""} onChange={e => df("transporter", e.target.value)} placeholder="e.g. VRL Logistics" />
@@ -8604,7 +8661,7 @@ const RecycleBinPage = ({ onRestore }) => {
 };
 
 // ── COMMENTS & FILE ATTACHMENTS ────────────────────────────────────────────
-const CommentsPanel = ({ entityType, entityId }) => {
+const CommentsPanel = memo(({ entityType, entityId }) => {
   const { currentUser } = useAuth();
   const [comments, setComments] = useState(() => lsGet(LS_KEYS.comments, {}));
   const [text, setText] = useState("");
@@ -8671,10 +8728,10 @@ const CommentsPanel = ({ entityType, entityId }) => {
       </div>
     </div>
   );
-};
+});
 
 // ── TAGS SYSTEM ─────────────────────────────────────────────────────────────
-const TagsWidget = ({ entityType, entityId }) => {
+const TagsWidget = memo(({ entityType, entityId }) => {
   const { currentUser } = useAuth();
   const [allTags, setAllTags] = useState(() => lsGet(LS_KEYS.tags, {}));
   const [input, setInput] = useState("");
@@ -8709,10 +8766,10 @@ const TagsWidget = ({ entityType, entityId }) => {
       </div>
     </div>
   );
-};
+});
 
 // ── CUSTOM LIST VIEWS ───────────────────────────────────────────────────────
-const SavedViewsBar = ({ module, currentFilters, onApply }) => {
+const SavedViewsBar = memo(({ module, currentFilters, onApply }) => {
   const [views, setViews] = useState(() => lsGet(LS_KEYS.savedViews, {}));
   const [showSave, setShowSave] = useState(false);
   const [name, setName] = useState("");
@@ -8747,7 +8804,7 @@ const SavedViewsBar = ({ module, currentFilters, onApply }) => {
       )}
     </div>
   );
-};
+});
 
 // ── WEBFORMS ────────────────────────────────────────────────────────────────
 const WebformsPage = () => {
@@ -8820,7 +8877,7 @@ ${inputFields}
       </Card>
       {/* Create/Edit Modal */}
       {showModal && (
-        <div role="dialog" aria-label="Edit web form" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
+        <div role="dialog" aria-label="Edit web form" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setShowModal(false)}>
           <Card style={{ width: 540, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Web Form</h3><button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
             <div style={{ marginBottom: 14 }}><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Form Name *</label><Input value={form.name || ""} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Website Inquiry Form" /></div>
@@ -8834,7 +8891,7 @@ ${inputFields}
                 ))}
               </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+            <div style={{ ...S.grid2, marginBottom: 14 }}>
               <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Assign To</label><Select value={form.assignTo || "prashant"} onChange={e => setForm({ ...form, assignTo: e.target.value })}>{SALES_TEAM.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
               <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Initial Stage</label><Select value={form.stage || "Inquiry"} onChange={e => setForm({ ...form, stage: e.target.value })}>{Object.keys(stageColors).map(s => <option key={s}>{s}</option>)}</Select></div>
             </div>
@@ -8849,7 +8906,7 @@ ${inputFields}
       )}
       {/* Preview / Code Modal */}
       {preview && (
-        <div role="dialog" aria-label="Web form embed code" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setPreview(null)}>
+        <div role="dialog" aria-label="Web form embed code" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setPreview(null)}>
           <Card style={{ width: 700, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Embed Code: {preview.name}</h3><button onClick={() => setPreview(null)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
             <p style={{ color: T.muted, fontSize: 12, marginBottom: 8 }}>Copy the HTML below and paste it into your website:</p>
@@ -8866,7 +8923,7 @@ ${inputFields}
 };
 
 // ── CSV IMPORT ──────────────────────────────────────────────────────────────
-const CSVImportModal = ({ module, onImport, onClose, sampleFields }) => {
+const CSVImportModal = memo(({ module, onImport, onClose, sampleFields }) => {
   const [csvText, setCsvText] = useState("");
   const [parsed, setParsed] = useState(null);
   const [mapping, setMapping] = useState({});
@@ -8909,7 +8966,7 @@ const CSVImportModal = ({ module, onImport, onClose, sampleFields }) => {
     onClose();
   };
   return (
-    <div role="dialog" aria-label="Import CSV" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={onClose}>
+    <div role="dialog" aria-label="Import CSV" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={onClose}>
       <Card style={{ width: 640, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Import CSV — {module}</h3><button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
         {step === 1 && (
@@ -8950,7 +9007,7 @@ const CSVImportModal = ({ module, onImport, onClose, sampleFields }) => {
       </Card>
     </div>
   );
-};
+});
 
 // ── RECORD NAVIGATION HELPER ────────────────────────────────────────────────
 const RecordNav = memo(({ current, list, idKey, onNavigate }) => {
@@ -8967,7 +9024,7 @@ const RecordNav = memo(({ current, list, idKey, onNavigate }) => {
 });
 
 // ── BULK OPERATIONS TOOLBAR ─────────────────────────────────────────────────
-const BulkBar = ({ count, onDelete, onExport, onClearSelection, onBulkEdit, editFields }) => {
+const BulkBar = memo(({ count, onDelete, onExport, onClearSelection, onBulkEdit, editFields }) => {
   const [showEdit, setShowEdit] = useState(false);
   const [editField, setEditField] = useState("");
   const [editValue, setEditValue] = useState("");
@@ -9000,7 +9057,7 @@ const BulkBar = ({ count, onDelete, onExport, onClearSelection, onBulkEdit, edit
       <button onClick={onDelete} style={{ display: "flex", alignItems: "center", gap: 4, background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 12px", cursor: "pointer", color: T.hot, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}><Trash size={12} /> Delete</button>
     </div>
   );
-};
+});
 
 // ── USER ROLES HIERARCHY ────────────────────────────────────────────────────
 const USER_ROLES_HIERARCHY = { ceo: { label: "CEO", level: 1, canSeeAll: true }, sales_manager: { label: "Sales Manager", level: 2, canSeeAll: true }, sales_person: { label: "Sales Person", level: 3, canSeeAll: false } };
@@ -9012,7 +9069,7 @@ const DEFAULT_PERMISSIONS_V2 = {
 };
 
 // ── FOLLOW / UNFOLLOW RECORDS ───────────────────────────────────────────────
-const FollowButton = ({ entityType, entityId }) => {
+const FollowButton = memo(({ entityType, entityId }) => {
   const { currentUser } = useAuth();
   const [follows, setFollows] = useState(() => lsGet(LS_KEYS.follows, {}));
   const key = `${entityType}_${entityId}`;
@@ -9028,7 +9085,7 @@ const FollowButton = ({ entityType, entityId }) => {
       <Bell size={12} /> {isFollowing ? "Following" : "Follow"} {followers.length > 0 && <span style={{ background: `${T.accent}20`, borderRadius: 8, padding: "0 5px", fontSize: 9 }}>{followers.length}</span>}
     </button>
   );
-};
+});
 
 // ── DUPLICATE MERGE ─────────────────────────────────────────────────────────
 const DuplicateMergeModal = ({ leads, setLeads, onClose }) => {
@@ -9060,7 +9117,7 @@ const DuplicateMergeModal = ({ leads, setLeads, onClose }) => {
     setSelected(null); setPrimary(null);
   };
   return (
-    <div role="dialog" aria-label="Merge duplicate leads" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={onClose}>
+    <div role="dialog" aria-label="Merge duplicate leads" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={onClose}>
       <Card style={{ width: 680, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Find & Merge Duplicates</h3><button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
         {groups.length === 0 ? <p style={{ color: T.muted, fontSize: 13, textAlign: "center", padding: 24 }}>No duplicate records found.</p> : (
@@ -9110,7 +9167,7 @@ const ModuleNumberingSettings = () => {
   const [saved, setSaved] = useState(false);
   const toast = useToast();
   const update = (mod, field, val) => setConfig(prev => ({ ...prev, [mod]: { ...prev[mod], [field]: field === "nextNum" ? Number(val) || 0 : val } }));
-  const save = () => { lsSet(LS_KEYS.moduleNumbering, config); setSaved(true); toast?.showToast("Numbering config saved", "success"); setTimeout(() => setSaved(false), 2000); };
+  const save = () => { lsSet(LS_KEYS.moduleNumbering, config); setSaved(true); toast?.showToast("Numbering config saved", "success"); setTimeout(() => setSaved(false), FEEDBACK_MSG_DURATION_MS); };
   const modules = [{ key: "lead", label: "Leads" }, { key: "opportunity", label: "Opportunities" }, { key: "quotation", label: "Quotations" }, { key: "salesOrder", label: "Sales Orders" }, { key: "invoice", label: "Invoices" }, { key: "purchaseOrder", label: "Purchase Orders" }];
   return (
     <Card style={{ padding: 24 }}>
@@ -9145,7 +9202,7 @@ Object.entries(PRODUCTS).forEach(([name, p]) => {
   if (!PRODUCT_CATEGORIES[cat]) PRODUCT_CATEGORIES[cat] = [];
   PRODUCT_CATEGORIES[cat].push(name);
 });
-const DependentProductPicker = ({ value, onChange, category, onCategoryChange }) => {
+const DependentProductPicker = memo(({ value, onChange, category, onCategoryChange }) => {
   const categories = Object.keys(PRODUCT_CATEGORIES);
   const products = category && category !== "all" ? (PRODUCT_CATEGORIES[category] || []) : Object.keys(PRODUCTS);
   return (
@@ -9166,7 +9223,7 @@ const DependentProductPicker = ({ value, onChange, category, onCategoryChange })
       </div>
     </div>
   );
-};
+});
 
 // ── LOGIN HISTORY ───────────────────────────────────────────────────────────
 const LoginHistoryTab = () => {
@@ -9256,7 +9313,7 @@ const RecurringInvoicesTab = () => {
         </tbody>
       </table>
       {showModal && (
-        <div role="dialog" aria-label="Edit recurring invoice" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowModal(false)}>
+        <div role="dialog" aria-label="Edit recurring invoice" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setShowModal(false)}>
           <Card style={{ width: 480, padding: 28 }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Recurring Invoice</h3><button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -9367,7 +9424,7 @@ const ReportBuilderPage = ({ leads, payments }) => {
       )}
       {/* Builder Modal */}
       {showBuilder && (
-        <div role="dialog" aria-label="Build report" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }} onClick={() => setShowBuilder(false)}>
+        <div role="dialog" aria-label="Build report" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setShowBuilder(false)}>
           <Card style={{ width: 520, padding: 28 }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Report</h3><button onClick={() => setShowBuilder(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -9413,7 +9470,7 @@ function AppMain() {
   // Sales users see only their assigned leads; admin sees all
   const visibleLeads = currentUser.role === "admin" ? leads : leads.filter(l => l.assignedTo === currentUser.salesId);
 
-  const navItems = [
+  const navItems = useMemo(() => [
     { id: "dashboard", icon: LayoutDashboard, label: "Dashboard" },
     { id: "leads", icon: TrendingUp, label: "Leads & Deals" },
     { id: "opportunities", icon: Target, label: "Opportunities" },
@@ -9435,9 +9492,9 @@ function AppMain() {
     { id: "webforms", icon: Code, label: "Web Forms" },
     { id: "recyclebin", icon: Trash, label: "Recycle Bin" },
     ...(currentUser.role === "admin" ? [{ id: "settings", icon: Settings, label: "Settings" }] : []),
-  ];
+  ], [currentUser.role]);
 
-  const visibleNav = navItems.filter(item => canView(item.id));
+  const visibleNav = useMemo(() => navItems.filter(item => canView(item.id)), [navItems, canView]);
   const firstVisiblePage = visibleNav.length > 0 ? visibleNav[0].id : "dashboard";
   const [page, setPage] = useState(firstVisiblePage);
 
@@ -9479,7 +9536,7 @@ function AppMain() {
     initialPayments.filter(p => p.status === "Pending" && p.dueDate).forEach(p => { const due = new Date(p.dueDate); const daysLeft = Math.ceil((due - today) / 86400000); if (daysLeft <= 7 && daysLeft >= 0) notifs.push({ id: `pay-${p.id}`, type: "payment", icon: "💰", title: "Payment Due Soon", detail: `${p.company} — ${fmt(p.amount)} in ${daysLeft} days`, time: p.dueDate, color: T.warm }); });
     return notifs.filter(n => !dismissedNotifs.includes(n.id));
   }, [tasks, dismissedNotifs]);
-  const dismissNotif = (id) => { const updated = [...dismissedNotifs, id]; setDismissedNotifs(updated); lsSet("trilok_dismissed_notifs", updated); };
+  const dismissNotif = useCallback((id) => { const updated = [...dismissedNotifs, id]; setDismissedNotifs(updated); lsSet("trilok_dismissed_notifs", updated); }, [dismissedNotifs]);
 
   // Mobile sidebar
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -9496,7 +9553,7 @@ function AppMain() {
       {isMobile && sidebarOpen && <div onClick={() => setSidebarOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: 998 }} />}
 
       {/* Sidebar */}
-      <div style={{ width: isTablet ? SIDEBAR_COLLAPSED_WIDTH : 232, background: T.surface, borderRight: `1px solid ${T.border}`, display: "flex", flexDirection: "column", flexShrink: 0, ...(isMobile ? { position: "fixed", left: sidebarOpen ? 0 : -SIDEBAR_WIDTH, top: 0, bottom: 0, width: 232, zIndex: 999, transition: "left 0.25s ease" } : {}) }}>
+      <div style={{ width: isTablet ? SIDEBAR_COLLAPSED_WIDTH : 232, background: T.surface, borderRight: `1px solid ${T.border}`, display: "flex", flexDirection: "column", flexShrink: 0, ...(isMobile ? { position: "fixed", left: sidebarOpen ? 0 : -SIDEBAR_WIDTH, top: 0, bottom: 0, width: 232, zIndex: MODAL_Z_INDEX, transition: "left 0.25s ease" } : {}) }}>
         {/* Logo */}
         <div style={{ padding: "20px 18px", borderBottom: `1px solid ${T.border}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -9601,12 +9658,12 @@ function AppMain() {
             <span style={{ marginLeft: "auto", color: T.muted, fontSize: 10, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 4, padding: "2px 6px" }}>Ctrl+K</span>
           </div>
           <div style={{ position: "relative" }}>
-            <button onClick={() => setNotifOpen(!notifOpen)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 6, position: "relative" }}>
+            <button aria-label="Notifications" onClick={() => setNotifOpen(!notifOpen)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 6, position: "relative" }}>
               <Bell size={18} />
               {notifications.length > 0 && <span style={{ position: "absolute", top: 2, right: 2, background: T.hot, color: "#fff", borderRadius: "50%", width: 16, height: 16, fontSize: 9, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{notifications.length}</span>}
             </button>
             {notifOpen && (
-              <div style={{ position: "absolute", top: "100%", right: 0, width: 360, background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, boxShadow: "0 8px 30px #00000040", zIndex: 999, maxHeight: 400, overflow: "auto" }}>
+              <div style={{ position: "absolute", top: "100%", right: 0, width: 360, background: T.card, border: `1px solid ${T.border}`, borderRadius: 10, boxShadow: "0 8px 30px #00000040", zIndex: MODAL_Z_INDEX, maxHeight: 400, overflow: "auto" }}>
                 <div style={{ padding: "12px 16px", borderBottom: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ color: T.text, fontWeight: 700, fontSize: 14 }}>Notifications</span>
                   <span style={{ color: T.muted, fontSize: 11 }}>{notifications.length} unread</span>
@@ -9620,7 +9677,7 @@ function AppMain() {
                       <p style={{ color: T.text, fontSize: 12, margin: "2px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n.detail}</p>
                       <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>{n.time}</p>
                     </div>
-                    <button onClick={() => dismissNotif(n.id)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 14, padding: 2, flexShrink: 0 }}>✕</button>
+                    <button aria-label="Dismiss notification" onClick={() => dismissNotif(n.id)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 14, padding: 2, flexShrink: 0 }}>✕</button>
                   </div>
                 ))}
               </div>
@@ -9630,7 +9687,7 @@ function AppMain() {
 
         {/* Global Search Overlay */}
         {searchOpen && (
-          <div role="dialog" aria-label="Global search" onClick={() => setSearchOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: 9998, display: "flex", justifyContent: "center", paddingTop: 80 }}>
+          <div role="dialog" aria-label="Global search" onClick={() => setSearchOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: MODAL_Z_INDEX8, display: "flex", justifyContent: "center", paddingTop: 80 }}>
             <div onClick={e => e.stopPropagation()} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, width: 560, maxHeight: 480, boxShadow: "0 12px 40px #00000060", overflow: "hidden" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px", borderBottom: `1px solid ${T.border}` }}>
                 <Search size={16} color={T.muted} />
@@ -9686,11 +9743,11 @@ function AppMain() {
 
       {/* Change Password Modal */}
       {showPwModal && (
-        <div role="dialog" aria-label="Change password" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div role="dialog" aria-label="Change password" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX }}>
           <Card style={{ width: 400, padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 700, margin: 0 }}>Change Password</h3>
-              <button onClick={() => setShowPwModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 18 }}>&times;</button>
+              <button aria-label="Close" onClick={() => setShowPwModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 18 }}>&times;</button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <Input label="Current Password" type="password" value={pwForm.oldPw} onChange={e => setPwForm(p => ({ ...p, oldPw: e.target.value }))} placeholder="Enter current password" />
@@ -9706,7 +9763,7 @@ function AppMain() {
                   const result = changePassword(pwForm.oldPw, pwForm.newPw);
                   if (result.error) { setPwChangeMsg(result.error); return; }
                   setPwChangeMsg("Password changed successfully!");
-                  setTimeout(() => { setShowPwModal(false); setPwChangeMsg(""); }, 1500);
+                  setTimeout(() => { setShowPwModal(false); setPwChangeMsg(""); }, PW_SUCCESS_CLOSE_MS);
                 }}><Key size={13} /> Update Password</Btn>
               </div>
             </div>

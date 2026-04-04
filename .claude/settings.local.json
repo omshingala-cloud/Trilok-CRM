@@ -45,7 +45,24 @@
       "Bash(find 'C:\\\\Users\\\\omshi\\\\Desktop\\\\files CRM' -type f -name *.test.js -o -name *.test.jsx -o -name *.spec.js -o -name *.spec.jsx)",
       "Bash(find 'C:\\\\Users\\\\omshi\\\\Desktop\\\\files CRM\\\\test' -type f -name *.test.js -o -name *.test.jsx -o -name *.spec.js -o -name *.spec.jsx)",
       "Bash(start \"\" \"C:\\\\Users\\\\omshi\\\\Desktop\\\\files CRM\\\\code-review-graph.html\")",
-      "Bash(grep -v \"//.*password\\\\|//.*secret\\\\|//.*api_key\")"
+      "Bash(grep -v \"//.*password\\\\|//.*secret\\\\|//.*api_key\")",
+      "Bash(ls \"C:\\\\Users\\\\omshi\\\\Desktop\\\\files CRM\\\\src\\\\pages\"\" 2>/dev/null || echo \"Directory may not exist \")",
+      "Bash(xargs wc:*)",
+      "Bash(npm ls:*)",
+      "Bash(npm install:*)",
+      "Bash(npx tsc:*)",
+      "Bash(find test:*)",
+      "Bash(wc -l \"C:/Users/omshi/Desktop/files CRM/src/pages/\"*.jsx \"C:/Users/omshi/Desktop/files CRM/src/components/shared/\"*.jsx \"C:/Users/omshi/Desktop/files CRM/src/utils/\"*.js \"C:/Users/omshi/Desktop/files CRM/src/utils/\"*.ts)",
+      "Bash(wc -l \"C:/Users/omshi/Desktop/files CRM/src/pages/\"*.jsx)",
+      "Bash(pip install:*)",
+      "Bash(code-review-graph install:*)",
+      "Bash(code-review-graph build:*)",
+      "Bash(code-review-graph serve:*)",
+      "Bash(code-review-graph visualize:*)",
+      "Bash(timeout 3 cat \"C:\\\\Users\\\\omshi\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-omshi-Desktop-files-CRM\\\\6f4699a6-9c29-47dd-8e5e-d6782a233107\\\\tasks\\\\b3tw1wj9e.output\")",
+      "Bash(python -c \":*)",
+      "mcp__code-review-graph__get_architecture_overview_tool",
+      "mcp__code-review-graph__find_large_functions_tool"
     ]
   }
 }

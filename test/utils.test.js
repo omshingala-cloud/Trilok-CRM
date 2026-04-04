@@ -1,84 +1,88 @@
 import { describe, it, expect } from 'vitest';
+import { hashPasswordSync, DEMO_ACCOUNTS, DEFAULT_USERS } from '../src/utils/auth';
+import { encryptSecret, decryptSecret, maskSecret, sanitizeHTML } from '../src/utils/security';
+import { parseCSVLine, downloadCSV } from '../src/utils/csv';
+import { fmtINR, fmtFull } from '../src/utils/format';
+import { lsGet, lsSet } from '../src/utils/storage';
 
-// ── Replicate pure utility functions for testing ──
-// These mirror the implementations in trilok-infratech-crm.jsx
-
-const hashPasswordSync = (pw) => {
-  let h = 0;
-  for (let i = 0; i < pw.length; i++) { h = ((h << 5) - h + pw.charCodeAt(i)) | 0; }
-  return "h_" + Math.abs(h).toString(36) + "_" + btoa(pw).replace(/=/g, "");
-};
-
-const SECRET_SALT = "TI_CRM_2026";
-const encryptSecret = (plain) => {
-  if (!plain) return "";
-  try { return btoa(SECRET_SALT + plain).split("").reverse().join(""); }
-  catch { return plain; }
-};
-const decryptSecret = (cipher) => {
-  if (!cipher) return "";
-  try {
-    const decoded = atob(cipher.split("").reverse().join(""));
-    return decoded.startsWith(SECRET_SALT) ? decoded.slice(SECRET_SALT.length) : cipher;
-  } catch { return cipher; }
-};
-
-const maskSecret = (s) => s ? s.slice(0, 4) + "****" + s.slice(-2) : "****";
-
-const parseCSVLine = (line) => {
-  const fields = [];
-  let current = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
-      else inQuotes = !inQuotes;
-    } else if (ch === ',' && !inQuotes) {
-      fields.push(current.trim());
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  fields.push(current.trim());
-  return fields;
-};
-
-const fmtINR = (n) => {
-  if (n === undefined || n === null) return "₹0";
-  return "₹" + Number(n).toLocaleString("en-IN");
-};
-
-const recalcQ = (items, gstPercent) => {
-  const subtotal = items.reduce((s, it) => s + (it.qty || 0) * (it.rate || 0), 0);
-  const gstAmount = Math.round(subtotal * (gstPercent || 0) / 100);
-  const grandTotal = subtotal + gstAmount;
-  return { subtotal, gstAmount, grandTotal };
-};
-
-// ── Tests ──
+// ── hashPasswordSync ──
 
 describe('hashPasswordSync', () => {
   it('returns deterministic hash for same input', () => {
-    const h1 = hashPasswordSync('admin123');
-    const h2 = hashPasswordSync('admin123');
-    expect(h1).toBe(h2);
+    expect(hashPasswordSync('admin123')).toBe(hashPasswordSync('admin123'));
   });
 
   it('returns different hash for different input', () => {
     expect(hashPasswordSync('admin123')).not.toBe(hashPasswordSync('admin456'));
   });
 
-  it('starts with h_ prefix', () => {
-    expect(hashPasswordSync('test')).toMatch(/^h_/);
+  it('starts with h2_ prefix (new format)', () => {
+    expect(hashPasswordSync('test')).toMatch(/^h2_/);
+  });
+
+  it('contains three hash segments', () => {
+    const parts = hashPasswordSync('hello').split('_');
+    expect(parts).toHaveLength(4); // h2, seg1, seg2, seg3
   });
 
   it('handles empty string', () => {
-    const h = hashPasswordSync('');
-    expect(h).toMatch(/^h_/);
+    expect(hashPasswordSync('')).toMatch(/^h2_/);
+  });
+
+  it('is not reversible (no btoa of plaintext)', () => {
+    const hash = hashPasswordSync('admin123');
+    // Should NOT contain base64 of the password
+    expect(hash).not.toContain(btoa('admin123'));
   });
 });
+
+// legacyHash removed — plaintext password backdoor eliminated
+
+// ── DEFAULT_USERS ──
+
+describe('DEFAULT_USERS', () => {
+  it('has 6 default users', () => {
+    expect(DEFAULT_USERS).toHaveLength(6);
+  });
+
+  it('all have passwordHash (no plaintext password)', () => {
+    DEFAULT_USERS.forEach(u => {
+      expect(u.passwordHash).toBeTruthy();
+      expect(u.password).toBeUndefined();
+    });
+  });
+
+  it('admin has admin role', () => {
+    const admin = DEFAULT_USERS.find(u => u.username === 'admin');
+    expect(admin.role).toBe('admin');
+  });
+
+  it('sales users have salesId matching username', () => {
+    const sales = DEFAULT_USERS.filter(u => u.role === 'sales');
+    sales.forEach(u => {
+      expect(u.salesId).toBe(u.username);
+    });
+  });
+});
+
+// ── DEMO_ACCOUNTS ──
+
+describe('DEMO_ACCOUNTS', () => {
+  it('has 6 accounts', () => {
+    expect(DEMO_ACCOUNTS).toHaveLength(6);
+  });
+
+  it('does not contain any passwords', () => {
+    DEMO_ACCOUNTS.forEach(name => {
+      expect(typeof name).toBe('string');
+      // Should be just a username, not "user/pass" format
+      expect(name).not.toContain('/');
+      expect(name).not.toContain('123');
+    });
+  });
+});
+
+// ── encryptSecret / decryptSecret ──
 
 describe('encryptSecret / decryptSecret', () => {
   it('roundtrips correctly', () => {
@@ -94,10 +98,15 @@ describe('encryptSecret / decryptSecret', () => {
   });
 
   it('encrypted output is different from input', () => {
-    const secret = 'sk-ant-abc123';
-    expect(encryptSecret(secret)).not.toBe(secret);
+    expect(encryptSecret('sk-ant-abc123')).not.toBe('sk-ant-abc123');
+  });
+
+  it('different inputs produce different outputs', () => {
+    expect(encryptSecret('key1')).not.toBe(encryptSecret('key2'));
   });
 });
+
+// ── maskSecret ──
 
 describe('maskSecret', () => {
   it('masks middle of string', () => {
@@ -108,12 +117,45 @@ describe('maskSecret', () => {
     expect(maskSecret('ab')).toBe('ab****ab');
   });
 
-  it('handles null/undefined', () => {
+  it('handles null/undefined/empty', () => {
     expect(maskSecret(null)).toBe('****');
     expect(maskSecret(undefined)).toBe('****');
     expect(maskSecret('')).toBe('****');
   });
 });
+
+// ── sanitizeHTML ──
+
+describe('sanitizeHTML', () => {
+  it('strips script tags', () => {
+    const result = sanitizeHTML('<p>Hello</p><script>alert("xss")</script>');
+    expect(result).not.toContain('script');
+    expect(result).toContain('Hello');
+  });
+
+  it('strips iframe tags', () => {
+    const result = sanitizeHTML('<p>Content</p><iframe src="evil.com"></iframe>');
+    expect(result).not.toContain('iframe');
+  });
+
+  it('removes onclick handlers', () => {
+    const result = sanitizeHTML('<button onclick="alert(1)">Click</button>');
+    expect(result).not.toContain('onclick');
+    expect(result).toContain('Click');
+  });
+
+  it('removes javascript: URLs', () => {
+    const result = sanitizeHTML('<a href="javascript:alert(1)">Link</a>');
+    expect(result).not.toContain('javascript:');
+  });
+
+  it('preserves safe HTML', () => {
+    const result = sanitizeHTML('<p>Hello <strong>World</strong></p>');
+    expect(result).toContain('<strong>World</strong>');
+  });
+});
+
+// ── parseCSVLine ──
 
 describe('parseCSVLine', () => {
   it('parses simple CSV line', () => {
@@ -135,65 +177,69 @@ describe('parseCSVLine', () => {
   it('handles single field', () => {
     expect(parseCSVLine('hello')).toEqual(['hello']);
   });
+
+  it('handles empty string', () => {
+    expect(parseCSVLine('')).toEqual(['']);
+  });
 });
 
+// ── fmtINR ──
+
 describe('fmtINR', () => {
-  it('formats with rupee symbol', () => {
-    expect(fmtINR(1000)).toMatch(/₹/);
-    expect(fmtINR(1000)).toMatch(/1,000/);
+  it('formats with rupee symbol and decimals', () => {
+    const result = fmtINR(1000);
+    expect(result).toContain('₹');
+    expect(result).toContain('1,000');
   });
 
   it('handles zero', () => {
-    expect(fmtINR(0)).toBe('₹0');
+    expect(fmtINR(0)).toContain('₹');
+    expect(fmtINR(0)).toContain('0.00');
   });
 
-  it('handles null/undefined', () => {
-    expect(fmtINR(null)).toBe('₹0');
-    expect(fmtINR(undefined)).toBe('₹0');
-  });
-
-  it('formats large Indian numbers with lakhs/crores', () => {
+  it('formats large Indian numbers', () => {
     const result = fmtINR(1500000);
-    expect(result).toMatch(/₹/);
-    expect(result).toMatch(/15,00,000/);
+    expect(result).toContain('₹');
+    expect(result).toContain('15,00,000');
   });
 });
 
-describe('recalcQ', () => {
-  it('calculates subtotal correctly', () => {
-    const items = [
-      { qty: 10, rate: 500 },
-      { qty: 5, rate: 1000 },
-    ];
-    const result = recalcQ(items, 18);
-    expect(result.subtotal).toBe(10000);
+// ── fmtFull ──
+
+describe('fmtFull', () => {
+  it('formats without decimals', () => {
+    expect(fmtFull(1000)).toBe('₹1,000');
   });
 
-  it('calculates GST correctly', () => {
-    const items = [{ qty: 10, rate: 1000 }];
-    const result = recalcQ(items, 18);
-    expect(result.gstAmount).toBe(1800);
-    expect(result.grandTotal).toBe(11800);
+  it('handles negative numbers', () => {
+    expect(fmtFull(-5000)).toContain('-₹');
   });
 
-  it('handles zero GST', () => {
-    const items = [{ qty: 5, rate: 200 }];
-    const result = recalcQ(items, 0);
-    expect(result.subtotal).toBe(1000);
-    expect(result.gstAmount).toBe(0);
-    expect(result.grandTotal).toBe(1000);
+  it('handles null/undefined', () => {
+    expect(fmtFull(null)).toBe('₹0');
+    expect(fmtFull(undefined)).toBe('₹0');
+  });
+});
+
+// ── lsGet / lsSet ──
+
+describe('lsGet / lsSet', () => {
+  it('stores and retrieves values', () => {
+    lsSet('test_key', { foo: 'bar' });
+    expect(lsGet('test_key', null)).toEqual({ foo: 'bar' });
   });
 
-  it('handles empty items', () => {
-    const result = recalcQ([], 18);
-    expect(result.subtotal).toBe(0);
-    expect(result.gstAmount).toBe(0);
-    expect(result.grandTotal).toBe(0);
+  it('returns fallback for missing key', () => {
+    expect(lsGet('nonexistent_key_xyz', 'default')).toBe('default');
   });
 
-  it('handles missing qty/rate', () => {
-    const items = [{ qty: null, rate: 500 }, { qty: 10, rate: undefined }];
-    const result = recalcQ(items, 18);
-    expect(result.subtotal).toBe(0);
+  it('handles arrays', () => {
+    lsSet('test_arr', [1, 2, 3]);
+    expect(lsGet('test_arr', [])).toEqual([1, 2, 3]);
+  });
+
+  it('handles null value', () => {
+    lsSet('test_null', null);
+    expect(lsGet('test_null', 'fallback')).toBeNull();
   });
 });

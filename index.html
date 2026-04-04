@@ -3,11 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://graph.facebook.com https://mapi.indiamart.com" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://graph.facebook.com https://mapi.indiamart.com" />
     <title>CRM Preview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
     <style>
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
       html, body, #root { width: 100%; height: 100%; }
+
+      /* Focus-visible: restore keyboard focus indicators */
+      *:focus-visible {
+        outline: 2px solid #1a8cff !important;
+        outline-offset: 2px;
+      }
+      button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+        outline: 2px solid #1a8cff !important;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 4px rgba(26, 140, 255, 0.15);
+      }
+
+      /* Responsive: sidebar collapse on tablet/mobile */
+      @media (max-width: 768px) {
+        .crm-sidebar { width: 60px !important; min-width: 60px !important; }
+        .crm-sidebar .sidebar-label { display: none !important; }
+        .crm-sidebar .sidebar-header { display: none !important; }
+        .crm-sidebar .sidebar-user { padding: 8px !important; }
+        .crm-sidebar .sidebar-user .user-info { display: none !important; }
+        .crm-main { margin-left: 60px !important; }
+      }
+      @media (max-width: 480px) {
+        .crm-sidebar { display: none !important; }
+        .crm-main { margin-left: 0 !important; }
+        .crm-topbar { padding: 8px 12px !important; }
+        .crm-grid-2 { grid-template-columns: 1fr !important; }
+        .crm-grid-3 { grid-template-columns: 1fr !important; }
+        .crm-grid-4 { grid-template-columns: 1fr 1fr !important; }
+      }
     </style>
   </head>
   <body>

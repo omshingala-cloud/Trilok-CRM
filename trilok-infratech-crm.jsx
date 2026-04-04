@@ -27,144 +27,34 @@ import {
 } from "recharts";
 const MapPinIcon = MapPin;
 
-// ── Fonts ────────────────────────────────────────────────────────────────────
-const FontLoader = () => {
-  useEffect(() => {
-    const link = document.createElement("link");
-    link.href = "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap";
-    link.rel = "stylesheet";
-    document.head.appendChild(link);
-    // Scrollbar theming
-    const style = document.createElement("style");
-    style.textContent = `
-      * { scrollbar-width: thin; scrollbar-color: #1e2d42 #0e1420; }
-      *::-webkit-scrollbar { width: 8px; height: 8px; }
-      *::-webkit-scrollbar-track { background: #0e1420; border-radius: 4px; }
-      *::-webkit-scrollbar-thumb { background: #1e2d42; border-radius: 4px; border: 2px solid #0e1420; }
-      *::-webkit-scrollbar-thumb:hover { background: #2a3f5f; }
-      *::-webkit-scrollbar-corner { background: #0e1420; }
-    `;
-    document.head.appendChild(style);
-  }, []);
-  return null;
-};
+// ── Imports from modular src/ ────────────────────────────────────────────────
+import { ErrorBoundary } from "./src/components/shared/ErrorBoundary.jsx";
+import { lsGet, lsSet } from "./src/utils/storage.js";
+import { fmtINR, fmtFull } from "./src/utils/format.js";
+import { parseCSVLine, downloadCSV } from "./src/utils/csv.js";
+import { encryptSecret, decryptSecret, maskSecret, sanitizeHTML } from "./src/utils/security.js";
+import { hashPasswordSync, hashPassword, DEMO_ACCOUNTS, DEFAULT_USERS } from "./src/utils/auth.js";
+import { printDocument, generateQuotationHTML } from "./src/utils/print.js";
+import { useFocusTrap } from "./src/utils/useFocusTrap.js";
+import { T, S, FontLoader } from "./src/theme.js";
+import {
+  PAGINATION_DEFAULT, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH, MOBILE_BREAKPOINT,
+  TOAST_DURATION_MS, DEBOUNCE_DELAY_MS, SESSION_TIMEOUT_MS, AUTO_SAVE_INTERVAL_MS,
+  MAX_RECENT_ACTIVITIES, SYNC_INTERVAL_DEFAULT, PRINT_DELAY_MS, SEARCH_DEBOUNCE_MS,
+  FEEDBACK_MSG_DURATION_MS, API_SIMULATE_DELAY_MS, PW_SUCCESS_CLOSE_MS,
+  MODAL_Z_INDEX, TOAST_Z_INDEX, DROPDOWN_Z_INDEX, MAX_MODAL_WIDTH, MAX_MODAL_WIDTH_WIDE,
+  MAX_LOGIN_ATTEMPTS, LOCKOUT_DURATION_MS, BULK_DELETE_CHUNK, MAX_UPLOAD_SIZE_KB,
+  ALLOWED_UPLOAD_TYPES, KNOWN_CLIENTS, ALL_PAGES, DEFAULT_PERMISSIONS,
+  DEFAULT_COMPANY_PROFILE, DEFAULT_NOTIFICATION_PREFS, DEFAULT_LEAD_STAGES,
+  LS_KEYS, DEFAULT_TERMS
+} from "./src/constants.js";
 
-// ── Theme ────────────────────────────────────────────────────────────────────
-const DARK_THEME = {
-  bg: "#080b12", surface: "#0e1420", card: "#111927", cardHover: "#141e2e",
-  border: "#1e2d42", borderLight: "#253650", text: "#e8eef6", muted: "#6b8aaa",
-  accent: "#1a8cff", accentDark: "#0d6fd4", accentDim: "#1a8cff18",
-  hot: "#ff4d4d", hotDim: "#ff4d4d18", warm: "#ff8c00", warmDim: "#ff8c0018",
-  cold: "#3b9eff", coldDim: "#3b9eff18", green: "#00d97e", greenDim: "#00d97e18",
-  purple: "#9b5de5", purpleDim: "#9b5de518", cyan: "#00c8e0", cyanDim: "#00c8e018",
-  yellow: "#ffd60a", yellowDim: "#ffd60a18",
-};
-const LIGHT_THEME = {
-  bg: "#f0f2f5", surface: "#ffffff", card: "#ffffff", cardHover: "#f5f7fa",
-  border: "#dce1e8", borderLight: "#c8d0da", text: "#1a1d23", muted: "#5f6b7a",
-  accent: "#1a8cff", accentDark: "#0d6fd4", accentDim: "#1a8cff15",
-  hot: "#e63e3e", hotDim: "#e63e3e12", warm: "#e07800", warmDim: "#e0780012",
-  cold: "#2b88e6", coldDim: "#2b88e612", green: "#00b368", greenDim: "#00b36812",
-  purple: "#8549cc", purpleDim: "#8549cc12", cyan: "#00a8bf", cyanDim: "#00a8bf12",
-  yellow: "#d4b000", yellowDim: "#d4b00012",
-};
-const _savedTheme = (() => { try { return localStorage.getItem("trilok_theme") || "dark"; } catch { return "dark"; } })();
-const T = _savedTheme === "light" ? LIGHT_THEME : DARK_THEME;
+// FontLoader, T, S imported from ./src/theme.js
 
-// ── Constants ─────────────────────────────────────────────────────────────────────────────────
-const PAGINATION_DEFAULT = 15;
-const SIDEBAR_WIDTH = 240;
-const SIDEBAR_COLLAPSED_WIDTH = 60;
-const MOBILE_BREAKPOINT = 768;
-const TOAST_DURATION_MS = 3000;
-const DEBOUNCE_DELAY_MS = 300;
-const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
-const AUTO_SAVE_INTERVAL_MS = 60 * 1000; // 1 minute
-const MAX_RECENT_ACTIVITIES = 50;
-const SYNC_INTERVAL_DEFAULT = 30; // minutes
-const PRINT_DELAY_MS = 400;
-const SEARCH_DEBOUNCE_MS = 200;
-const FEEDBACK_MSG_DURATION_MS = 2000;
-const API_SIMULATE_DELAY_MS = 1800;
-const PW_SUCCESS_CLOSE_MS = 1500;
-const MODAL_Z_INDEX = 999;
-const TOAST_Z_INDEX = 9999;
-const DROPDOWN_Z_INDEX = 50;
-const MAX_MODAL_WIDTH = 600;
-const MAX_MODAL_WIDTH_WIDE = 900;
+// Theme (T, S), Constants, and Shared Styles imported from ./src/theme.js and ./src/constants.js
 
-// ── Shared Styles ─────────────────────────────────────────────────────────────
-const S = {
-  // Page container
-  page: { padding: 24 },
-  // Section header
-  pageTitle: { color: T.text, fontSize: 20, fontWeight: 800, margin: 0 },
-  pageSubtitle: { color: T.muted, fontSize: 13, margin: "4px 0 0" },
-  // Card
-  card: { background: T.card, borderRadius: 12, border: `1px solid ${T.border}`, padding: 20 },
-  cardHover: { background: T.card, borderRadius: 12, border: `1px solid ${T.border}`, padding: 20, cursor: "pointer", transition: "border-color 0.2s" },
-  // Table header cell
-  th: { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" },
-  // Table data cell
-  td: { padding: "10px 12px", fontSize: 13, color: T.text, borderBottom: `1px solid ${T.border}08` },
-  // Form input
-  input: { width: "100%", padding: "10px 12px", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none" },
-  // Form select
-  select: { width: "100%", padding: "10px 12px", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none" },
-  // Form textarea
-  textarea: { width: "100%", padding: "10px 12px", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text, fontSize: 13, fontFamily: "inherit", outline: "none", resize: "vertical" },
-  // Form label
-  label: { display: "block", color: T.muted, fontSize: 11, fontWeight: 700, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.5px" },
-  // Flex row with gap
-  flexRow: { display: "flex", gap: 10, alignItems: "center" },
-  flexRow6: { display: "flex", gap: 6, alignItems: "center" },
-  flexRow8: { display: "flex", gap: 8, alignItems: "center" },
-  flexRow12: { display: "flex", gap: 12, alignItems: "center" },
-  flexBetween: { display: "flex", justifyContent: "space-between", alignItems: "center" },
-  flexCol: { display: "flex", flexDirection: "column" },
-  // Grid layouts
-  grid2: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 },
-  grid2g14: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 },
-  grid3: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 },
-  grid4: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 },
-  // Badge/pill
-  badge: (color, bg) => ({ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, color, background: bg }),
-  // Icon button (no border)
-  iconBtn: { background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4 },
-  // Modal overlay
-  overlay: { position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 },
-  // Modal content box
-  modalBox: { background: T.card, borderRadius: 16, padding: 28, width: "100%", maxWidth: MAX_MODAL_WIDTH, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` },
-  modalBoxWide: { background: T.card, borderRadius: 16, padding: 28, width: "100%", maxWidth: MAX_MODAL_WIDTH_WIDE, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` },
-  // Section heading in modals/forms
-  sectionHeading: { color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 10 },
-  // Muted small text
-  muted: { color: T.muted, fontSize: 11 },
-  mutedBold: { color: T.muted, fontSize: 11, fontWeight: 700 },
-  // Stat value
-  statValue: { fontSize: 22, fontWeight: 800, color: T.text, fontFamily: "Space Mono, monospace" },
-  statLabel: { color: T.muted, fontSize: 11, fontWeight: 600, marginTop: 2 },
-};
-
-const stageColors = {
-  "Inquiry": "#3b9eff",
-  "Follow Up": "#5b8def",
-  "Planning Site Visit": "#17a2b8",
-  "Site Visited": "#0dcaf0",
-  "Office Visited": "#20c997",
-  "Under Discussion": "#6f42c1",
-  "Quotation Shared": "#ff8c00",
-  "BOQ Submit": "#e67700",
-  "Size Note Confirm": "#fd7e14",
-  "Pre Qualified": "#ffc107",
-  "Qualified": "#d4a017",
-  "Hot": "#ff4757",
-  "Purchase Order": "#00d97e",
-  "Order Confirmed": "#28a745",
-  "Production": "#9b5de5",
-  "Delivery": "#00c8e0",
-  "Payment Collected": "#10e09a",
-};
+// Generated from DEFAULT_LEAD_STAGES to avoid duplication
+const stageColors = Object.fromEntries(DEFAULT_LEAD_STAGES.map(s => [s.name, s.color]));
 
 // ── Trilok Products Catalog ──────────────────────────────────────────────────
 const PRODUCTS = {
@@ -615,14 +505,7 @@ const DEFAULT_PRODUCT_LIST = [
   ["FT Drain 1800x900mm", "FT Flume", "RMTR", "PRO379"],
 ].map(([name, category, unit, id]) => ({ name, category, unit, id }));
 
-// ── Known Clients (from brochure) ─────────────────────────────────────────────
-const KNOWN_CLIENTS = [
-  "L&T Construction", "NHSRCL", "Dedicated Freight Corridor", "NHAI",
-  "Aarti Industries", "Colourtex", "Tagros", "Reliance Industries",
-  "Godrej & Boyce", "Orientbell Tiles", "Adani Wilmar", "Tata Motors",
-  "NTPC", "RKC Infrabuilt", "Luthra Group", "Vikram Solar",
-  "CMC (Classic Marble)", "Atul Ltd", "Western", "Surat Smart City",
-];
+// Imported from ./src/constants.js
 
 // ── Mock Data ─────────────────────────────────────────────────────────────────
 const initialLeads = [
@@ -796,155 +679,11 @@ const DEFAULT_SALES_TEAM = [
 let SALES_TEAM = [...DEFAULT_SALES_TEAM];
 
 // ── Auth, Permissions & Audit Trail ──────────────────────────────────────────
-/**
- * Hashes a password string using SHA-256 via the Web Crypto API.
- * @param {string} pw - The plain-text password to hash.
- * @returns {Promise<string>} Hex-encoded SHA-256 digest.
- */
-const hashPassword = async (pw) => {
-  const enc = new TextEncoder().encode(pw);
-  const buf = await crypto.subtle.digest("SHA-256", enc);
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-};
-/**
- * Synchronously hashes a password using a simple polynomial hash combined with btoa encoding.
- * Intended only for seeding default credentials — not cryptographically secure.
- * @param {string} pw - The plain-text password to hash.
- * @returns {string} An obfuscated hash string prefixed with "h_".
- */
-const hashPasswordSync = (pw) => {
-  // Simple sync hash for initial seed — uses btoa as fallback
-  let h = 0;
-  for (let i = 0; i < pw.length; i++) { h = ((h << 5) - h + pw.charCodeAt(i)) | 0; }
-  return "h_" + Math.abs(h).toString(36) + "_" + btoa(pw).replace(/=/g, "");
-};
+// Imported from ./src/utils/auth.js and ./src/utils/security.js
 
-// ── Secret Encryption (client-side obfuscation for localStorage) ──
-// NOTE: True secret security requires a backend. These utilities provide
-// basic obfuscation to prevent plain-text secrets in localStorage.
-const SECRET_SALT = "TI_CRM_2026";
-/**
- * Obfuscates a plain-text secret for storage in localStorage using base64 + salt + reversal.
- * NOTE: This is obfuscation only, not true encryption — a backend is required for real security.
- * @param {string} plain - The plain-text secret to obfuscate.
- * @returns {string} The obfuscated cipher string, or empty string if input is falsy.
- */
-const encryptSecret = (plain) => {
-  if (!plain) return "";
-  try { return btoa(SECRET_SALT + plain).split("").reverse().join(""); }
-  catch { return plain; }
-};
-/**
- * Reverses the obfuscation applied by encryptSecret to recover the original plain-text secret.
- * @param {string} cipher - The obfuscated cipher string from encryptSecret.
- * @returns {string} The original plain-text secret, or the cipher unchanged if decoding fails.
- */
-const decryptSecret = (cipher) => {
-  if (!cipher) return "";
-  try {
-    const decoded = atob(cipher.split("").reverse().join(""));
-    return decoded.startsWith(SECRET_SALT) ? decoded.slice(SECRET_SALT.length) : cipher;
-  } catch { return cipher; }
-};
-const DEMO_CREDENTIALS = [
-  { username: "admin", hint: "admin123" },
-  { username: "prashant", hint: "prashant123" },
-  { username: "mayur", hint: "mayur123" },
-  { username: "rahul", hint: "rahul123" },
-  { username: "deepak", hint: "deepak123" },
-  { username: "kiran", hint: "kiran123" },
-];
-// Pre-computed password hashes — plaintext passwords removed from source code.
-// NOTE: This is a client-side-only app with no backend; the hash provides obfuscation, not cryptographic security.
-// To reset a password, use the admin panel or compute: hashPasswordSync("newpassword")
-const DEFAULT_PASSWORD_HASHES = {
-  admin:    "h_g10hvh_YWRtaW4xMjM",
-  prashant: "h_4y6db5_cHJhc2hhbnQxMjM",
-  mayur:    "h_7k1o34_bWF5dXIxMjM",
-  rahul:    "h_1k2ite_cmFodWwxMjM",
-  deepak:   "h_wq3pus_ZGVlcGFrMTIz",
-  kiran:    "h_7biusv_a2lyYW4xMjM",
-};
-const DEFAULT_USERS = [
-  { username: "admin",    passwordHash: DEFAULT_PASSWORD_HASHES.admin,    role: "admin", salesId: null,       displayName: "Admin" },
-  { username: "prashant", passwordHash: DEFAULT_PASSWORD_HASHES.prashant, role: "sales", salesId: "prashant", displayName: "Prashant Bhai" },
-  { username: "mayur",    passwordHash: DEFAULT_PASSWORD_HASHES.mayur,    role: "sales", salesId: "mayur",    displayName: "Mayur Bhai" },
-  { username: "rahul",    passwordHash: DEFAULT_PASSWORD_HASHES.rahul,    role: "sales", salesId: "rahul",    displayName: "Rahul Bhai" },
-  { username: "deepak",   passwordHash: DEFAULT_PASSWORD_HASHES.deepak,   role: "sales", salesId: "deepak",   displayName: "Deepak Bhai" },
-  { username: "kiran",    passwordHash: DEFAULT_PASSWORD_HASHES.kiran,    role: "sales", salesId: "kiran",    displayName: "Kiran Bhai" },
-];
-/**
- * Masks a secret string for safe display, showing only the first 4 and last 2 characters.
- * @param {string} s - The secret string to mask.
- * @returns {string} Masked string (e.g. "abcd****xy"), or "****" if input is falsy.
- */
-const maskSecret = (s) => s ? s.slice(0, 4) + "****" + s.slice(-2) : "****";
+// Imported from ./src/constants.js
 
-const ALL_PAGES = ["dashboard","leads","opportunities","contacts","tasks","calendar","products","quotations","salesorders","payments","orders","dispatch","reports","salesteam","workflows","recyclebin","webforms"];
-
-const DEFAULT_PERMISSIONS = {
-  admin: { viewPages: [...ALL_PAGES, "activity", "settings"], editPages: [...ALL_PAGES, "activity", "settings"], canExport: true },
-  sales:  { viewPages: ["dashboard","leads","opportunities","contacts","tasks","calendar","products","quotations","salesorders","orders","dispatch","salesteam","workflows","activity"], editPages: ["leads","opportunities","contacts","tasks","calendar","salesorders","orders","dispatch"], canExport: false },
-};
-
-const DEFAULT_COMPANY_PROFILE = {
-  name: "Trilok Infratech", address: "Survey No. 123, GIDC Industrial Estate",
-  city: "Surat", state: "Gujarat", gst: "", phone: "+91 97265 81000",
-  email: "info@trilokinfratech.com", logoUrl: "",
-};
-const DEFAULT_NOTIFICATION_PREFS = { followUpReminder: true, overdueAlert: true, emailNotifications: false, reminderDaysBefore: 1 };
-const DEFAULT_LEAD_STAGES = [
-  { name: "Inquiry", color: "#3b9eff" }, { name: "Follow Up", color: "#5b8def" },
-  { name: "Planning Site Visit", color: "#17a2b8" }, { name: "Site Visited", color: "#0dcaf0" },
-  { name: "Office Visited", color: "#20c997" }, { name: "Under Discussion", color: "#6f42c1" },
-  { name: "Quotation Shared", color: "#ff8c00" }, { name: "BOQ Submit", color: "#e67700" },
-  { name: "Size Note Confirm", color: "#fd7e14" }, { name: "Pre Qualified", color: "#ffc107" },
-  { name: "Qualified", color: "#d4a017" }, { name: "Hot", color: "#ff4757" },
-  { name: "Purchase Order", color: "#00d97e" }, { name: "Order Confirmed", color: "#28a745" },
-  { name: "Production", color: "#9b5de5" }, { name: "Delivery", color: "#00c8e0" },
-  { name: "Payment Collected", color: "#10e09a" },
-];
-
-const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data", salesTargets: "trilok_sales_targets", organizations: "trilok_organizations", contacts: "trilok_contacts", opportunities: "trilok_opportunities", salesOrders: "trilok_sales_orders", soCounter: "trilok_so_counter", termsConditions: "trilok_terms_conditions", quotations: "trilok_quotations", qCounter: "trilok_q_counter", calendarEvents: "trilok_calendar_events", smtpConfig: "trilok_smtp_config", emailTemplates: "trilok_email_templates", emailLog: "trilok_email_log", workflows: "trilok_workflows", workflowLog: "trilok_workflow_log", recycleBin: "trilok_recycle_bin", comments: "trilok_comments", tags: "trilok_tags", savedViews: "trilok_saved_views", webforms: "trilok_webforms", userRoles: "trilok_user_roles", follows: "trilok_follows", loginHistory: "trilok_login_history", moduleNumbering: "trilok_module_numbering", recurringInvoices: "trilok_recurring_invoices", customReports: "trilok_custom_reports" };
-
-const DEFAULT_TERMS = {
-  quotation: [
-    "Payment Terms:- 100% advance along with Purchase order",
-    "Quotation valid up to 15 days from date of quotation.",
-    "The total net quoted price is the basic price.",
-    "Quote: Total net prices exclude 18% GST; unloading and laying will be in the scope of the client.",
-    "Material dispatch will start after 10 to 20 days from the date of purchase order with advance, in case we have material in stock, we will start supply early.",
-    "Quoted rates are inclusive of transport.",
-    "Unloading of material is your scope.",
-    "Any change in government taxation or Duty due to GST or other law, the same shall be borne by you at the time of invoicing.",
-    "Wooden planks mounted in our truck are placed to safeguard the products. These wooden Planks shall not be allowed to unload at the site. This will be the sole property of ours.",
-    "Required lifting accessories will be provided by us to install the product. This will on returnable basis. Upon completion of installation process, this shall be returned back to us.",
-  ],
-  salesOrder: [
-    "Payment: As per agreed payment terms mentioned in this Sales Order.",
-    "Delivery: As per delivery schedule mentioned above. Delays due to force majeure excluded.",
-    "Rates are Ex-Factory, Surat. Transport / loading charges extra as applicable.",
-    "GST @18% is applicable and charged extra as shown above.",
-    "Product manufactured as per IS standards using High-Performance Concrete grade M50 to M75.",
-    "Any variation in quantity beyond ±5% will be billed at the agreed rate.",
-    "Cancellation after production start will attract 25% cancellation charges.",
-  ],
-};
-
-/**
- * Retrieves and JSON-parses a value from localStorage, returning a fallback on error or absence.
- * @param {string} key - The localStorage key to retrieve.
- * @param {*} fallback - Value to return if the key is missing or parsing fails.
- * @returns {*} The parsed value, or fallback.
- */
-const lsGet = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
-/**
- * JSON-serializes a value and stores it in localStorage, silently ignoring errors.
- * @param {string} key - The localStorage key to set.
- * @param {*} value - The value to serialize and store.
- * @returns {void}
- */
-const lsSet = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+// Imported from ./src/utils/storage.js
 
 // ── EMAIL TEMPLATES ──────────────────────────────────────────────────────────
 const DEFAULT_EMAIL_TEMPLATES = [
@@ -1215,7 +954,7 @@ const ToastProvider = ({ children }) => {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div style={{ position: "fixed", bottom: 20, right: 20, zIndex: TOAST_Z_INDEX, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div role="status" aria-live="polite" aria-atomic="true" style={{ position: "fixed", bottom: 20, right: 20, zIndex: TOAST_Z_INDEX, display: "flex", flexDirection: "column", gap: 8 }}>
         {toasts.map(t => { const s = typeStyles[t.type] || typeStyles.success; return (
           <div key={t.id} style={{ background: T.card, border: `1px solid ${s.border}`, borderLeft: `4px solid ${s.border}`, borderRadius: 8, padding: "12px 18px", color: T.text, fontSize: 13, fontFamily: "'Outfit', sans-serif", display: "flex", alignItems: "center", gap: 10, minWidth: 280, boxShadow: "0 4px 20px #00000040", animation: "slideIn 0.3s ease" }}>
             <span style={{ color: s.color, fontWeight: 800, fontSize: 16 }}>{s.icon}</span>
@@ -1295,31 +1034,7 @@ const exportCSV = (filename, headers, rows) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
 };
-/**
- * Parses a single CSV line into an array of field strings, correctly handling quoted fields
- * that may contain commas and escaped double-quotes.
- * @param {string} line - A single raw CSV line.
- * @returns {string[]} Array of trimmed field values.
- */
-const parseCSVLine = (line) => {
-  const fields = [];
-  let current = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
-      else inQuotes = !inQuotes;
-    } else if (ch === ',' && !inQuotes) {
-      fields.push(current.trim());
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  fields.push(current.trim());
-  return fields;
-};
+// Imported from ./src/utils/csv.js
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/svg+xml", "image/gif", "image/webp"];
 const ALLOWED_DOC_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/svg+xml", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
@@ -2501,37 +2216,8 @@ const Tasks = ({ tasks, setTasks }) => {
 };
 
 // ── QUOTATIONS ────────────────────────────────────────────────────────────────
-/**
- * Strips dangerous HTML elements (script, iframe, object, embed) and removes all
- * inline event handlers and javascript: URLs to prevent XSS.
- * @param {string} html - Raw HTML string to sanitize.
- * @returns {string} Sanitized inner HTML string safe for rendering.
- */
-const sanitizeHTML = (html) => {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const dangerous = doc.querySelectorAll("script, iframe, object, embed, link[rel=import]");
-  dangerous.forEach(el => el.remove());
-  doc.querySelectorAll("*").forEach(el => {
-    [...el.attributes].forEach(attr => {
-      if (attr.name.startsWith("on") || attr.value.startsWith("javascript:")) el.removeAttribute(attr.name);
-    });
-  });
-  return doc.body.innerHTML;
-};
-
-/**
- * Opens a full HTML document in a new browser window and triggers the print dialog.
- * Creates a temporary Blob URL that is revoked after the window loads.
- * @param {string} htmlContent - Complete HTML string to render and print.
- * @returns {void}
- */
-const printDocument = (htmlContent) => {
-  const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url, "_blank", "width=800,height=1100");
-  if (win) { win.onload = () => { URL.revokeObjectURL(url); setTimeout(() => win.print(), PRINT_DELAY_MS); }; }
-  else { URL.revokeObjectURL(url); }
-};
+// sanitizeHTML imported from ./src/utils/security.js
+// printDocument imported from ./src/utils/print.js
 
 const numberToWords = (n) => {
   if (n === 0) return "Zero";
@@ -2548,103 +2234,8 @@ const numberToWords = (n) => {
   return convert(Math.round(n)) + " Rupees Only";
 };
 
-/**
- * Formats a number as an Indian Rupee currency string with two decimal places.
- * @param {number} n - The numeric value to format.
- * @returns {string} Formatted string, e.g. "₹1,23,456.00".
- */
-const fmtINR = (n) => `₹${Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-const generateQuotationHTML = (q) => {
-  const items = q.items || [{ product: q.product || "", unit: "RMTR", qty: q.qty || 0, rate: q.rate || 0, amount: q.total || 0 }];
-  const subtotal = q.subtotal || items.reduce((s, it) => s + (it.qty || 0) * (it.rate || 0), 0);
-  const gstPercent = q.gstPercent || 18;
-  const gstAmount = q.gstAmount || Math.round(subtotal * gstPercent / 100);
-  const grandTotal = q.grandTotal || (subtotal + gstAmount);
-  const itemRows = items.map((it, i) => { const amt = (it.qty || 0) * (it.rate || 0); return `<tr><td class="center">${i + 1}</td><td><strong>${it.product || "—"}</strong></td><td class="center">${it.unit || "RMTR"}</td><td class="right">${Number(it.rate).toFixed(2)} ₹</td><td class="right">${Number(it.qty).toFixed(2)}</td><td class="right"><strong>${Number(amt).toFixed(2)} ₹</strong></td></tr>`; }).join("");
-  const preparedBy = q.assignedTo ? (typeof q.assignedTo === "string" ? q.assignedTo : "") : "";
-  const dateFormatted = q.date ? new Date(q.date).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
-  return `<!DOCTYPE html><html><head><title>Sales Quotation ${q.id}</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:Arial,Helvetica,sans-serif;color:#222;padding:30px 40px;font-size:13px;line-height:1.6}
-  .header{display:flex;align-items:center;gap:20px;margin-bottom:6px}
-  .logo-box{width:120px;min-width:120px}
-  .logo-box img{width:100%;height:auto}
-  .logo-placeholder{width:110px;height:60px;background:#c41e1e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:11px;border-radius:4px;text-align:center;line-height:1.2}
-  .addr-block{text-align:center;flex:1;font-size:12px;color:#333;line-height:1.5}
-  .addr-block p{margin:0}
-  .title{text-align:center;color:#c41e1e;font-size:22px;font-weight:bold;margin:16px 0 10px;font-family:Georgia,serif}
-  .meta{text-align:right;font-size:12px;margin-bottom:6px}
-  .meta p{margin:2px 0}
-  .from{font-size:13px;margin-bottom:14px}
-  .from strong{font-size:14px}
-  table{width:100%;border-collapse:collapse;margin-bottom:0}
-  th{background:#f0f0f0;border:1px solid #bbb;padding:10px 12px;text-align:center;font-size:12px;font-weight:bold;color:#222}
-  td{border:1px solid #ddd;padding:10px 12px;font-size:12px;vertical-align:middle}
-  td.center{text-align:center}
-  td.right{text-align:right}
-  .totals-table{width:100%;border-collapse:collapse}
-  .totals-table td{border:1px solid #ddd;padding:8px 12px;font-size:12px}
-  .totals-table .label{text-align:right;font-weight:normal;width:75%}
-  .totals-table .value{text-align:right;font-weight:bold;width:25%}
-  .totals-table .grand .label,.totals-table .grand .value{font-weight:bold;font-size:13px;border-top:2px solid #333}
-  .terms-section{margin-top:24px;font-size:12px}
-  .terms-section h3{font-weight:bold;margin-bottom:8px;font-size:13px}
-  .terms-section p,.terms-section li{margin-bottom:4px;line-height:1.5}
-  .terms-section ol{padding-left:18px}
-  .signature{margin-top:50px;display:flex;justify-content:space-between;align-items:flex-end}
-  .sig-left{font-size:12px}
-  .sig-right{text-align:right;font-size:12px}
-  .sig-right p{margin-top:50px}
-  .page-footer{margin-top:40px;text-align:center;font-size:10px;color:#666;border-top:1px solid #ddd;padding-top:8px}
-  @media print{body{padding:20px 30px}button{display:none!important}}
-</style></head><body>
-<div class="header">
-  <div class="logo-box"><div class="logo-placeholder">TRILOK<br/>INFRATECH PVT LTD<br/><span style="font-size:8px">FUTURE OF BHARAT</span></div></div>
-  <div class="addr-block">
-    <p>401, Vikas Shopper, Vraj Chowk Road,</p>
-    <p>Opposite Rushikesh Residency, Sarthana Jakatnaka,</p>
-    <p>Varaccha road, Surat – 395006</p>
-    <p>GST No. 24AAMCT7058C1Z9</p>
-    <p>Website: - www.trilokinfratech.com</p>
-  </div>
-</div>
-<p class="title">Sales Quotation</p>
-<div class="meta">
-  <p><strong>Quotation Date :</strong> ${dateFormatted}</p>
-  <p><strong>Quotation Number :</strong> ${q.id}</p>
-</div>
-<div class="from">
-  <p><strong>From :</strong> ${q.company}</p>
-  ${q.location ? `<p><strong>Location :</strong> ${q.location}</p>` : ""}
-</div>
-<table>
-  <thead><tr><th style="width:30px"></th><th>Description</th><th>Unit Rate</th><th>Selling Price</th><th>Quantity</th><th>Total</th></tr></thead>
-  <tbody>${itemRows}</tbody>
-</table>
-<table class="totals-table">
-  <tr><td class="label">Net Price without TAX</td><td class="value">${Number(subtotal).toFixed(2)} ₹</td></tr>
-  <tr><td class="label">Tax ${Number(gstPercent).toFixed(2)}%</td><td class="value">${Number(gstAmount).toFixed(2)} ₹</td></tr>
-  <tr class="grand"><td class="label">Grand Total</td><td class="value">${Number(grandTotal).toFixed(2)} ₹</td></tr>
-</table>
-<div class="terms-section">
-  <h3>Terms and Conditions:-</h3>
-  ${(() => { const tc = q.termsConditions ? q.termsConditions.split("\\n").filter(t => t.trim()) : (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation); return tc.map((t, i) => i === 0 ? `<p><strong>${t}</strong></p>` : `<p>${i}. ${t}</p>`).join(""); })()}
-</div>
-<p style="margin-top:16px;font-size:11px;color:#555">We trust that you shall find our offer competitive and will favor us with your valued order giving clear details, such as thanking you and assuring you of our best services always.</p>
-<div class="signature">
-  <div class="sig-left">
-    ${preparedBy ? `<p><strong>Prepared By:-</strong> ${preparedBy}</p>` : ""}
-  </div>
-  <div class="sig-right">
-    <p>For Trilok Infratech Pvt Ltd.</p>
-    <p style="margin-top:40px;border-top:1px solid #333;display:inline-block;padding-top:4px">Authorized Signature</p>
-  </div>
-</div>
-<div class="page-footer">Trilok Infratech Pvt Ltd &bull; Survey No. 18, NH 8 To Velanja Road, Antroli &bull; 394150 Surat &bull; Gujarat</div>
-</body></html>`;
-};
+// fmtINR imported from ./src/utils/format.js
+// generateQuotationHTML imported from ./src/utils/print.js
 
 const generateInvoiceHTML = (p) => {
   const gst = p.amount * 0.18;
@@ -4307,7 +3898,7 @@ const SalesOrdersPage = ({ leads, quotations }) => {
 };
 
 // ── ORDERS ───────────────────────────────────────────────────────────────────
-const fmtFull = (n) => { if (!n && n !== 0) return "₹0"; const abs = Math.abs(n); const sign = n < 0 ? "-" : ""; return `${sign}₹${abs.toLocaleString("en-IN")}`; };
+// fmtFull imported from ./src/utils/format.js
 const ORDER_STAGES = ["Purchase Order", "Order Confirmed", "Production", "Delivery", "Payment Collected"];
 const Orders = ({ leads, payments, salesOrders: soList }) => {
   const stages = lsGet(LS_KEYS.leadStages, DEFAULT_LEAD_STAGES);
@@ -6639,8 +6230,7 @@ const IndiaMart = ({ leads, setLeads }) => {
 };
 
 // ── LOGIN PAGE ───────────────────────────────────────────────────────────────
-const MAX_LOGIN_ATTEMPTS = 5;
-const LOCKOUT_DURATION_MS = 60000; // 1 minute
+// MAX_LOGIN_ATTEMPTS, LOCKOUT_DURATION_MS imported from ./src/constants.js
 
 const LoginPage = ({ onLogin }) => {
   const [username, setUsername] = useState("");
@@ -6663,7 +6253,7 @@ const LoginPage = ({ onLogin }) => {
     }
     const users = lsGet(LS_KEYS.users, DEFAULT_USERS);
     const inputHash = hashPasswordSync(password);
-    const user = users.find(u => u.username === username && (u.passwordHash === inputHash || u.password === password));
+    const user = users.find(u => u.username === username && u.passwordHash === inputHash);
     if (!user) {
       setLoginAttempts(prev => {
         const next = prev + 1;
@@ -6678,9 +6268,9 @@ const LoginPage = ({ onLogin }) => {
       return;
     }
     if (user.locked) { setError("Account locked. Contact admin."); return; }
-    // Migrate plaintext password to hash if needed
-    if (user.password && !user.passwordHash) {
-      const migrated = users.map(u => u.username === user.username ? { ...u, passwordHash: inputHash, password: undefined } : u);
+    // Auto-clean any legacy password field if present
+    if (user.password) {
+      const migrated = users.map(u => u.username === user.username ? { ...u, password: undefined } : u);
       lsSet(LS_KEYS.users, migrated);
     }
     setLoginAttempts(0);
@@ -6716,9 +6306,9 @@ const LoginPage = ({ onLogin }) => {
         <div style={{ marginTop: 20, padding: "14px 16px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
           <p style={{ color: T.muted, fontSize: 11, margin: "0 0 8px", fontWeight: 600 }}>Demo Accounts:</p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
-            {DEMO_CREDENTIALS.map(u => (
-              <p key={u.username} style={{ color: T.muted, fontSize: 10, margin: 0, cursor: "pointer" }} onClick={() => { setUsername(u.username); setPassword(u.hint); }}>
-                <span style={{ color: T.accent }}>{u.username}</span> / {u.hint}
+            {DEMO_ACCOUNTS.map(name => (
+              <p key={name} style={{ color: T.accent, fontSize: 10, margin: 0, cursor: "pointer", fontWeight: 600 }} onClick={() => setUsername(name)}>
+                {name}
               </p>
             ))}
           </div>
@@ -6930,8 +6520,8 @@ const UserManagement = () => {
   };
 
   const resetPassword = () => {
-    if (!newPw.trim() || newPw.length < 4) { setPwMsg("Min 4 characters"); return; }
-    const updated = users.map(u => u.username === selectedUser ? { ...u, password: newPw } : u);
+    if (!newPw.trim() || newPw.length < 8) { setPwMsg("Min 8 characters"); return; }
+    const updated = users.map(u => u.username === selectedUser ? { ...u, passwordHash: hashPasswordSync(newPw), password: undefined } : u);
     setUsers(updated);
     lsSet(LS_KEYS.users, updated);
     addAuditEntry(currentUser, "update", "user", selectedUser, { field: "password", note: "Password reset by admin" });
@@ -6964,7 +6554,7 @@ const UserManagement = () => {
   const addNewUser = () => {
     const { displayName, username, password, phone, email, regions, states } = newUser;
     if (!displayName.trim() || !username.trim() || !password.trim()) { setAddMsg("Name, username, and password are required"); return; }
-    if (password.length < 4) { setAddMsg("Password must be at least 4 characters"); return; }
+    if (password.length < 8) { setAddMsg("Password must be at least 8 characters"); return; }
     if (users.some(u => u.username === username)) { setAddMsg("Username already exists"); return; }
     const salesId = username.toLowerCase().replace(/[^a-z0-9]/g, "");
     const avatar = displayName.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
@@ -7166,7 +6756,7 @@ const UserManagement = () => {
                 <Input label="Username *" value={newUser.username} onChange={e => setNewUser(p => ({ ...p, username: e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "") }))} placeholder="e.g. amit" />
               </div>
               <div style={S.grid2}>
-                <Input label="Password *" type="text" value={newUser.password} onChange={e => setNewUser(p => ({ ...p, password: e.target.value }))} placeholder="Min 4 characters" />
+                <Input label="Password *" type="text" value={newUser.password} onChange={e => setNewUser(p => ({ ...p, password: e.target.value }))} placeholder="Min 8 characters" />
                 <Input label="Phone" value={newUser.phone} onChange={e => setNewUser(p => ({ ...p, phone: e.target.value }))} placeholder="+91 98765 XXXXX" />
               </div>
               <Input label="Email" value={newUser.email} onChange={e => setNewUser(p => ({ ...p, email: e.target.value }))} placeholder="name@trilokinfratech.com" />
@@ -8226,19 +7816,7 @@ const SettingsPage = ({ aiProps }) => {
   );
 };
 
-// ── CSV EXPORT UTILITY ───────────────────────────────────────────────────────
-const downloadCSV = (filename, headers, rows) => {
-  const escape = (v) => {
-    const s = String(v ?? "");
-    return s.includes(",") || s.includes('"') || s.includes("\n") ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const csv = [headers.map(escape).join(","), ...rows.map(r => r.map(escape).join(","))].join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
-};
+// downloadCSV imported from ./src/utils/csv.js
 
 // ── DISPATCH & SUPPLY TRACKING ───────────────────────────────────────────────
 const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
@@ -9466,9 +9044,10 @@ function AppMain() {
   const [showPwModal, setShowPwModal] = useState(false);
   const [pwForm, setPwForm] = useState({ oldPw: "", newPw: "", confirmPw: "" });
   const [pwChangeMsg, setPwChangeMsg] = useState("");
+  const pwModalRef = useFocusTrap(showPwModal);
 
   // Sales users see only their assigned leads; admin sees all
-  const visibleLeads = currentUser.role === "admin" ? leads : leads.filter(l => l.assignedTo === currentUser.salesId);
+  const visibleLeads = useMemo(() => currentUser.role === "admin" ? leads : leads.filter(l => l.assignedTo === currentUser.salesId), [currentUser.role, currentUser.salesId, leads]);
 
   const navItems = useMemo(() => [
     { id: "dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -9496,7 +9075,19 @@ function AppMain() {
 
   const visibleNav = useMemo(() => navItems.filter(item => canView(item.id)), [navItems, canView]);
   const firstVisiblePage = visibleNav.length > 0 ? visibleNav[0].id : "dashboard";
-  const [page, setPage] = useState(firstVisiblePage);
+
+  // Hash-based routing — enables browser back/forward and bookmarkable URLs
+  const getPageFromHash = useCallback(() => {
+    const hash = window.location.hash.slice(1);
+    return hash && visibleNav.some(n => n.id === hash) ? hash : null;
+  }, [visibleNav]);
+  const [page, setPage] = useState(() => getPageFromHash() || firstVisiblePage);
+  useEffect(() => { window.location.hash = page; }, [page]);
+  useEffect(() => {
+    const handler = () => { const p = getPageFromHash(); if (p && p !== page) setPage(p); };
+    window.addEventListener("hashchange", handler);
+    return () => window.removeEventListener("hashchange", handler);
+  }, [getPageFromHash, page]);
 
   // Redirect to first visible page if current page is no longer accessible
   useEffect(() => {
@@ -9507,6 +9098,7 @@ function AppMain() {
 
   // Global Search
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchTrapRef = useFocusTrap(searchOpen);
   const [globalSearch, setGlobalSearch] = useState("");
   const searchRef = useRef(null);
   useEffect(() => {
@@ -9549,11 +9141,14 @@ function AppMain() {
     <div style={{ display: "flex", height: "100vh", background: T.bg, fontFamily: "'Outfit', sans-serif", color: T.text, overflow: "hidden" }}>
       <FontLoader />
 
+      {/* Skip to content — keyboard accessibility */}
+      <a href="#main-content" style={{ position: "absolute", left: "-9999px", top: "auto", width: "1px", height: "1px", overflow: "hidden", zIndex: 9999 }} onFocus={e => { e.currentTarget.style.position = "fixed"; e.currentTarget.style.left = "16px"; e.currentTarget.style.top = "16px"; e.currentTarget.style.width = "auto"; e.currentTarget.style.height = "auto"; e.currentTarget.style.padding = "12px 24px"; e.currentTarget.style.background = T.accent; e.currentTarget.style.color = "#fff"; e.currentTarget.style.borderRadius = "8px"; e.currentTarget.style.fontSize = "14px"; e.currentTarget.style.fontWeight = "700"; e.currentTarget.style.textDecoration = "none"; }} onBlur={e => { e.currentTarget.style.position = "absolute"; e.currentTarget.style.left = "-9999px"; e.currentTarget.style.width = "1px"; e.currentTarget.style.height = "1px"; }}>Skip to main content</a>
+
       {/* Mobile overlay */}
       {isMobile && sidebarOpen && <div onClick={() => setSidebarOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: 998 }} />}
 
       {/* Sidebar */}
-      <div style={{ width: isTablet ? SIDEBAR_COLLAPSED_WIDTH : 232, background: T.surface, borderRight: `1px solid ${T.border}`, display: "flex", flexDirection: "column", flexShrink: 0, ...(isMobile ? { position: "fixed", left: sidebarOpen ? 0 : -SIDEBAR_WIDTH, top: 0, bottom: 0, width: 232, zIndex: MODAL_Z_INDEX, transition: "left 0.25s ease" } : {}) }}>
+      <nav role="navigation" aria-label="Main navigation" style={{ width: isTablet ? SIDEBAR_COLLAPSED_WIDTH : 232, background: T.surface, borderRight: `1px solid ${T.border}`, display: "flex", flexDirection: "column", flexShrink: 0, ...(isMobile ? { position: "fixed", left: sidebarOpen ? 0 : -SIDEBAR_WIDTH, top: 0, bottom: 0, width: 232, zIndex: MODAL_Z_INDEX, transition: "left 0.25s ease" } : {}) }}>
         {/* Logo */}
         <div style={{ padding: "20px 18px", borderBottom: `1px solid ${T.border}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -9645,13 +9240,13 @@ function AppMain() {
           <p style={{ color: T.muted, fontSize: 10, margin: "0 0 6px" }}>📧 info@trilokinfratech.com</p>
           <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>🌐 www.trilokinfratech.com</p>
         </div>
-      </div>
+      </nav>
 
       {/* Main Content */}
-      <div style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column" }}>
+      <div id="main-content" role="main" style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column" }}>
         {/* Top Bar: hamburger + search + notifications */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 20px", borderBottom: `1px solid ${T.border}`, background: T.surface, flexShrink: 0 }}>
-          {isMobile && <button onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Chart" style={{ background: "none", border: "none", cursor: "pointer", color: T.text, padding: 4 }}><BarChart2 size={20} /></button>}
+        <header role="banner" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 20px", borderBottom: `1px solid ${T.border}`, background: T.surface, flexShrink: 0 }}>
+          {isMobile && <button onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Open navigation menu" style={{ background: "none", border: "none", cursor: "pointer", color: T.text, padding: 4 }}><BarChart2 size={20} /></button>}
           <div onClick={() => { setSearchOpen(true); setTimeout(() => searchRef.current?.focus(), 50); }} style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, background: T.bg, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", maxWidth: 480 }}>
             <Search size={14} color={T.muted} />
             <span style={{ color: T.muted, fontSize: 13 }}>Search leads, orders, payments...</span>
@@ -9683,11 +9278,11 @@ function AppMain() {
               </div>
             )}
           </div>
-        </div>
+        </header>
 
         {/* Global Search Overlay */}
         {searchOpen && (
-          <div role="dialog" aria-label="Global search" onClick={() => setSearchOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: MODAL_Z_INDEX8, display: "flex", justifyContent: "center", paddingTop: 80 }}>
+          <div ref={searchTrapRef} role="dialog" aria-modal="true" aria-label="Global search" onClick={() => setSearchOpen(false)} style={{ position: "fixed", inset: 0, background: "#00000066", zIndex: MODAL_Z_INDEX + 8, display: "flex", justifyContent: "center", paddingTop: 80 }}>
             <div onClick={e => e.stopPropagation()} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, width: 560, maxHeight: 480, boxShadow: "0 12px 40px #00000060", overflow: "hidden" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px", borderBottom: `1px solid ${T.border}` }}>
                 <Search size={16} color={T.muted} />
@@ -9739,11 +9334,32 @@ function AppMain() {
         }} />}
         {page === "settings" && <SettingsPage aiProps={{ leads: visibleLeads, setLeads, payments: initialPayments, importedIndiamartIds, setImportedIndiamartIds }} />}
         </div>
+
+        {/* Mobile Bottom Navigation */}
+        {isMobile && !sidebarOpen && (
+          <nav aria-label="Mobile navigation" style={{ display: "flex", justifyContent: "space-around", alignItems: "center", padding: "8px 0 12px", borderTop: `1px solid ${T.border}`, background: T.surface, flexShrink: 0 }}>
+            {[
+              { id: "dashboard", icon: LayoutDashboard, label: "Home" },
+              { id: "leads", icon: TrendingUp, label: "Leads" },
+              { id: "tasks", icon: CheckSquare, label: "Tasks" },
+              { id: "quotations", icon: FileText, label: "Quotes" },
+            ].filter(n => canView(n.id)).map(({ id, icon: Icon, label }) => (
+              <button key={id} onClick={() => setPage(id)} aria-label={label} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "none", border: "none", cursor: "pointer", color: page === id ? T.accent : T.muted, padding: "4px 12px", fontFamily: "inherit" }}>
+                <Icon size={20} />
+                <span style={{ fontSize: 10, fontWeight: page === id ? 700 : 400 }}>{label}</span>
+              </button>
+            ))}
+            <button onClick={() => setSidebarOpen(true)} aria-label="More pages" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "none", border: "none", cursor: "pointer", color: T.muted, padding: "4px 12px", fontFamily: "inherit" }}>
+              <List size={20} />
+              <span style={{ fontSize: 10, fontWeight: 400 }}>More</span>
+            </button>
+          </nav>
+        )}
       </div>
 
       {/* Change Password Modal */}
       {showPwModal && (
-        <div role="dialog" aria-label="Change password" style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX }}>
+        <div ref={pwModalRef} role="dialog" aria-modal="true" aria-label="Change password" onKeyDown={e => { if (e.key === "Escape") setShowPwModal(false); }} style={{ position: "fixed", inset: 0, background: "#00000088", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX }}>
           <Card style={{ width: 400, padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 style={{ color: T.text, fontSize: 16, fontWeight: 700, margin: 0 }}>Change Password</h3>
@@ -9751,7 +9367,7 @@ function AppMain() {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <Input label="Current Password" type="password" value={pwForm.oldPw} onChange={e => setPwForm(p => ({ ...p, oldPw: e.target.value }))} placeholder="Enter current password" />
-              <Input label="New Password" type="password" value={pwForm.newPw} onChange={e => setPwForm(p => ({ ...p, newPw: e.target.value }))} placeholder="Min 4 characters" />
+              <Input label="New Password" type="password" value={pwForm.newPw} onChange={e => setPwForm(p => ({ ...p, newPw: e.target.value }))} placeholder="Min 8 characters" />
               <Input label="Confirm New Password" type="password" value={pwForm.confirmPw} onChange={e => setPwForm(p => ({ ...p, confirmPw: e.target.value }))} placeholder="Re-enter new password" />
               {pwChangeMsg && <p style={{ color: pwChangeMsg.includes("success") ? T.green : T.hot, fontSize: 12, margin: 0, fontWeight: 600 }}>{pwChangeMsg}</p>}
               <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
@@ -9759,7 +9375,7 @@ function AppMain() {
                 <Btn onClick={() => {
                   if (!pwForm.oldPw || !pwForm.newPw || !pwForm.confirmPw) { setPwChangeMsg("All fields are required"); return; }
                   if (pwForm.newPw !== pwForm.confirmPw) { setPwChangeMsg("New passwords do not match"); return; }
-                  if (pwForm.newPw.length < 4) { setPwChangeMsg("New password must be at least 4 characters"); return; }
+                  if (pwForm.newPw.length < 8) { setPwChangeMsg("New password must be at least 8 characters"); return; }
                   const result = changePassword(pwForm.oldPw, pwForm.newPw);
                   if (result.error) { setPwChangeMsg(result.error); return; }
                   setPwChangeMsg("Password changed successfully!");
@@ -9776,7 +9392,30 @@ function AppMain() {
 
 // ── AUTH WRAPPER (Default Export) ─────────────────────────────────────────────
 export default function App() {
-  const [currentUser, setCurrentUser] = useState(() => lsGet(LS_KEYS.session, null));
+  const [currentUser, setCurrentUser] = useState(() => {
+    const session = lsGet(LS_KEYS.session, null);
+    if (!session) return null;
+    // Enforce session timeout on reload
+    const loginAt = session.loginAt || 0;
+    if (Date.now() - loginAt > SESSION_TIMEOUT_MS) {
+      localStorage.removeItem(LS_KEYS.session);
+      return null;
+    }
+    return session;
+  });
+
+  // Session timeout check — runs every 60s
+  useEffect(() => {
+    if (!currentUser) return;
+    const interval = setInterval(() => {
+      const session = lsGet(LS_KEYS.session, null);
+      if (!session || (Date.now() - (session.loginAt || 0)) > SESSION_TIMEOUT_MS) {
+        setCurrentUser(null);
+        localStorage.removeItem(LS_KEYS.session);
+      }
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [currentUser]);
 
   useEffect(() => { initAuth(); }, []);
 
@@ -9785,36 +9424,36 @@ export default function App() {
     const latestUsers = lsGet(LS_KEYS.users, DEFAULT_USERS);
     const latestUser = latestUsers.find(u => u.username === user.username);
     if (latestUser?.locked) return { error: "Account locked. Contact admin." };
-    const sessionUser = { username: user.username, role: user.role, salesId: user.salesId, displayName: user.displayName };
+    const sessionUser = { username: user.username, role: user.role, salesId: user.salesId, displayName: user.displayName, loginAt: Date.now() };
     setCurrentUser(sessionUser);
     lsSet(LS_KEYS.session, sessionUser);
     addAuditEntry(sessionUser, "login", "session", sessionUser.username, { note: "User logged in" });
     // Track login history
-    const history = lsGet(LS_KEYS.loginHistory, []);
-    history.unshift({ username: user.username, displayName: user.displayName, role: user.role, loginAt: new Date().toISOString(), userAgent: navigator.userAgent?.substring(0, 80) || "" });
-    if (history.length > 200) history.length = 200;
-    lsSet(LS_KEYS.loginHistory, history);
+    const prevHistory = lsGet(LS_KEYS.loginHistory, []);
+    const newEntry = { username: user.username, displayName: user.displayName, role: user.role, loginAt: new Date().toISOString(), userAgent: navigator.userAgent?.substring(0, 80) || "" };
+    const updatedHistory = [newEntry, ...prevHistory].slice(0, 200);
+    lsSet(LS_KEYS.loginHistory, updatedHistory);
     return { error: null };
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     addAuditEntry(currentUser, "logout", "session", currentUser.username, { note: "User logged out" });
     setCurrentUser(null);
     localStorage.removeItem(LS_KEYS.session);
-  };
+  }, [currentUser]);
 
-  const changePassword = (oldPw, newPw) => {
+  const changePassword = useCallback((oldPw, newPw) => {
     const users = lsGet(LS_KEYS.users, DEFAULT_USERS);
     const user = users.find(u => u.username === currentUser.username);
     const oldHash = hashPasswordSync(oldPw);
-    if (!user || (user.passwordHash !== oldHash && user.password !== oldPw)) return { error: "Current password is incorrect" };
-    if (newPw.length < 4) return { error: "New password must be at least 4 characters" };
+    if (!user || user.passwordHash !== oldHash) return { error: "Current password is incorrect" };
+    if (newPw.length < 8) return { error: "New password must be at least 8 characters" };
     const newHash = hashPasswordSync(newPw);
     const updated = users.map(u => u.username === currentUser.username ? { ...u, passwordHash: newHash, password: undefined } : u);
     lsSet(LS_KEYS.users, updated);
     addAuditEntry(currentUser, "update", "user", currentUser.username, { field: "password", note: "Password changed by user" });
     return { error: null };
-  };
+  }, [currentUser]);
 
   const permissions = lsGet(LS_KEYS.permissions, {});
   const userPerms = currentUser ? (permissions[currentUser.username] || DEFAULT_PERMISSIONS[currentUser.role] || DEFAULT_PERMISSIONS.sales) : null;
@@ -9840,10 +9479,12 @@ export default function App() {
   if (!currentUser) return <LoginPage onLogin={login} />;
 
   return (
-    <ToastProvider>
-      <AuthContext.Provider value={{ currentUser, login, logout, canView, canEdit, canExport, changePassword, auditLog: addAuditEntry }}>
-        <AppMain />
-      </AuthContext.Provider>
-    </ToastProvider>
+    <ErrorBoundary>
+      <ToastProvider>
+        <AuthContext.Provider value={{ currentUser, login, logout, canView, canEdit, canExport, changePassword, auditLog: addAuditEntry }}>
+          <AppMain />
+        </AuthContext.Provider>
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }

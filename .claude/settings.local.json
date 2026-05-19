@@ -62,7 +62,22 @@
       "Bash(timeout 3 cat \"C:\\\\Users\\\\omshi\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-omshi-Desktop-files-CRM\\\\6f4699a6-9c29-47dd-8e5e-d6782a233107\\\\tasks\\\\b3tw1wj9e.output\")",
       "Bash(python -c \":*)",
       "mcp__code-review-graph__get_architecture_overview_tool",
-      "mcp__code-review-graph__find_large_functions_tool"
+      "mcp__code-review-graph__find_large_functions_tool",
+      "Bash(npm run:*)",
+      "Bash(grep -n \"^  }$\")",
+      "Bash(sed -i '7365,7439d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '6137,6258d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '5634,5976d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '5522,5632d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '2519,2730d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '248,268d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '218,245d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '200,205d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '4399,4782d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '4054,4396d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '3293,3632d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '1260,1631d' trilok-infratech-crm.jsx)",
+      "Bash(sed -i '893,1252d' trilok-infratech-crm.jsx)"
     ]
   }
 }

@@ -6167,6 +6167,19 @@ const LoginPage = ({ onLogin }) => {
     if (apiResult.ok && apiResult.data?.user) {
       // Backend authenticated. Sync user + permissions into local cache so
       // the rest of the app (which still reads from localStorage) works.
+      // Also wipe any stale cached transactional data so the API becomes
+      // the single source of truth.
+      [
+        "trilok_leads", "trilok_quotations", "trilok_tasks", "trilok_dispatches",
+        "trilok_calendar_events", "trilok_audit_log", "trilok_login_history",
+        "trilok_opportunities", "trilok_organizations", "trilok_contacts",
+        "trilok_sales_orders", "trilok_so_counter", "trilok_payments",
+        "trilok_recycle_bin", "trilok_comments", "trilok_follows",
+        "trilok_recurring_invoices", "trilok_custom_reports", "trilok_webforms",
+        "trilok_workflows", "trilok_workflow_log", "trilok_email_log",
+        "trilok_saved_views",
+      ].forEach(k => localStorage.removeItem(k));
+
       const apiUser = apiResult.data.user;
       const apiPerms = apiResult.data.permissions;
       const localUser = {

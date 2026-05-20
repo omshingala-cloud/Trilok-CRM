@@ -39,6 +39,47 @@ export const setToken = (token) => {
 export const clearToken = () => setToken(null);
 
 /**
+ * Wipe every cached data blob from localStorage while leaving auth alone.
+ *
+ * Belt-and-braces companion to the LoginPage-level cleanup: anywhere we
+ * persist a new JWT we also nuke stale data caches so the next page render
+ * draws from the API instead of last session's localStorage.
+ *
+ * Preserves: JWT, local user table, permissions, session metadata, RBAC
+ * roles, and pure config (lead stages, company profile, etc.) — anything
+ * users need to log in offline if the API is unreachable.
+ */
+const AUTH_PRESERVE_KEYS = new Set([
+  TOKEN_STORAGE_KEY,
+  'trilok_users',
+  'trilok_permissions',
+  'trilok_session',
+  'trilok_user_roles',
+  'trilok_lead_stages',
+  'trilok_company_profile',
+  'trilok_notification_prefs',
+  'trilok_terms_conditions',
+  'trilok_sales_targets',
+  'trilok_smtp_config',
+  'trilok_email_templates',
+]);
+
+export const purgeDataCache = () => {
+  try {
+    const toRemove = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('trilok_') && !AUTH_PRESERVE_KEYS.has(key)) {
+        toRemove.push(key);
+      }
+    }
+    toRemove.forEach(k => localStorage.removeItem(k));
+  } catch {
+    /* private-mode / quota — best effort */
+  }
+};
+
+/**
  * Low-level fetch wrapper. Adds JSON headers, attaches Authorization
  * when a token is present, and parses the JSON response.
  *
@@ -104,7 +145,12 @@ export const apiLogin = async (username, password) => {
   if (!result.ok) return result;
 
   const payload = result.data?.data || result.data;
-  if (payload?.token) setToken(payload.token);
+  if (payload?.token) {
+    // Belt-and-braces: drop any stale data cache before persisting the new
+    // JWT so the next page render always pulls fresh data from the API.
+    purgeDataCache();
+    setToken(payload.token);
+  }
 
   return { ok: true, status: result.status, data: payload, error: null };
 };

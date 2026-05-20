@@ -9043,55 +9043,87 @@ function AppMain() {
   const pwModalRef = useFocusTrap(showPwModal);
 
   // ── API SYNC ───────────────────────────────────────────────────────────────
-  // On mount (when user is authenticated), pull canonical data from the
-  // Supabase-backed backend so the CRM shows real cross-device data instead
-  // of stale localStorage. Falls back to local data silently if API is down.
+  // While the user is authenticated we treat the backend as the source of
+  // truth. The effect below:
+  //   1. Pulls canonical data on mount.
+  //   2. Re-polls every SYNC_POLL_INTERVAL_MS to pick up changes made on
+  //      other devices/sessions — close to real-time without WebSockets.
+  //   3. Forces an immediate re-fetch when the tab regains focus, so coming
+  //      back to the CRM after a break never shows stale numbers.
+  // Failures are swallowed (logged only) so transient API hiccups don't
+  // wipe local state or interrupt the UX.
+  const SYNC_POLL_INTERVAL_MS = 15000; // 15s — feels real-time, stays cheap
   useEffect(() => {
     if (!getToken()) return; // No JWT → backend was never reached, stay local
     let cancelled = false;
-    setIsSyncing(true);
+    let timer = null;
 
-    Promise.allSettled([
-      apiGetLeads(),
-      apiGetProducts(),
-      apiGetTasks(),
-      apiGetQuotations(),
-      apiGetDispatches(),
-      apiGetSalesTeam(),
-    ]).then(results => {
+    const runSync = async ({ showSpinner = false } = {}) => {
       if (cancelled) return;
-      const [leadsRes, productsRes, tasksRes, quotationsRes, dispatchesRes, salesTeamRes] = results;
+      if (showSpinner) setIsSyncing(true);
+      try {
+        const results = await Promise.allSettled([
+          apiGetLeads(),
+          apiGetProducts(),
+          apiGetTasks(),
+          apiGetQuotations(),
+          apiGetDispatches(),
+          apiGetSalesTeam(),
+        ]);
+        if (cancelled) return;
+        const [leadsRes, productsRes, tasksRes, quotationsRes, dispatchesRes, salesTeamRes] = results;
 
-      if (leadsRes.status === "fulfilled" && leadsRes.value.ok) {
-        // Use the "fromRemote" setter so the diff/sync hook doesn't echo
-        // these backend-sourced rows back as POSTs.
-        setLeadsFromRemote(leadsRes.value.data);
-        lsSet("trilok_leads", leadsRes.value.data);
-      }
-      if (productsRes.status === "fulfilled" && productsRes.value.ok) {
-        lsSet(LS_KEYS.products, productsRes.value.data);
-      }
-      if (tasksRes.status === "fulfilled" && tasksRes.value.ok) {
-        setTasksFromRemote(tasksRes.value.data);
-      }
-      if (quotationsRes.status === "fulfilled" && quotationsRes.value.ok) {
-        setQuotationsFromRemote(quotationsRes.value.data);
-        lsSet(LS_KEYS.quotations, quotationsRes.value.data);
-      }
-      if (dispatchesRes.status === "fulfilled" && dispatchesRes.value.ok) {
-        setDispatchesFromRemote(dispatchesRes.value.data);
-      }
-      if (salesTeamRes.status === "fulfilled" && salesTeamRes.value.ok) {
-        lsSet(LS_KEYS.salesTeam, salesTeamRes.value.data);
-      }
+        if (leadsRes.status === "fulfilled" && leadsRes.value.ok) {
+          // Use the "fromRemote" setter so the diff/sync hook doesn't echo
+          // these backend-sourced rows back as POSTs.
+          setLeadsFromRemote(leadsRes.value.data || []);
+          lsSet("trilok_leads", leadsRes.value.data || []);
+        }
+        if (productsRes.status === "fulfilled" && productsRes.value.ok) {
+          lsSet(LS_KEYS.products, productsRes.value.data || []);
+        }
+        if (tasksRes.status === "fulfilled" && tasksRes.value.ok) {
+          setTasksFromRemote(tasksRes.value.data || []);
+        }
+        if (quotationsRes.status === "fulfilled" && quotationsRes.value.ok) {
+          setQuotationsFromRemote(quotationsRes.value.data || []);
+          lsSet(LS_KEYS.quotations, quotationsRes.value.data || []);
+        }
+        if (dispatchesRes.status === "fulfilled" && dispatchesRes.value.ok) {
+          setDispatchesFromRemote(dispatchesRes.value.data || []);
+        }
+        if (salesTeamRes.status === "fulfilled" && salesTeamRes.value.ok) {
+          lsSet(LS_KEYS.salesTeam, salesTeamRes.value.data || []);
+        }
 
-      setLastSyncedAt(new Date().toISOString());
-      setIsSyncing(false);
-    }).catch(() => {
-      if (!cancelled) setIsSyncing(false);
-    });
+        setLastSyncedAt(new Date().toISOString());
+      } catch (err) {
+        console.warn("[sync] poll failed", err);
+      } finally {
+        if (!cancelled && showSpinner) setIsSyncing(false);
+      }
+    };
 
-    return () => { cancelled = true; };
+    // Pull once immediately with the spinner so the user sees the load state.
+    runSync({ showSpinner: true });
+
+    // Then poll silently every 15s so other devices' changes appear quickly.
+    timer = setInterval(() => runSync({ showSpinner: false }), SYNC_POLL_INTERVAL_MS);
+
+    // Re-sync the moment the tab becomes visible again — covers laptop wake,
+    // tab switching, and "left the CRM open overnight" cases.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") runSync({ showSpinner: false });
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.username]);
 

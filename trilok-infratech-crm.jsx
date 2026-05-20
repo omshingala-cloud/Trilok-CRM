@@ -9525,6 +9525,18 @@ export default function App() {
       localStorage.removeItem(LS_KEYS.session);
       return null;
     }
+    // Require an API token alongside the session — otherwise the user
+    // signed in before backend auth was wired up and would never sync
+    // data from Supabase. Clear stale session to force fresh API login.
+    if (!getToken()) {
+      localStorage.removeItem(LS_KEYS.session);
+      // Also wipe cached demo data so dashboard starts clean after re-login
+      ["trilok_leads", "trilok_quotations", "trilok_tasks", "trilok_dispatches",
+       "trilok_calendar_events", "trilok_audit_log", "trilok_login_history",
+       "trilok_opportunities", "trilok_organizations", "trilok_contacts",
+       "trilok_sales_orders", "trilok_so_counter"].forEach(k => localStorage.removeItem(k));
+      return null;
+    }
     return session;
   });
 

@@ -1,0 +1,19 @@
+# Environment variables — NEVER commit
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Prisma generated artifacts
+prisma/seed.js
+prisma/seed.d.ts
+prisma/dev.db
+prisma/dev.db-journal
+
+# Vercel
+.vercel

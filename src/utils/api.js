@@ -157,6 +157,18 @@ export const apiCreateTask = (task) => unwrap(apiPost('/api/tasks', task), null)
 export const apiUpdateTask = (id, task) => unwrap(apiPut(`/api/tasks/${id}`, task), null);
 export const apiDeleteTask = (id) => unwrap(apiDelete(`/api/tasks/${id}`), null);
 
+export const apiCreateQuotation = (q) => unwrap(apiPost('/api/quotations', q), null);
+export const apiUpdateQuotation = (id, q) => unwrap(apiPut(`/api/quotations/${id}`, q), null);
+export const apiDeleteQuotation = (id) => unwrap(apiDelete(`/api/quotations/${id}`), null);
+
+export const apiCreatePayment = (p) => unwrap(apiPost('/api/payments', p), null);
+export const apiUpdatePayment = (id, p) => unwrap(apiPut(`/api/payments/${id}`, p), null);
+export const apiDeletePayment = (id) => unwrap(apiDelete(`/api/payments/${id}`), null);
+
+export const apiCreateDispatch = (d) => unwrap(apiPost('/api/dispatches', d), null);
+export const apiUpdateDispatch = (id, d) => unwrap(apiPut(`/api/dispatches/${id}`, d), null);
+export const apiDeleteDispatch = (id) => unwrap(apiDelete(`/api/dispatches/${id}`), null);
+
 // ── Convenience: check connectivity ──────────────────────────────────────────
 
 export const apiHealth = () => request('/api/health');

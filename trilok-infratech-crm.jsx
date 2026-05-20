@@ -38,7 +38,13 @@ import {
   apiLogin, apiChangePassword, clearToken, API_BASE,
   apiGetLeads, apiGetProducts, apiGetTasks, apiGetQuotations,
   apiGetPayments, apiGetDispatches, apiGetSalesTeam, getToken,
+  apiCreateLead, apiUpdateLead, apiDeleteLead,
+  apiCreateTask, apiUpdateTask, apiDeleteTask,
+  apiCreateQuotation, apiUpdateQuotation, apiDeleteQuotation,
+  apiCreatePayment, apiUpdatePayment, apiDeletePayment,
+  apiCreateDispatch, apiUpdateDispatch, apiDeleteDispatch,
 } from "./src/utils/api.js";
+import { useSyncedEntity } from "./src/utils/useSyncedEntity.js";
 import { printDocument, generateQuotationHTML } from "./src/utils/print.js";
 import { useFocusTrap } from "./src/utils/useFocusTrap.js";
 import { T, S, FontLoader } from "./src/theme.js";
@@ -8987,12 +8993,45 @@ const ReportBuilderPage = ({ leads, payments }) => {
 // ── APP MAIN (Protected by Auth) ─────────────────────────────────────────────
 function AppMain() {
   const { currentUser, logout, canView, canEdit, canExport, changePassword } = useAuth();
-  const [leads, setLeads] = useState(() => lsGet("trilok_leads", initialLeads));
+
+  // Entity state — wired to backend via useSyncedEntity so every mutation
+  // automatically POSTs/PUTs/DELETEs to Supabase. `setLeadsFromRemote` etc.
+  // are used by the initial API sync (and future Realtime push) to refill
+  // state without echoing the change back to the backend.
+  const [leads, setLeads, setLeadsFromRemote] = useSyncedEntity({
+    initial: lsGet("trilok_leads", initialLeads),
+    apiCreate: apiCreateLead,
+    apiUpdate: apiUpdateLead,
+    apiDelete: apiDeleteLead,
+    label: 'leads',
+  });
   useEffect(() => { lsSet("trilok_leads", leads); }, [leads]);
-  const [tasks, setTasks] = useState(initialTasks);
+
+  const [tasks, setTasks, setTasksFromRemote] = useSyncedEntity({
+    initial: initialTasks,
+    apiCreate: apiCreateTask,
+    apiUpdate: apiUpdateTask,
+    apiDelete: apiDeleteTask,
+    label: 'tasks',
+  });
+
   const [importedIndiamartIds, setImportedIndiamartIds] = useState(new Set());
-  const [dispatches, setDispatches] = useState(initialDispatches);
-  const [quotations, setQuotations] = useState(() => lsGet(LS_KEYS.quotations, SEED_QUOTATIONS));
+
+  const [dispatches, setDispatches, setDispatchesFromRemote] = useSyncedEntity({
+    initial: initialDispatches,
+    apiCreate: apiCreateDispatch,
+    apiUpdate: apiUpdateDispatch,
+    apiDelete: apiDeleteDispatch,
+    label: 'dispatches',
+  });
+
+  const [quotations, setQuotations, setQuotationsFromRemote] = useSyncedEntity({
+    initial: lsGet(LS_KEYS.quotations, SEED_QUOTATIONS),
+    apiCreate: apiCreateQuotation,
+    apiUpdate: apiUpdateQuotation,
+    apiDelete: apiDeleteQuotation,
+    label: 'quotations',
+  });
   useEffect(() => { lsSet(LS_KEYS.quotations, quotations); }, [quotations]);
   const [calendarEvents, setCalendarEvents] = useState(() => lsGet(LS_KEYS.calendarEvents, []));
   useEffect(() => { lsSet(LS_KEYS.calendarEvents, calendarEvents); }, [calendarEvents]);
@@ -9024,21 +9063,23 @@ function AppMain() {
       const [leadsRes, productsRes, tasksRes, quotationsRes, dispatchesRes, salesTeamRes] = results;
 
       if (leadsRes.status === "fulfilled" && leadsRes.value.ok) {
-        setLeads(leadsRes.value.data);
+        // Use the "fromRemote" setter so the diff/sync hook doesn't echo
+        // these backend-sourced rows back as POSTs.
+        setLeadsFromRemote(leadsRes.value.data);
         lsSet("trilok_leads", leadsRes.value.data);
       }
       if (productsRes.status === "fulfilled" && productsRes.value.ok) {
         lsSet(LS_KEYS.products, productsRes.value.data);
       }
       if (tasksRes.status === "fulfilled" && tasksRes.value.ok) {
-        setTasks(tasksRes.value.data);
+        setTasksFromRemote(tasksRes.value.data);
       }
       if (quotationsRes.status === "fulfilled" && quotationsRes.value.ok) {
-        setQuotations(quotationsRes.value.data);
+        setQuotationsFromRemote(quotationsRes.value.data);
         lsSet(LS_KEYS.quotations, quotationsRes.value.data);
       }
       if (dispatchesRes.status === "fulfilled" && dispatchesRes.value.ok) {
-        setDispatches(dispatchesRes.value.data);
+        setDispatchesFromRemote(dispatchesRes.value.data);
       }
       if (salesTeamRes.status === "fulfilled" && salesTeamRes.value.ok) {
         lsSet(LS_KEYS.salesTeam, salesTeamRes.value.data);

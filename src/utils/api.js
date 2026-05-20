@@ -124,6 +124,39 @@ export const apiPost = (path, body) => request(path, { method: 'POST', body });
 export const apiPut = (path, body) => request(path, { method: 'PUT', body });
 export const apiDelete = (path) => request(path, { method: 'DELETE' });
 
+// ── Domain endpoint helpers ──────────────────────────────────────────────────
+// Backend response shape: { success, data, error }. These helpers unwrap the
+// envelope so callers just receive the array/object they care about, falling
+// back to a sensible default if the request fails.
+
+const unwrap = async (promise, fallback) => {
+  const res = await promise;
+  if (!res.ok) return { ok: false, data: fallback, error: res.error };
+  // Backend wraps payload in { success, data }, but some routes return raw arrays.
+  const payload = res.data?.data !== undefined ? res.data.data : res.data;
+  return { ok: true, data: payload ?? fallback, error: null };
+};
+
+// Reads
+export const apiGetLeads = () => unwrap(apiGet('/api/leads'), []);
+export const apiGetProducts = () => unwrap(apiGet('/api/products'), []);
+export const apiGetTasks = () => unwrap(apiGet('/api/tasks'), []);
+export const apiGetQuotations = () => unwrap(apiGet('/api/quotations'), []);
+export const apiGetPayments = () => unwrap(apiGet('/api/payments'), []);
+export const apiGetDispatches = () => unwrap(apiGet('/api/dispatches'), []);
+export const apiGetSalesTeam = () => unwrap(apiGet('/api/sales-team'), []);
+export const apiGetUsers = () => unwrap(apiGet('/api/users'), []);
+export const apiGetActivityLog = () => unwrap(apiGet('/api/activity-log'), []);
+
+// Writes (called fire-and-forget from UI handlers so failures don't block UX)
+export const apiCreateLead = (lead) => unwrap(apiPost('/api/leads', lead), null);
+export const apiUpdateLead = (id, lead) => unwrap(apiPut(`/api/leads/${id}`, lead), null);
+export const apiDeleteLead = (id) => unwrap(apiDelete(`/api/leads/${id}`), null);
+
+export const apiCreateTask = (task) => unwrap(apiPost('/api/tasks', task), null);
+export const apiUpdateTask = (id, task) => unwrap(apiPut(`/api/tasks/${id}`, task), null);
+export const apiDeleteTask = (id) => unwrap(apiDelete(`/api/tasks/${id}`), null);
+
 // ── Convenience: check connectivity ──────────────────────────────────────────
 
 export const apiHealth = () => request('/api/health');

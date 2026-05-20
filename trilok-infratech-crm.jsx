@@ -34,7 +34,11 @@ import { fmtINR, fmtFull } from "./src/utils/format.js";
 import { parseCSVLine, downloadCSV } from "./src/utils/csv.js";
 import { encryptSecret, decryptSecret, maskSecret, sanitizeHTML } from "./src/utils/security.js";
 import { hashPasswordSync, hashPassword, DEMO_ACCOUNTS, DEFAULT_USERS } from "./src/utils/auth.js";
-import { apiLogin, apiChangePassword, clearToken, API_BASE } from "./src/utils/api.js";
+import {
+  apiLogin, apiChangePassword, clearToken, API_BASE,
+  apiGetLeads, apiGetProducts, apiGetTasks, apiGetQuotations,
+  apiGetPayments, apiGetDispatches, apiGetSalesTeam, getToken,
+} from "./src/utils/api.js";
 import { printDocument, generateQuotationHTML } from "./src/utils/print.js";
 import { useFocusTrap } from "./src/utils/useFocusTrap.js";
 import { T, S, FontLoader } from "./src/theme.js";
@@ -9111,7 +9115,60 @@ function AppMain() {
   const [showPwModal, setShowPwModal] = useState(false);
   const [pwForm, setPwForm] = useState({ oldPw: "", newPw: "", confirmPw: "" });
   const [pwChangeMsg, setPwChangeMsg] = useState("");
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const pwModalRef = useFocusTrap(showPwModal);
+
+  // ── API SYNC ───────────────────────────────────────────────────────────────
+  // On mount (when user is authenticated), pull canonical data from the
+  // Supabase-backed backend so the CRM shows real cross-device data instead
+  // of stale localStorage. Falls back to local data silently if API is down.
+  useEffect(() => {
+    if (!getToken()) return; // No JWT → backend was never reached, stay local
+    let cancelled = false;
+    setIsSyncing(true);
+
+    Promise.allSettled([
+      apiGetLeads(),
+      apiGetProducts(),
+      apiGetTasks(),
+      apiGetQuotations(),
+      apiGetDispatches(),
+      apiGetSalesTeam(),
+    ]).then(results => {
+      if (cancelled) return;
+      const [leadsRes, productsRes, tasksRes, quotationsRes, dispatchesRes, salesTeamRes] = results;
+
+      if (leadsRes.status === "fulfilled" && leadsRes.value.ok) {
+        setLeads(leadsRes.value.data);
+        lsSet("trilok_leads", leadsRes.value.data);
+      }
+      if (productsRes.status === "fulfilled" && productsRes.value.ok) {
+        lsSet(LS_KEYS.products, productsRes.value.data);
+      }
+      if (tasksRes.status === "fulfilled" && tasksRes.value.ok) {
+        setTasks(tasksRes.value.data);
+      }
+      if (quotationsRes.status === "fulfilled" && quotationsRes.value.ok) {
+        setQuotations(quotationsRes.value.data);
+        lsSet(LS_KEYS.quotations, quotationsRes.value.data);
+      }
+      if (dispatchesRes.status === "fulfilled" && dispatchesRes.value.ok) {
+        setDispatches(dispatchesRes.value.data);
+      }
+      if (salesTeamRes.status === "fulfilled" && salesTeamRes.value.ok) {
+        lsSet(LS_KEYS.salesTeam, salesTeamRes.value.data);
+      }
+
+      setLastSyncedAt(new Date().toISOString());
+      setIsSyncing(false);
+    }).catch(() => {
+      if (!cancelled) setIsSyncing(false);
+    });
+
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.username]);
 
   // Sales users see only their assigned leads; admin sees all
   const visibleLeads = useMemo(() => currentUser.role === "admin" ? leads : leads.filter(l => l.assignedTo === currentUser.salesId), [currentUser.role, currentUser.salesId, leads]);

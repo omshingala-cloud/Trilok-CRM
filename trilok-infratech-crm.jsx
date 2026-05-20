@@ -34,6 +34,7 @@ import { fmtINR, fmtFull } from "./src/utils/format.js";
 import { parseCSVLine, downloadCSV } from "./src/utils/csv.js";
 import { encryptSecret, decryptSecret, maskSecret, sanitizeHTML } from "./src/utils/security.js";
 import { hashPasswordSync, hashPassword, DEMO_ACCOUNTS, DEFAULT_USERS } from "./src/utils/auth.js";
+import { apiLogin, apiChangePassword, clearToken, API_BASE } from "./src/utils/api.js";
 import { printDocument, generateQuotationHTML } from "./src/utils/print.js";
 import { useFocusTrap } from "./src/utils/useFocusTrap.js";
 import { T, S, FontLoader } from "./src/theme.js";
@@ -784,6 +785,27 @@ SALES_TEAM = getSalesTeam();
 
 let PRODUCT_LIST = (lsGet(LS_KEYS.products, null) || DEFAULT_PRODUCT_LIST)
   .map(p => Array.isArray(p) ? { name: p[0], category: p[1], unit: p[2], id: p[3] } : p);
+
+// Migrate legacy plaintext passwords to hashed format (runs before React mounts)
+(() => {
+  const raw = localStorage.getItem(LS_KEYS.users);
+  if (raw) {
+    try {
+      const stored = JSON.parse(raw);
+      if (Array.isArray(stored) && stored.some(u => u.password && !u.passwordHash)) {
+        const migrated = stored.map(u => {
+          if (u.password && !u.passwordHash) {
+            const def = DEFAULT_USERS.find(d => d.username === u.username);
+            const { password: _pw, ...rest } = u;
+            return { ...rest, passwordHash: def ? def.passwordHash : hashPasswordSync(u.password) };
+          }
+          return u;
+        });
+        lsSet(LS_KEYS.users, migrated);
+      }
+    } catch { /* corrupt data — initAuth will overwrite */ }
+  }
+})();
 
 const initAuth = () => {
   if (!localStorage.getItem(LS_KEYS.users)) lsSet(LS_KEYS.users, DEFAULT_USERS);
@@ -6240,7 +6262,9 @@ const LoginPage = ({ onLogin }) => {
   const [loginAttempts, setLoginAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState(null);
 
-  const handleLogin = () => {
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
+
+  const handleLogin = async () => {
     // Rate-limiting check
     if (lockoutUntil && Date.now() < lockoutUntil) {
       const secs = Math.ceil((lockoutUntil - Date.now()) / 1000);
@@ -6251,35 +6275,78 @@ const LoginPage = ({ onLogin }) => {
       setLockoutUntil(null);
       setLoginAttempts(0);
     }
-    const users = lsGet(LS_KEYS.users, DEFAULT_USERS);
-    const inputHash = hashPasswordSync(password);
-    const user = users.find(u => u.username === username && u.passwordHash === inputHash);
-    if (!user) {
-      setLoginAttempts(prev => {
-        const next = prev + 1;
-        if (next >= MAX_LOGIN_ATTEMPTS) {
-          setLockoutUntil(Date.now() + LOCKOUT_DURATION_MS);
-          setError(`Too many failed attempts. Locked out for 60s`);
-          return 0;
-        }
-        setError(`Invalid username or password (${MAX_LOGIN_ATTEMPTS - next} attempts left)`);
-        return next;
-      });
+
+    setIsAuthenticating(true);
+    setError("");
+
+    // Try backend authentication first (real DB-backed login via Supabase)
+    const apiResult = await apiLogin(username, password);
+    setIsAuthenticating(false);
+
+    if (apiResult.ok && apiResult.data?.user) {
+      // Backend authenticated. Sync user + permissions into local cache so
+      // the rest of the app (which still reads from localStorage) works.
+      const apiUser = apiResult.data.user;
+      const apiPerms = apiResult.data.permissions;
+      const localUser = {
+        username: apiUser.username,
+        role: apiUser.role,
+        salesId: apiUser.salesId,
+        displayName: apiUser.displayName,
+        locked: false,
+        // Hash kept for any local-only flows that still check it
+        passwordHash: hashPasswordSync(password),
+      };
+      // Merge into the cached users list so other screens still work
+      const cachedUsers = lsGet(LS_KEYS.users, DEFAULT_USERS);
+      const mergedUsers = (() => {
+        const idx = cachedUsers.findIndex(u => u.username === apiUser.username);
+        if (idx === -1) return [...cachedUsers, localUser];
+        const copy = [...cachedUsers];
+        copy[idx] = { ...copy[idx], ...localUser };
+        return copy;
+      })();
+      lsSet(LS_KEYS.users, mergedUsers);
+      // Persist permissions keyed by username
+      if (apiPerms) {
+        const allPerms = lsGet(LS_KEYS.permissions, {});
+        lsSet(LS_KEYS.permissions, { ...allPerms, [apiUser.username]: apiPerms });
+      }
+      setLoginAttempts(0);
+      setLockoutUntil(null);
+      const result = onLogin(localUser);
+      if (result?.error) { setError(result.error); }
       return;
     }
-    if (user.locked) { setError("Account locked. Contact admin."); return; }
-    // Auto-clean any legacy password field if present
-    if (user.password) {
-      const migrated = users.map(u => u.username === user.username ? { ...u, password: undefined } : u);
-      lsSet(LS_KEYS.users, migrated);
+
+    // Backend unreachable or rejected → fall back to local-only auth so the
+    // app still works if the API is down or in dev without internet.
+    if (apiResult.status === 0) {
+      const users = lsGet(LS_KEYS.users, DEFAULT_USERS);
+      const inputHash = hashPasswordSync(password);
+      const user = users.find(u => u.username === username && u.passwordHash === inputHash);
+      if (user && !user.locked) {
+        setLoginAttempts(0);
+        setLockoutUntil(null);
+        const result = onLogin(user);
+        if (result?.error) { setError(result.error); }
+        return;
+      }
     }
-    setLoginAttempts(0);
-    setLockoutUntil(null);
-    setError("");
-    const result = onLogin(user);
-    if (result?.error) { setError(result.error); }
+
+    // Authentication failed
+    setLoginAttempts(prev => {
+      const next = prev + 1;
+      if (next >= MAX_LOGIN_ATTEMPTS) {
+        setLockoutUntil(Date.now() + LOCKOUT_DURATION_MS);
+        setError(`Too many failed attempts. Locked out for 60s`);
+        return 0;
+      }
+      setError(apiResult.error || `Invalid username or password (${MAX_LOGIN_ATTEMPTS - next} attempts left)`);
+      return next;
+    });
   };
-  const handleKey = (e) => { if (e.key === "Enter") handleLogin(); };
+  const handleKey = (e) => { if (e.key === "Enter" && !isAuthenticating) handleLogin(); };
 
   return (
     <div style={{ minHeight: "100vh", background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Outfit', sans-serif" }}>
@@ -6301,7 +6368,7 @@ const LoginPage = ({ onLogin }) => {
             </button>
           </div>
           {error && <p style={{ color: T.hot, fontSize: 12, margin: 0 }}>{error}</p>}
-          <Btn onClick={handleLogin} style={{ width: "100%", justifyContent: "center", marginTop: 4 }}><Lock size={14} /> Sign In</Btn>
+          <Btn onClick={handleLogin} disabled={isAuthenticating} style={{ width: "100%", justifyContent: "center", marginTop: 4, opacity: isAuthenticating ? 0.6 : 1, cursor: isAuthenticating ? "not-allowed" : "pointer" }}><Lock size={14} /> {isAuthenticating ? "Signing in..." : "Sign In"}</Btn>
         </div>
         <div style={{ marginTop: 20, padding: "14px 16px", background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
           <p style={{ color: T.muted, fontSize: 11, margin: "0 0 8px", fontWeight: 600 }}>Demo Accounts:</p>
@@ -9440,6 +9507,7 @@ export default function App() {
     addAuditEntry(currentUser, "logout", "session", currentUser.username, { note: "User logged out" });
     setCurrentUser(null);
     localStorage.removeItem(LS_KEYS.session);
+    clearToken(); // Invalidate backend JWT
   }, [currentUser]);
 
   const changePassword = useCallback((oldPw, newPw) => {

@@ -1,0 +1,131 @@
+/**
+ * API client for Trilok CRM backend.
+ *
+ * Backend lives at https://trilok-crm-api.vercel.app (Vercel Serverless Functions).
+ * Auth flow: POST /api/auth/login → { token, user, permissions }
+ * Subsequent requests carry the token in the Authorization header.
+ */
+
+// Base URL — can be overridden via Vite env var for local development
+const API_BASE_URL =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
+  'https://trilok-crm-api.vercel.app';
+
+const TOKEN_STORAGE_KEY = 'trilok_api_token';
+
+/** Read the JWT token from localStorage (returns null if absent). */
+export const getToken = () => {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
+/** Persist the JWT token. */
+export const setToken = (token) => {
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    /* private browsing / quota */
+  }
+};
+
+/** Clear the stored token (used on logout / 401). */
+export const clearToken = () => setToken(null);
+
+/**
+ * Low-level fetch wrapper. Adds JSON headers, attaches Authorization
+ * when a token is present, and parses the JSON response.
+ *
+ * Returns { ok, status, data, error } so callers don't have to throw/catch.
+ */
+const request = async (path, { method = 'GET', body, signal } = {}) => {
+  const url = `${API_BASE_URL}${path}`;
+  const token = getToken();
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  try {
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
+    });
+
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      /* Response was not JSON (e.g., 502 from Vercel) */
+    }
+
+    if (!res.ok) {
+      // Auto-clear token on 401 so the app falls back to the login screen.
+      if (res.status === 401) clearToken();
+      return {
+        ok: false,
+        status: res.status,
+        data: null,
+        error: data?.error || data?.message || `Request failed (${res.status})`,
+      };
+    }
+
+    return { ok: true, status: res.status, data, error: null };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      data: null,
+      error: err?.message || 'Network error',
+    };
+  }
+};
+
+// ── Auth endpoints ───────────────────────────────────────────────────────────
+
+/**
+ * Log in with username + password.
+ * On success the JWT is persisted and the backend payload is returned.
+ *
+ * Response shape: { success, data: { token, user, permissions } }
+ */
+export const apiLogin = async (username, password) => {
+  const result = await request('/api/auth/login', {
+    method: 'POST',
+    body: { username, password },
+  });
+
+  if (!result.ok) return result;
+
+  const payload = result.data?.data || result.data;
+  if (payload?.token) setToken(payload.token);
+
+  return { ok: true, status: result.status, data: payload, error: null };
+};
+
+/** Change the logged-in user's password through the backend. */
+export const apiChangePassword = (oldPassword, newPassword) =>
+  request('/api/auth/change-password', {
+    method: 'POST',
+    body: { oldPassword, newPassword },
+  });
+
+// ── Generic CRUD helpers ─────────────────────────────────────────────────────
+// These thin wrappers make it easy to call any backend route from the UI.
+
+export const apiGet = (path) => request(path);
+export const apiPost = (path, body) => request(path, { method: 'POST', body });
+export const apiPut = (path, body) => request(path, { method: 'PUT', body });
+export const apiDelete = (path) => request(path, { method: 'DELETE' });
+
+// ── Convenience: check connectivity ──────────────────────────────────────────
+
+export const apiHealth = () => request('/api/health');
+
+export const API_BASE = API_BASE_URL;

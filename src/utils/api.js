@@ -183,8 +183,29 @@ const unwrap = async (promise, fallback) => {
   return { ok: true, data: payload ?? fallback, error: null };
 };
 
+// ── GET enrichers ───────────────────────────────────────────────────────────
+// The Lead UI reads top-level `product`, `productSize`, and `qty` fields that
+// don't exist in the backend Lead schema (where the data lives in the
+// `products` relation). After the backend returns leads we re-derive those
+// flat fields from `products[0]` so the lead list, kanban, and detail views
+// render the same as locally-created leads.
+const enrichLead = (lead) => {
+  if (!lead) return lead;
+  const primary = Array.isArray(lead.products) && lead.products.length ? lead.products[0] : null;
+  return {
+    ...lead,
+    products: lead.products || [],
+    product: lead.product ?? primary?.product ?? '',
+    productSize: lead.productSize ?? primary?.size ?? '',
+    qty: lead.qty ?? (Array.isArray(lead.products) ? lead.products.reduce((s, p) => s + (Number(p.qty) || 0), 0) : 0),
+  };
+};
+
 // Reads
-export const apiGetLeads = () => unwrap(apiGet('/api/leads'), []);
+export const apiGetLeads = async () => {
+  const res = await unwrap(apiGet('/api/leads'), []);
+  return { ...res, data: Array.isArray(res.data) ? res.data.map(enrichLead) : [] };
+};
 export const apiGetProducts = () => unwrap(apiGet('/api/products'), []);
 export const apiGetTasks = () => unwrap(apiGet('/api/tasks'), []);
 export const apiGetQuotations = () => unwrap(apiGet('/api/quotations'), []);
@@ -194,25 +215,105 @@ export const apiGetSalesTeam = () => unwrap(apiGet('/api/sales-team'), []);
 export const apiGetUsers = () => unwrap(apiGet('/api/users'), []);
 export const apiGetActivityLog = () => unwrap(apiGet('/api/activity-log'), []);
 
+// ── Request-body sanitizers ─────────────────────────────────────────────────
+// The frontend lead/task/quotation objects carry several local-only fields
+// (UI-derived primary product, qty totals, conversion metadata, etc.) that
+// are NOT in the Prisma schema. Sending them as-is causes Prisma to throw
+// "Unknown arg" errors and the row never persists.
+//
+// We also strip the local `id` for entities whose backend column is an
+// auto-increment INT — JS `Date.now()` overflows PostgreSQL `INT4` and the
+// POST blows up. Let the backend assign the id; useSyncedEntity reconciles
+// it back into local state once the POST returns.
+//
+// Quotations use STRING ids generated client-side (e.g. "TI-Q-2026-001"),
+// so for those we keep the id and only strip unknown fields.
+
+const pick = (obj, keys) => {
+  const out = {};
+  for (const k of keys) if (obj?.[k] !== undefined) out[k] = obj[k];
+  return out;
+};
+
+// Backend Lead model columns (minus id and reverse relations).
+const LEAD_FIELDS = [
+  'company', 'contact', 'phone', 'email', 'type', 'stage', 'value',
+  'location', 'lastContact', 'nextFollowUp', 'notes', 'customerType',
+  'source', 'assignedTo', 'createdDate', 'quotationSentDate',
+];
+const sanitizeLead = (lead) => {
+  const out = pick(lead, LEAD_FIELDS);
+  // `value` must be numeric; some flows store strings.
+  if (out.value !== undefined) out.value = Number(out.value) || 0;
+  // Reshape products[] to match the LeadProduct schema (product + qty only).
+  if (Array.isArray(lead?.products)) {
+    out.products = lead.products
+      .filter(p => p && p.product)
+      .map(p => ({ product: String(p.product), qty: Number(p.qty) || 0 }));
+  }
+  return out;
+};
+
+// Backend Task model columns.
+const TASK_FIELDS = ['title', 'dueDate', 'priority', 'done', 'company', 'description'];
+const sanitizeTask = (task) => pick(task, TASK_FIELDS);
+
+// Backend Dispatch model columns.
+const DISPATCH_FIELDS = [
+  'leadId', 'qty', 'dispatchDate', 'transporter', 'vehicleNo',
+  'driverName', 'driverPhone', 'challanNo', 'notes',
+];
+const sanitizeDispatch = (d) => {
+  const out = pick(d, DISPATCH_FIELDS);
+  if (out.leadId !== undefined) out.leadId = Number(out.leadId);
+  if (out.qty !== undefined) out.qty = Number(out.qty) || 0;
+  return out;
+};
+
+// Quotation keeps its (string) id but the frontend multi-line-item shape
+// gets flattened to the single-row schema for now.
+const QUOTATION_FIELDS = ['id', 'company', 'product', 'size', 'qty', 'rate', 'total', 'status', 'date', 'validTill'];
+const sanitizeQuotation = (q) => {
+  // Map multi-item quotations down to the schema's single product/qty/rate/total.
+  const first = Array.isArray(q?.items) && q.items.length ? q.items[0] : null;
+  const flat = {
+    ...q,
+    product: q?.product ?? first?.product ?? '',
+    size: q?.size ?? first?.size ?? '',
+    qty: Number(q?.qty ?? first?.qty ?? 0),
+    rate: Number(q?.rate ?? first?.rate ?? 0),
+    total: Number(q?.total ?? q?.grandTotal ?? first?.amount ?? 0),
+  };
+  return pick(flat, QUOTATION_FIELDS);
+};
+
+// Payment uses a string id (like quotations).
+const PAYMENT_FIELDS = ['id', 'company', 'amount', 'type', 'status', 'date', 'dueDate'];
+const sanitizePayment = (p) => {
+  const out = pick(p, PAYMENT_FIELDS);
+  if (out.amount !== undefined) out.amount = Number(out.amount) || 0;
+  return out;
+};
+
 // Writes (called fire-and-forget from UI handlers so failures don't block UX)
-export const apiCreateLead = (lead) => unwrap(apiPost('/api/leads', lead), null);
-export const apiUpdateLead = (id, lead) => unwrap(apiPut(`/api/leads/${id}`, lead), null);
+export const apiCreateLead = (lead) => unwrap(apiPost('/api/leads', sanitizeLead(lead)), null);
+export const apiUpdateLead = (id, lead) => unwrap(apiPut(`/api/leads/${id}`, sanitizeLead(lead)), null);
 export const apiDeleteLead = (id) => unwrap(apiDelete(`/api/leads/${id}`), null);
 
-export const apiCreateTask = (task) => unwrap(apiPost('/api/tasks', task), null);
-export const apiUpdateTask = (id, task) => unwrap(apiPut(`/api/tasks/${id}`, task), null);
+export const apiCreateTask = (task) => unwrap(apiPost('/api/tasks', sanitizeTask(task)), null);
+export const apiUpdateTask = (id, task) => unwrap(apiPut(`/api/tasks/${id}`, sanitizeTask(task)), null);
 export const apiDeleteTask = (id) => unwrap(apiDelete(`/api/tasks/${id}`), null);
 
-export const apiCreateQuotation = (q) => unwrap(apiPost('/api/quotations', q), null);
-export const apiUpdateQuotation = (id, q) => unwrap(apiPut(`/api/quotations/${id}`, q), null);
+export const apiCreateQuotation = (q) => unwrap(apiPost('/api/quotations', sanitizeQuotation(q)), null);
+export const apiUpdateQuotation = (id, q) => unwrap(apiPut(`/api/quotations/${id}`, sanitizeQuotation(q)), null);
 export const apiDeleteQuotation = (id) => unwrap(apiDelete(`/api/quotations/${id}`), null);
 
-export const apiCreatePayment = (p) => unwrap(apiPost('/api/payments', p), null);
-export const apiUpdatePayment = (id, p) => unwrap(apiPut(`/api/payments/${id}`, p), null);
+export const apiCreatePayment = (p) => unwrap(apiPost('/api/payments', sanitizePayment(p)), null);
+export const apiUpdatePayment = (id, p) => unwrap(apiPut(`/api/payments/${id}`, sanitizePayment(p)), null);
 export const apiDeletePayment = (id) => unwrap(apiDelete(`/api/payments/${id}`), null);
 
-export const apiCreateDispatch = (d) => unwrap(apiPost('/api/dispatches', d), null);
-export const apiUpdateDispatch = (id, d) => unwrap(apiPut(`/api/dispatches/${id}`, d), null);
+export const apiCreateDispatch = (d) => unwrap(apiPost('/api/dispatches', sanitizeDispatch(d)), null);
+export const apiUpdateDispatch = (id, d) => unwrap(apiPut(`/api/dispatches/${id}`, sanitizeDispatch(d)), null);
 export const apiDeleteDispatch = (id) => unwrap(apiDelete(`/api/dispatches/${id}`), null);
 
 // ── Convenience: check connectivity ──────────────────────────────────────────

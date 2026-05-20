@@ -31,6 +31,11 @@ export function useSyncedEntity({ initial, apiCreate, apiUpdate, apiDelete, labe
   const [items, setItems] = useState(initial || []);
   const prevRef = useRef(initial || []);
   const skipNextSyncRef = useRef(true); // skip on first mount so we don't POST seed data
+  // Count of in-flight create/update/delete requests. Polling reads this so
+  // a fresh GET that hasn't yet seen the user's optimistic change can't
+  // overwrite local state and "vanish" the new record.
+  const pendingWritesRef = useRef(0);
+  const hasPendingWrites = () => pendingWritesRef.current > 0;
 
   useEffect(() => {
     // First render OR sync was suppressed (e.g., refilled from remote)
@@ -60,24 +65,56 @@ export function useSyncedEntity({ initial, apiCreate, apiUpdate, apiDelete, labe
 
     // Fire-and-forget. We don't await — UX shouldn't block on network.
     adds.forEach(async item => {
+      pendingWritesRef.current += 1;
       try {
-        await apiCreate(item);
+        const res = await apiCreate(item);
+        // Reconcile: the backend almost always assigns a different `id` (its
+        // own autoincrement). If we leave the local item with the temporary
+        // client-side id (e.g. Date.now()), subsequent PUT/DELETE calls
+        // target a non-existent row and the next API GET will overwrite the
+        // local copy — making the new record appear to "vanish" after a
+        // refresh. So swap the id (and only the id) in place and mark the
+        // prevRef so the diff doesn't see this as a fresh add or update.
+        if (res?.ok && res.data && res.data.id != null && res.data.id !== item.id) {
+          skipNextSyncRef.current = true;
+          setItems(curr => {
+            const reconciled = curr.map(c => (c.id === item.id ? { ...c, id: res.data.id } : c));
+            prevRef.current = reconciled;
+            return reconciled;
+          });
+        } else if (!res?.ok) {
+          console.warn(`[sync ${label}] create returned error`, res?.error);
+        }
       } catch (e) {
         console.warn(`[sync ${label}] create failed`, e);
+      } finally {
+        pendingWritesRef.current = Math.max(0, pendingWritesRef.current - 1);
       }
     });
     updates.forEach(async item => {
+      pendingWritesRef.current += 1;
       try {
-        await apiUpdate(item.id, item);
+        const res = await apiUpdate(item.id, item);
+        if (res && res.ok === false) {
+          console.warn(`[sync ${label}] update id=${item.id} returned`, res.error);
+        }
       } catch (e) {
         console.warn(`[sync ${label}] update failed for id=${item.id}`, e);
+      } finally {
+        pendingWritesRef.current = Math.max(0, pendingWritesRef.current - 1);
       }
     });
     deletes.forEach(async item => {
+      pendingWritesRef.current += 1;
       try {
-        await apiDelete(item.id);
+        const res = await apiDelete(item.id);
+        if (res && res.ok === false) {
+          console.warn(`[sync ${label}] delete id=${item.id} returned`, res.error);
+        }
       } catch (e) {
         console.warn(`[sync ${label}] delete failed for id=${item.id}`, e);
+      } finally {
+        pendingWritesRef.current = Math.max(0, pendingWritesRef.current - 1);
       }
     });
 
@@ -87,11 +124,16 @@ export function useSyncedEntity({ initial, apiCreate, apiUpdate, apiDelete, labe
   /**
    * Replace items without triggering the diff/sync (used by initial fetch
    * and realtime push so we don't echo backend changes back to itself).
+   * Returns false (and is a no-op) if there are still in-flight writes —
+   * the caller can retry on the next poll cycle instead of stomping on
+   * optimistic local state.
    */
   const setItemsFromRemote = (next) => {
+    if (pendingWritesRef.current > 0) return false;
     skipNextSyncRef.current = true;
     setItems(next);
+    return true;
   };
 
-  return [items, setItems, setItemsFromRemote];
+  return [items, setItems, setItemsFromRemote, hasPendingWrites];
 }

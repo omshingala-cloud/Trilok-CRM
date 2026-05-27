@@ -208,20 +208,22 @@ export const apiGetLeads = async () => {
 };
 export const apiGetProducts = () => unwrap(apiGet('/api/products'), []);
 export const apiGetTasks = () => unwrap(apiGet('/api/tasks'), []);
-/** Rebuild rich quotation shape from the flat backend schema. */
+/** Ensure every quotation has a well-shaped items/totals structure.
+ *  Backend now returns nested `items` via the QuotationItem relation.
+ *  This enricher is a no-op for properly shaped rows but still handles
+ *  legacy flat rows (product/qty/rate columns) that may exist in the DB. */
 const enrichQuotation = (q) => {
   if (!q) return q;
-  // If it already has a populated items array, return as-is (came from localStorage).
+  // Already has nested items + totals from the new schema → pass through.
   if (Array.isArray(q.items) && q.items.length > 0 && q.grandTotal != null) return q;
-  // Reconstruct items from the single-row product/qty/rate columns.
+  // Legacy fallback: reconstruct from flat single-row columns.
   const items = q.product
-    ? [{ product: q.product, unit: "RMTR", size: q.size || "", qty: Number(q.qty) || 0, rate: Number(q.rate) || 0, amount: (Number(q.qty) || 0) * (Number(q.rate) || 0) }]
+    ? [{ product: q.product, unit: 'RMTR', size: q.size || '', qty: Number(q.qty) || 0, rate: Number(q.rate) || 0, amount: (Number(q.qty) || 0) * (Number(q.rate) || 0) }]
     : [];
   const subtotal = items.reduce((s, it) => s + (it.amount || 0), 0);
-  const gstPercent = q.gstPercent || 18;
-  const gstAmount = q.gstAmount || Math.round(subtotal * gstPercent / 100);
-  // Prefer the stored `total` (which is the grandTotal) over a recompute.
-  const grandTotal = Number(q.total) || (subtotal + gstAmount);
+  const gstPercent = Number(q.gstPercent) || 18;
+  const gstAmount = Number(q.gstAmount) || Math.round(subtotal * gstPercent / 100);
+  const grandTotal = Number(q.grandTotal) || Number(q.total) || (subtotal + gstAmount);
   return { ...q, items, subtotal, gstPercent, gstAmount, grandTotal };
 };
 export const apiGetQuotations = async () => {
@@ -289,21 +291,34 @@ const sanitizeDispatch = (d) => {
   return out;
 };
 
-// Quotation keeps its (string) id but the frontend multi-line-item shape
-// gets flattened to the single-row schema for now.
-const QUOTATION_FIELDS = ['id', 'company', 'product', 'size', 'qty', 'rate', 'total', 'status', 'date', 'validTill'];
+// Quotation now uses a rich schema with nested QuotationItem rows.
+const QUOTATION_FIELDS = [
+  'id', 'company', 'contact', 'phone', 'email', 'location',
+  'subtotal', 'gstPercent', 'gstAmount', 'grandTotal',
+  'status', 'date', 'validTill', 'assignedTo',
+  'notes', 'termsConditions', 'createdDate', 'updatedDate',
+];
+const QUOTATION_ITEM_FIELDS = ['product', 'unit', 'size', 'qty', 'rate', 'amount'];
 const sanitizeQuotation = (q) => {
-  // Map multi-item quotations down to the schema's single product/qty/rate/total.
-  const first = Array.isArray(q?.items) && q.items.length ? q.items[0] : null;
-  const flat = {
-    ...q,
-    product: q?.product ?? first?.product ?? '',
-    size: q?.size ?? first?.size ?? '',
-    qty: Number(q?.qty ?? first?.qty ?? 0),
-    rate: Number(q?.rate ?? first?.rate ?? 0),
-    total: Number(q?.total ?? q?.grandTotal ?? first?.amount ?? 0),
-  };
-  return pick(flat, QUOTATION_FIELDS);
+  const out = pick(q, QUOTATION_FIELDS);
+  // Ensure numeric fields are numbers.
+  if (out.subtotal !== undefined) out.subtotal = Number(out.subtotal) || 0;
+  if (out.gstPercent !== undefined) out.gstPercent = Number(out.gstPercent) || 18;
+  if (out.gstAmount !== undefined) out.gstAmount = Number(out.gstAmount) || 0;
+  if (out.grandTotal !== undefined) out.grandTotal = Number(out.grandTotal) || 0;
+  // Sanitize nested items array for the QuotationItem relation.
+  if (Array.isArray(q?.items)) {
+    out.items = q.items
+      .filter(it => it && it.product)
+      .map(it => {
+        const item = pick(it, QUOTATION_ITEM_FIELDS);
+        item.qty = Number(item.qty) || 0;
+        item.rate = Number(item.rate) || 0;
+        item.amount = Number(item.amount) || (item.qty * item.rate);
+        return item;
+      });
+  }
+  return out;
 };
 
 // Payment uses a string id (like quotations).

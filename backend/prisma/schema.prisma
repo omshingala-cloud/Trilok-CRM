@@ -77,16 +77,37 @@ model Product {
 }
 
 model Quotation {
-  id       String @id
-  company  String
-  product  String
-  size     String @default("")
-  qty      Int
-  rate     Float
-  total    Float
-  status   String @default("Pending")
-  date     String
-  validTill String
+  id              String          @id
+  company         String
+  contact         String          @default("")
+  phone           String          @default("")
+  email           String          @default("")
+  location        String          @default("")
+  subtotal        Float           @default(0)
+  gstPercent      Float           @default(18)
+  gstAmount       Float           @default(0)
+  grandTotal      Float           @default(0)
+  status          String          @default("Pending")
+  date            String
+  validTill       String          @default("")
+  assignedTo      String          @default("")
+  notes           String          @default("")
+  termsConditions String          @default("")
+  createdDate     String          @default("")
+  updatedDate     String          @default("")
+  items           QuotationItem[]
+}
+
+model QuotationItem {
+  id          Int       @id @default(autoincrement())
+  quotationId String
+  product     String
+  unit        String    @default("RMTR")
+  size        String    @default("")
+  qty         Float     @default(0)
+  rate        Float     @default(0)
+  amount      Float     @default(0)
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
 }
 
 model Payment {

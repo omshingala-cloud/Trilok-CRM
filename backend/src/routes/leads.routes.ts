@@ -2,80 +2,125 @@ import { Router } from 'express';
 import { prisma } from '../index.js';
 import { authMiddleware } from '../middleware/auth.js';
 import { activityLogger } from '../middleware/activityLog.js';
+import { validateBody } from '../middleware/validate.js';
+import { asyncRoute, httpError } from '../middleware/errorHandler.js';
+import { leadUpsertSchema, type LeadUpsert } from '../schemas/lead.schema.js';
+import { logger } from '../utils/logger.js';
+
+/** Helper — Express params can be string | string[]; we always want string. */
+const param = (v: unknown): string => Array.isArray(v) ? String(v[0]) : String(v);
 
 const router = Router();
 router.use(authMiddleware, activityLogger);
 
-router.get('/', async (req, res) => {
-  try {
+router.get(
+  '/',
+  asyncRoute(async (req, res) => {
     const { search, type, stage, assignedTo } = req.query;
-    const where: any = {};
-    if (type) where.type = type;
-    if (stage) where.stage = stage;
-    if (assignedTo) where.assignedTo = assignedTo;
+    // Build the where clause from typed query params only — never spread.
+    const where: Record<string, unknown> = {};
+    if (typeof type === 'string') where.type = type;
+    if (typeof stage === 'string') where.stage = stage;
+    if (typeof assignedTo === 'string') where.assignedTo = assignedTo;
     if (req.user!.role === 'sales' && req.user!.salesId) where.assignedTo = req.user!.salesId;
-    if (search) {
-      const s = String(search).toLowerCase();
+    if (typeof search === 'string' && search.length > 0) {
+      const s = search.toLowerCase();
       where.OR = [
-        { company: { contains: s } },
-        { contact: { contains: s } },
-        { phone: { contains: s } },
+        { company:  { contains: s } },
+        { contact:  { contains: s } },
+        { phone:    { contains: s } },
         { location: { contains: s } },
       ];
     }
-    const leads = await prisma.lead.findMany({ where, include: { products: true }, orderBy: { id: 'desc' } });
+    const leads = await prisma.lead.findMany({
+      where,
+      include: { products: true },
+      orderBy: { id: 'desc' },
+    });
     res.json({ success: true, data: leads });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
-router.get('/:id', async (req, res) => {
-  try {
-    const lead = await prisma.lead.findUnique({ where: { id: parseInt(req.params.id) }, include: { products: true, dispatches: true } });
-    if (!lead) { res.status(404).json({ success: false, error: 'Lead not found' }); return; }
+router.get(
+  '/:id',
+  asyncRoute(async (req, res) => {
+    const id = parseInt(param(req.params.id), 10);
+    if (!Number.isFinite(id)) throw httpError(400, 'Invalid lead id');
+    const lead = await prisma.lead.findUnique({
+      where: { id },
+      include: { products: true, dispatches: true },
+    });
+    if (!lead) throw httpError(404, 'Lead not found');
     res.json({ success: true, data: lead });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
-router.post('/', async (req, res) => {
-  try {
-    const { products, ...leadData } = req.body;
+router.post(
+  '/',
+  validateBody(leadUpsertSchema),
+  asyncRoute(async (req, res) => {
+    const { products, ...leadData } = req.body as LeadUpsert;
+
+    // Sales users may only create leads assigned to themselves — close the
+    // mass-assignment hole that previously let a sales user steal peer
+    // leads by setting `assignedTo` to another user's salesId.
+    if (req.user!.role === 'sales' && req.user!.salesId) {
+      leadData.assignedTo = req.user!.salesId;
+    }
+
     const lead = await prisma.lead.create({
       data: {
         ...leadData,
         createdDate: leadData.createdDate || new Date().toISOString().slice(0, 10),
-        products: products?.length ? { create: products.map((p: any) => ({ product: p.product, qty: p.qty || 0 })) } : undefined,
+        products: products.length
+          ? { create: products.map((p) => ({ product: p.product, qty: p.qty || 0 })) }
+          : undefined,
       },
       include: { products: true },
     });
+    logger.info({ leadId: lead.id, user: req.user!.username }, 'lead created');
     res.json({ success: true, data: lead });
-  } catch (e: any) { res.status(500).json({ success: false, error: e.message }); }
-});
+  }),
+);
 
-router.put('/:id', async (req, res) => {
-  try {
-    const id = parseInt(req.params.id);
-    const { products, ...leadData } = req.body;
-    // Delete old products and create new ones
-    if (products) {
-      await prisma.leadProduct.deleteMany({ where: { leadId: id } });
+router.put(
+  '/:id',
+  validateBody(leadUpsertSchema),
+  asyncRoute(async (req, res) => {
+    const id = parseInt(param(req.params.id), 10);
+    if (!Number.isFinite(id)) throw httpError(400, 'Invalid lead id');
+    const { products, ...leadData } = req.body as LeadUpsert;
+
+    // Same RBAC guard as POST — sales users can't reassign leads.
+    if (req.user!.role === 'sales' && req.user!.salesId) {
+      leadData.assignedTo = req.user!.salesId;
     }
-    const lead = await prisma.lead.update({
-      where: { id },
-      data: {
-        ...leadData,
-        products: products ? { create: products.map((p: any) => ({ product: p.product, qty: p.qty || 0 })) } : undefined,
-      },
-      include: { products: true },
+
+    // deleteMany + update wrapped in a single transaction so a mid-flight
+    // failure doesn't leave a lead with no product rows.
+    const lead = await prisma.$transaction(async (tx) => {
+      await tx.leadProduct.deleteMany({ where: { leadId: id } });
+      return tx.lead.update({
+        where: { id },
+        data: {
+          ...leadData,
+          products: { create: products.map((p) => ({ product: p.product, qty: p.qty || 0 })) },
+        },
+        include: { products: true },
+      });
     });
     res.json({ success: true, data: lead });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
-router.delete('/:id', async (req, res) => {
-  try {
-    await prisma.lead.delete({ where: { id: parseInt(req.params.id) } });
+router.delete(
+  '/:id',
+  asyncRoute(async (req, res) => {
+    const id = parseInt(param(req.params.id), 10);
+    if (!Number.isFinite(id)) throw httpError(400, 'Invalid lead id');
+    await prisma.lead.delete({ where: { id } });
     res.json({ success: true, data: { message: 'Lead deleted' } });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
 export default router;

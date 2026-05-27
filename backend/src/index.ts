@@ -17,11 +17,17 @@ import indiamartRoutes from './routes/indiamart.routes.js';
 import metaRoutes from './routes/meta.routes.js';
 import aiAgentsRoutes from './routes/aiAgents.routes.js';
 import { startCronJobs } from './services/cron.service.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { logger } from './utils/logger.js';
 
 export const prisma = new PrismaClient();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+// Trust the Vercel/proxy `X-Forwarded-For` header so rate-limiter sees
+// the real client IP instead of the proxy's.
+app.set('trust proxy', 1);
 
 const ALLOWED_ORIGINS = [
   'http://localhost:5173',
@@ -29,17 +35,22 @@ const ALLOWED_ORIGINS = [
   process.env.FRONTEND_URL,
 ].filter(Boolean) as string[];
 
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || ALLOWED_ORIGINS.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  credentials: true,
-}));
-app.use(express.json({ limit: '10mb' }));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+  }),
+);
+
+// Tight JSON body limit — quotation payloads are a few KB at most. The
+// previous 10 MB cap was a needless DoS surface on a serverless function.
+app.use(express.json({ limit: '256kb' }));
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -63,10 +74,14 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Only start listener and cron when running standalone (not in Vercel)
+// Centralized error handler — MUST be mounted last so it catches errors
+// thrown from any route (or surfaced via asyncRoute / next(err)).
+app.use(errorHandler);
+
+// Only start listener and cron when running standalone (not in Vercel).
 if (!process.env.VERCEL) {
   app.listen(PORT, () => {
-    console.log(`Trilok CRM Backend running on http://localhost:${PORT}`);
+    logger.info({ port: PORT }, 'Trilok CRM Backend listening');
     startCronJobs();
   });
 }

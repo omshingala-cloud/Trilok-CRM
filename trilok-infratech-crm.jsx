@@ -9070,7 +9070,10 @@ function AppMain() {
   // automatically POSTs/PUTs/DELETEs to Supabase. `setLeadsFromRemote` etc.
   // are used by the initial API sync (and future Realtime push) to refill
   // state without echoing the change back to the backend.
-  const [leads, setLeads, setLeadsFromRemote] = useSyncedEntity({
+  // 4th tuple slot (hasPendingWrites) is consulted by the polling loop
+  // below so an in-flight optimistic POST/PUT/DELETE isn't stomped by a
+  // GET that hasn't yet seen the user's local change.
+  const [leads, setLeads, setLeadsFromRemote, leadsHasPending] = useSyncedEntity({
     initial: lsGet("trilok_leads", initialLeads),
     apiCreate: apiCreateLead,
     apiUpdate: apiUpdateLead,
@@ -9079,7 +9082,7 @@ function AppMain() {
   });
   useEffect(() => { lsSet("trilok_leads", leads); }, [leads]);
 
-  const [tasks, setTasks, setTasksFromRemote] = useSyncedEntity({
+  const [tasks, setTasks, setTasksFromRemote, tasksHasPending] = useSyncedEntity({
     initial: initialTasks,
     apiCreate: apiCreateTask,
     apiUpdate: apiUpdateTask,
@@ -9089,7 +9092,7 @@ function AppMain() {
 
   const [importedIndiamartIds, setImportedIndiamartIds] = useState(new Set());
 
-  const [dispatches, setDispatches, setDispatchesFromRemote] = useSyncedEntity({
+  const [dispatches, setDispatches, setDispatchesFromRemote, dispatchesHasPending] = useSyncedEntity({
     initial: initialDispatches,
     apiCreate: apiCreateDispatch,
     apiUpdate: apiUpdateDispatch,
@@ -9097,7 +9100,7 @@ function AppMain() {
     label: 'dispatches',
   });
 
-  const [quotations, setQuotations, setQuotationsFromRemote] = useSyncedEntity({
+  const [quotations, setQuotations, setQuotationsFromRemote, quotationsHasPending] = useSyncedEntity({
     initial: lsGet(LS_KEYS.quotations, SEED_QUOTATIONS),
     apiCreate: apiCreateQuotation,
     apiUpdate: apiUpdateQuotation,
@@ -9132,6 +9135,16 @@ function AppMain() {
 
     const runSync = async ({ showSpinner = false } = {}) => {
       if (cancelled) return;
+      // Skip the whole poll cycle if any optimistic write is mid-flight.
+      // The setItemsFromRemote calls below also short-circuit individually
+      // when their own hook has pending writes, but bailing out here saves
+      // 6 round-trips and prevents the brief flash where one entity has
+      // already been overwritten by a stale GET before the others land.
+      if (
+        leadsHasPending?.() || tasksHasPending?.() ||
+        dispatchesHasPending?.() || quotationsHasPending?.()
+      ) return;
+
       if (showSpinner) setIsSyncing(true);
       try {
         const results = await Promise.allSettled([

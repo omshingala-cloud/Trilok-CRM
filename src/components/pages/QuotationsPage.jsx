@@ -355,11 +355,10 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
               {/* Header */}
               <div style={{ display: "flex", alignItems: "center", gap: 18, paddingBottom: 16, borderBottom: "2px solid #0a4d8c" }}>
                 <img src={TRILOK_LOGO} alt="Trilok Infratech" style={{ width: 140, height: "auto" }} />
-                <div style={{ flex: 1, textAlign: "center" }}>
-                  <p style={{ fontSize: 10, color: "#0a4d8c", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.8, margin: "0 0 4px" }}>Mfg. of U Shape Drain, Cable Trench, Box Culvert &amp; All Customized Precast Products</p>
-                  <p style={{ fontSize: 11, color: "#444", margin: 0, lineHeight: 1.6 }}>401, Vikas Shopper, Vraj Chowk Road, Opp. Rushikesh Residency, Sarthana Jakatnaka, Varaccha Road, Surat – 395006</p>
-                  <p style={{ fontSize: 11, color: "#0a4d8c", fontWeight: 700, margin: "3px 0 0" }}>GST No. 24AAMCT7058C1Z9</p>
-                  <p style={{ fontSize: 10, color: "#666", margin: 0 }}>www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; info@trilokinfratech.com</p>
+                <div style={{ flex: 1, textAlign: "right" }}>
+                  <p style={{ fontSize: 11, color: "#444", margin: 0, lineHeight: 1.7 }}>401, Vikas Shopper, Vraj Chowk Road,<br/>Opp. Rushikesh Residency, Sarthana Jakatnaka,<br/>Varaccha Road, Surat – 395006</p>
+                  <p style={{ fontSize: 11, color: "#0a4d8c", fontWeight: 700, margin: "4px 0 0" }}>GST No. 24AAMCT7058C1Z9</p>
+                  <p style={{ fontSize: 10.5, color: "#444", margin: "3px 0 0" }}>+91 97265 81000 <span style={{ margin: "0 6px" }}>|</span> info@trilokinfratech.com <span style={{ margin: "0 6px" }}>|</span> www.trilokinfratech.com</p>
                 </div>
               </div>
 

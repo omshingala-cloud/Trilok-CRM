@@ -69,11 +69,12 @@ export const generateQuotationHTML = (q) => {
   .header{display:flex;align-items:center;gap:18px;padding-bottom:16px;border-bottom:2px solid #0a4d8c}
   .logo{width:140px;min-width:140px}
   .logo img{width:100%;height:auto}
-  .company-info{flex:1;text-align:center}
-  .company-info .tagline{font-size:10px;color:#0a4d8c;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px}
-  .company-info .addr{font-size:11px;color:#444;line-height:1.6}
-  .company-info .gst{font-size:11px;color:#0a4d8c;font-weight:700;margin-top:3px}
-  .company-info .web{font-size:10px;color:#666}
+  .company-info{flex:1;text-align:right}
+  .company-info .addr{font-size:11px;color:#444;line-height:1.7}
+  .company-info .gst{font-size:11px;color:#0a4d8c;font-weight:700;margin-top:4px}
+  .company-info .contact-row{font-size:10.5px;color:#444;margin-top:3px}
+  .company-info .contact-row span{margin:0 6px}
+  .company-info .contact-row a{color:#0a4d8c;text-decoration:none;font-weight:600}
 
   /* ── Title banner ── */
   .title-bar{background:#0a4d8c;color:#fff;text-align:center;padding:10px 0;margin:16px 0 14px;border-radius:4px;font-size:18px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
@@ -143,10 +144,9 @@ export const generateQuotationHTML = (q) => {
 <div class="header">
   <div class="logo"><img src="${TRILOK_LOGO}" alt="Trilok Infratech Pvt Ltd" /></div>
   <div class="company-info">
-    <p class="tagline">Mfg. of U Shape Drain, Cable Trench, Box Culvert &amp; All Customized Precast Products</p>
-    <p class="addr">401, Vikas Shopper, Vraj Chowk Road, Opp. Rushikesh Residency,<br/>Sarthana Jakatnaka, Varaccha Road, Surat &ndash; 395006</p>
+    <p class="addr">401, Vikas Shopper, Vraj Chowk Road,<br/>Opp. Rushikesh Residency, Sarthana Jakatnaka,<br/>Varaccha Road, Surat &ndash; 395006</p>
     <p class="gst">GST No. 24AAMCT7058C1Z9</p>
-    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; info@trilokinfratech.com</p>
+    <p class="contact-row"><a href="tel:+919726581000">+91 97265 81000</a><span>|</span><a href="mailto:info@trilokinfratech.com">info@trilokinfratech.com</a><span>|</span><a href="https://www.trilokinfratech.com">www.trilokinfratech.com</a></p>
   </div>
 </div>
 

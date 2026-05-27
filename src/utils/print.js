@@ -146,7 +146,7 @@ export const generateQuotationHTML = (q) => {
   <div class="company-info">
     <p class="addr">401, Vikas Shopper, Vraj Chowk Road,<br/>Opp. Rushikesh Residency, Sarthana Jakatnaka,<br/>Varaccha Road, Surat &ndash; 395006</p>
     <p class="gst">GST No. 24AAMCT7058C1Z9</p>
-    <p class="contact-row"><a href="tel:+919726581000">+91 97265 81000</a><span>|</span><a href="mailto:info@trilokinfratech.com">info@trilokinfratech.com</a><span>|</span><a href="https://www.trilokinfratech.com">www.trilokinfratech.com</a></p>
+    <p class="contact-row"><a href="tel:+919726581000">+91 97265 81000</a><span>|</span><a href="mailto:sales@trilokinfratech.com">sales@trilokinfratech.com</a><span>|</span><a href="https://www.trilokinfratech.com">www.trilokinfratech.com</a></p>
   </div>
 </div>
 
@@ -269,7 +269,7 @@ export const generateInvoiceHTML = (p) => {
     <img src="${TRILOK_LOGO}" alt="Trilok Infratech" style="height:60px;width:auto;margin-bottom:6px" />
     <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
     <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
-    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
+    <p>Phone: +91 97265 81000 | Email: sales@trilokinfratech.com | www.trilokinfratech.com</p>
   </div>
   <div class="inv-info">
     <h2>TAX INVOICE</h2>
@@ -389,7 +389,7 @@ export const generateSOHTML = (so) => {
     <p class="tagline">Mfg. of U Shape Drain, Cable Trench, Box Culvert &amp; All Customized Precast Products</p>
     <p class="addr">401, Vikas Shopper, Vraj Chowk Road, Opp. Rushikesh Residency,<br/>Sarthana Jakatnaka, Varaccha Road, Surat &ndash; 395006</p>
     <p class="gst">GST No. 24AAMCT7058C1Z9</p>
-    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; info@trilokinfratech.com</p>
+    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; sales@trilokinfratech.com</p>
   </div>
 </div>
 
@@ -552,7 +552,7 @@ export const generatePOHTML = (order, meta, linkedSO) => {
     <p class="tagline">Mfg. of U Shape Drain, Cable Trench, Box Culvert &amp; All Customized Precast Products</p>
     <p class="addr">401, Vikas Shopper, Vraj Chowk Road, Opp. Rushikesh Residency,<br/>Sarthana Jakatnaka, Varaccha Road, Surat &ndash; 395006</p>
     <p class="gst">GST No. 24AAMCT7058C1Z9</p>
-    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; info@trilokinfratech.com</p>
+    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; sales@trilokinfratech.com</p>
   </div>
 </div>
 

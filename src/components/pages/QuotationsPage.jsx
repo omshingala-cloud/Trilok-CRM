@@ -358,7 +358,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                 <div style={{ flex: 1, textAlign: "right" }}>
                   <p style={{ fontSize: 11, color: "#444", margin: 0, lineHeight: 1.7 }}>401, Vikas Shopper, Vraj Chowk Road,<br/>Opp. Rushikesh Residency, Sarthana Jakatnaka,<br/>Varaccha Road, Surat – 395006</p>
                   <p style={{ fontSize: 11, color: "#0a4d8c", fontWeight: 700, margin: "4px 0 0" }}>GST No. 24AAMCT7058C1Z9</p>
-                  <p style={{ fontSize: 10.5, color: "#444", margin: "3px 0 0" }}>+91 97265 81000 <span style={{ margin: "0 6px" }}>|</span> info@trilokinfratech.com <span style={{ margin: "0 6px" }}>|</span> www.trilokinfratech.com</p>
+                  <p style={{ fontSize: 10.5, color: "#444", margin: "3px 0 0" }}>+91 97265 81000 <span style={{ margin: "0 6px" }}>|</span> sales@trilokinfratech.com <span style={{ margin: "0 6px" }}>|</span> www.trilokinfratech.com</p>
                 </div>
               </div>
 

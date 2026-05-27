@@ -2182,7 +2182,7 @@ const generateInvoiceHTML = (p) => {
     <h1>TRILOK INFRATECH</h1>
     <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
     <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
-    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
+    <p>Phone: +91 97265 81000 | Email: sales@trilokinfratech.com | www.trilokinfratech.com</p>
   </div>
   <div class="inv-info">
     <h2>TAX INVOICE</h2>
@@ -2264,7 +2264,7 @@ const generateSOHTML = (so) => {
     <h1>TRILOK INFRATECH</h1>
     <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
     <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
-    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
+    <p>Phone: +91 97265 81000 | Email: sales@trilokinfratech.com | www.trilokinfratech.com</p>
   </div>
   <div class="so-info">
     <h2>SALES ORDER</h2>
@@ -2351,7 +2351,7 @@ const generatePOHTML = (order, meta, linkedSO) => {
     <h1>TRILOK INFRATECH</h1>
     <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
     <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
-    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
+    <p>Phone: +91 97265 81000 | Email: sales@trilokinfratech.com | www.trilokinfratech.com</p>
   </div>
   <div class="po-info">
     <h2>PURCHASE ORDER</h2>
@@ -2721,7 +2721,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                 <div style={{ flex: 1, textAlign: "right" }}>
                   <p style={{ fontSize: 11, color: "#444", margin: 0, lineHeight: 1.7 }}>401, Vikas Shopper, Vraj Chowk Road,<br/>Opp. Rushikesh Residency, Sarthana Jakatnaka,<br/>Varaccha Road, Surat – 395006</p>
                   <p style={{ fontSize: 11, color: "#0a4d8c", fontWeight: 700, margin: "4px 0 0" }}>GST No. 24AAMCT7058C1Z9</p>
-                  <p style={{ fontSize: 10.5, color: "#444", margin: "3px 0 0" }}>+91 97265 81000 <span style={{ margin: "0 6px" }}>|</span> info@trilokinfratech.com <span style={{ margin: "0 6px" }}>|</span> www.trilokinfratech.com</p>
+                  <p style={{ fontSize: 10.5, color: "#444", margin: "3px 0 0" }}>+91 97265 81000 <span style={{ margin: "0 6px" }}>|</span> sales@trilokinfratech.com <span style={{ margin: "0 6px" }}>|</span> www.trilokinfratech.com</p>
                 </div>
               </div>
 
@@ -2928,7 +2928,7 @@ const Payments = ({ payments }) => {
                 <h2 style={{ color: "#1a6fb5", fontSize: 22, margin: "0 0 2px" }}>TRILOK INFRATECH</h2>
                 <p style={{ fontSize: 11, color: "#555", margin: 0 }}>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Precast Products</p>
                 <p style={{ fontSize: 11, color: "#555", margin: 0 }}>Survey No. 18, Nh-8, Kamrej, Surat, Gujarat - 394150</p>
-                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>+91 97265 81000 | info@trilokinfratech.com</p>
+                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>+91 97265 81000 | sales@trilokinfratech.com</p>
               </div>
               <div style={{ textAlign: "right" }}>
                 <h3 style={{ color: "#1a6fb5", fontSize: 16, margin: "0 0 6px" }}>TAX INVOICE</h3>
@@ -7565,7 +7565,7 @@ const SettingsPage = ({ aiProps }) => {
               <Input label="GST Number" value={companyProfile.gst} onChange={e => setCompanyProfile(p => ({ ...p, gst: e.target.value }))} placeholder="e.g. 24AAACT1234F1ZH" />
               <Input label="Phone" value={companyProfile.phone} onChange={e => setCompanyProfile(p => ({ ...p, phone: e.target.value }))} placeholder="+91 97265 81000" />
             </div>
-            <Input label="Email" value={companyProfile.email} onChange={e => setCompanyProfile(p => ({ ...p, email: e.target.value }))} placeholder="info@trilokinfratech.com" />
+            <Input label="Email" value={companyProfile.email} onChange={e => setCompanyProfile(p => ({ ...p, email: e.target.value }))} placeholder="sales@trilokinfratech.com" />
             <div>
               <label style={{ display: "block", color: T.muted, fontSize: 11, fontWeight: 600, marginBottom: 6 }}>Company Logo</label>
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -9390,7 +9390,7 @@ function AppMain() {
         {/* Company Info */}
         <div style={{ padding: "12px 16px", borderTop: `1px solid ${T.border}`, display: isTablet ? "none" : "block" }}>
           <p style={{ color: T.muted, fontSize: 10, margin: "0 0 6px" }}>📞 +91 97265 81000</p>
-          <p style={{ color: T.muted, fontSize: 10, margin: "0 0 6px" }}>📧 info@trilokinfratech.com</p>
+          <p style={{ color: T.muted, fontSize: 10, margin: "0 0 6px" }}>📧 sales@trilokinfratech.com</p>
           <p style={{ color: T.muted, fontSize: 10, margin: 0 }}>🌐 www.trilokinfratech.com</p>
         </div>
       </nav>

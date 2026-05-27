@@ -10,6 +10,7 @@ import { DEFAULT_PRODUCT_LIST } from "../../data/products-catalog.js";
 import { fmt, getSalesTeam, exportCSV } from "../../utils/helpers.js";
 import { numberToWords, generateQuotationHTML, printDocument } from "../../utils/print.js";
 import { fmtINR } from "../../utils/format.js";
+import { TRILOK_LOGO } from "../../assets/logo.js";
 
 /**
  * Generates the next sequential quotation number using a persisted counter.
@@ -330,60 +331,89 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
       {/* View Modal (print-ready) */}
       {viewQ && (
         <div role="dialog" aria-label="View quotation" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }}>
-          <div style={{ background: "#fff", borderRadius: 12, width: 750, maxHeight: "90vh", overflow: "auto", padding: 36, color: "#222" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "3px solid #1a6fb5", paddingBottom: 14, marginBottom: 20 }}>
-              <div>
-                <h2 style={{ color: "#1a6fb5", fontSize: 22, margin: "0 0 2px" }}>TRILOK INFRATECH</h2>
-                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Precast Products</p>
-                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>Survey No. 18, Nh-8, Kamrej, Surat, Gujarat - 394150</p>
-                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>+91 97265 81000 | info@trilokinfratech.com</p>
+          <div style={{ background: "#fff", borderRadius: 12, width: 780, maxHeight: "90vh", overflow: "auto", color: "#1a1d23" }}>
+            {/* Accent bar */}
+            <div style={{ height: 6, borderRadius: "12px 12px 0 0", background: "linear-gradient(90deg,#0a4d8c 0%,#1a8cff 50%,#00b8d4 100%)" }} />
+            <div style={{ padding: "28px 36px 24px" }}>
+              {/* Header */}
+              <div style={{ display: "flex", alignItems: "center", gap: 18, paddingBottom: 16, borderBottom: "2px solid #0a4d8c" }}>
+                <img src={TRILOK_LOGO} alt="Trilok Infratech" style={{ width: 140, height: "auto" }} />
+                <div style={{ flex: 1, textAlign: "center" }}>
+                  <p style={{ fontSize: 10, color: "#0a4d8c", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.8, margin: "0 0 4px" }}>Mfg. of U Shape Drain, Cable Trench, Box Culvert &amp; All Customized Precast Products</p>
+                  <p style={{ fontSize: 11, color: "#444", margin: 0, lineHeight: 1.6 }}>401, Vikas Shopper, Vraj Chowk Road, Opp. Rushikesh Residency, Sarthana Jakatnaka, Varaccha Road, Surat – 395006</p>
+                  <p style={{ fontSize: 11, color: "#0a4d8c", fontWeight: 700, margin: "3px 0 0" }}>GST No. 24AAMCT7058C1Z9</p>
+                  <p style={{ fontSize: 10, color: "#666", margin: 0 }}>www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; info@trilokinfratech.com</p>
+                </div>
               </div>
-              <div style={{ textAlign: "right" }}>
-                <h3 style={{ color: "#1a6fb5", fontSize: 16, margin: "0 0 6px" }}>QUOTATION</h3>
-                <p style={{ fontSize: 12, margin: 0 }}><strong>Quote No:</strong> {viewQ.id}</p>
-                <p style={{ fontSize: 12, margin: 0 }}><strong>Date:</strong> {viewQ.date}</p>
-                <p style={{ fontSize: 12, margin: 0 }}><strong>Valid Till:</strong> {viewQ.validTill}</p>
+
+              {/* Title */}
+              <div style={{ background: "#0a4d8c", color: "#fff", textAlign: "center", padding: "10px 0", margin: "16px 0 14px", borderRadius: 4, fontSize: 18, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" }}>Sales Quotation</div>
+
+              {/* Meta row */}
+              <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
+                <div style={{ flex: 1, background: "#f7f9fc", border: "1px solid #dce3ed", borderRadius: 6, padding: "12px 16px" }}>
+                  <p style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: 1, color: "#0a4d8c", fontWeight: 700, margin: "0 0 8px", borderBottom: "1px solid #dce3ed", paddingBottom: 4 }}>Quotation Details</p>
+                  <p style={{ fontSize: 12, margin: "3px 0" }}><strong>Quotation No :</strong> {viewQ.id}</p>
+                  <p style={{ fontSize: 12, margin: "3px 0" }}><strong>Date :</strong> {viewQ.date}</p>
+                  {viewQ.validTill && <p style={{ fontSize: 12, margin: "3px 0" }}><strong>Valid Till :</strong> {viewQ.validTill}</p>}
+                </div>
+                <div style={{ flex: 1, background: "#f7f9fc", border: "1px solid #dce3ed", borderRadius: 6, padding: "12px 16px" }}>
+                  <p style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: 1, color: "#0a4d8c", fontWeight: 700, margin: "0 0 8px", borderBottom: "1px solid #dce3ed", paddingBottom: 4 }}>Client Details</p>
+                  <p style={{ fontSize: 12, margin: "3px 0" }}><strong>To :</strong> {viewQ.company}</p>
+                  {viewQ.location && <p style={{ fontSize: 12, margin: "3px 0", color: "#555" }}>Location: {viewQ.location}</p>}
+                  {viewQ.contact && <p style={{ fontSize: 12, margin: "3px 0", color: "#555" }}>{viewQ.contact}</p>}
+                  {viewQ.phone && <p style={{ fontSize: 12, margin: "3px 0", color: "#555" }}>{viewQ.phone} {viewQ.email ? `| ${viewQ.email}` : ""}</p>}
+                </div>
               </div>
-            </div>
-            <div style={{ marginBottom: 16 }}>
-              <p style={{ fontSize: 13, color: "#1a6fb5", fontWeight: 700, borderBottom: "1px solid #ddd", paddingBottom: 4, marginBottom: 6 }}>Bill To</p>
-              <p style={{ fontWeight: 700, fontSize: 14, margin: "0 0 2px" }}>{viewQ.company}</p>
-              {viewQ.location && <p style={{ fontSize: 12, margin: 0, color: "#555" }}>Location: {viewQ.location}</p>}
-              {viewQ.contact && <p style={{ fontSize: 12, margin: 0, color: "#555" }}>{viewQ.contact}</p>}
-              {viewQ.phone && <p style={{ fontSize: 12, margin: 0, color: "#555" }}>{viewQ.phone} {viewQ.email ? `| ${viewQ.email}` : ""}</p>}
-            </div>
-            <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
-              <thead>
-                <tr style={{ background: "#1a6fb5" }}>
-                  {["Sr.", "Description", "Unit", "Selling Price", "Quantity", "Total"].map(h => (
-                    <th key={h} style={{ padding: "8px 10px", color: "#fff", fontSize: 11, textAlign: "left" }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {(viewQ.items || []).map((it, idx) => (
-                  <tr key={idx} style={{ borderBottom: "1px solid #e0e0e0" }}>
-                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{idx + 1}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600 }}>{it.product || "—"}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{it.unit || "RMTR"}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{fmtINR(it.rate)}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12 }}>{it.qty}</td>
-                    <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 700 }}>{fmtINR((it.qty || 0) * (it.rate || 0))}</td>
+
+              {/* Items table */}
+              <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 0, border: "1px solid #c8d0da" }}>
+                <thead>
+                  <tr style={{ background: "#0a4d8c" }}>
+                    {[{ l: "Sr.", w: 34 }, { l: "Description", w: null }, { l: "Unit", w: 60 }, { l: "Rate", w: 100 }, { l: "Qty", w: 80 }, { l: "Amount", w: 120 }].map(h => (
+                      <th key={h.l} style={{ padding: "9px 10px", color: "#fff", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, textAlign: h.l === "Description" ? "left" : "center", width: h.w || "auto", border: "1px solid #08406f" }}>{h.l}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <div style={{ textAlign: "right", marginBottom: 14 }}>
-              <p style={{ fontSize: 12 }}>Net Price without TAX: <strong>{fmtINR(viewQ.subtotal || 0)}</strong></p>
-              <p style={{ fontSize: 12 }}>Tax {viewQ.gstPercent || 18}%: <strong>{fmtINR(viewQ.gstAmount || 0)}</strong></p>
-              <p style={{ fontSize: 14, fontWeight: 700, color: "#1a6fb5", borderTop: "2px solid #1a6fb5", display: "inline-block", paddingTop: 4 }}>Grand Total: {fmtINR(viewQ.grandTotal || 0)}</p>
-            </div>
-            <div style={{ background: "#f5f8fc", padding: "10px 14px", borderRadius: 4, fontSize: 12, marginBottom: 18 }}>
-              <strong>Amount in Words:</strong> {numberToWords(viewQ.grandTotal || 0)}
-            </div>
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 16 }}>
-              <button onClick={() => setViewQ(null)} style={{ padding: "8px 18px", borderRadius: 6, border: "1px solid #ddd", background: "#f5f5f5", cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>Close</button>
-              <button onClick={() => printDocument(generateQuotationHTML(viewQ))} style={{ padding: "8px 18px", borderRadius: 6, border: "none", background: "#1a6fb5", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}><FileText size={14} /> Print / Save PDF</button>
+                </thead>
+                <tbody>
+                  {(viewQ.items || []).map((it, idx) => (
+                    <tr key={idx} style={{ background: idx % 2 === 1 ? "#f4f7fb" : "#fff" }}>
+                      <td style={{ padding: "9px 10px", fontSize: 11.5, textAlign: "center", border: "1px solid #dce3ed" }}>{idx + 1}</td>
+                      <td style={{ padding: "9px 10px", fontSize: 11.5, fontWeight: 600, border: "1px solid #dce3ed" }}>{it.product || "—"}</td>
+                      <td style={{ padding: "9px 10px", fontSize: 11.5, textAlign: "center", border: "1px solid #dce3ed" }}>{it.unit || "RMTR"}</td>
+                      <td style={{ padding: "9px 10px", fontSize: 11.5, textAlign: "right", border: "1px solid #dce3ed", fontVariantNumeric: "tabular-nums" }}>{fmtINR(it.rate)}</td>
+                      <td style={{ padding: "9px 10px", fontSize: 11.5, textAlign: "right", border: "1px solid #dce3ed", fontVariantNumeric: "tabular-nums" }}>{it.qty}</td>
+                      <td style={{ padding: "9px 10px", fontSize: 11.5, textAlign: "right", fontWeight: 700, border: "1px solid #dce3ed", fontVariantNumeric: "tabular-nums" }}>{fmtINR((it.qty || 0) * (it.rate || 0))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* Totals */}
+              <table style={{ width: "100%", borderCollapse: "collapse", border: "1px solid #c8d0da", borderTop: "none" }}>
+                <tbody>
+                  <tr><td style={{ textAlign: "right", padding: "8px 10px", fontSize: 12, color: "#555", width: "75%", border: "1px solid #dce3ed" }}>Net Price without TAX</td><td style={{ textAlign: "right", padding: "8px 10px", fontSize: 12, fontWeight: 700, border: "1px solid #dce3ed", fontVariantNumeric: "tabular-nums" }}>{fmtINR(viewQ.subtotal || 0)}</td></tr>
+                  <tr><td style={{ textAlign: "right", padding: "8px 10px", fontSize: 12, color: "#555", border: "1px solid #dce3ed" }}>GST @ {viewQ.gstPercent || 18}%</td><td style={{ textAlign: "right", padding: "8px 10px", fontSize: 12, fontWeight: 700, border: "1px solid #dce3ed", fontVariantNumeric: "tabular-nums" }}>{fmtINR(viewQ.gstAmount || 0)}</td></tr>
+                  <tr style={{ background: "#0a4d8c" }}><td style={{ textAlign: "right", padding: "8px 10px", fontSize: 13, fontWeight: 800, color: "#d0e3ff", border: "1px solid #08406f" }}>Grand Total</td><td style={{ textAlign: "right", padding: "8px 10px", fontSize: 13, fontWeight: 800, color: "#fff", border: "1px solid #08406f", fontVariantNumeric: "tabular-nums" }}>{fmtINR(viewQ.grandTotal || 0)}</td></tr>
+                </tbody>
+              </table>
+
+              {/* Amount in words */}
+              <div style={{ background: "#f0f6ff", border: "1px solid #b8d4f5", borderRadius: 4, padding: "8px 14px", margin: "12px 0", fontSize: 11, color: "#0a4d8c" }}>
+                <strong style={{ color: "#08406f" }}>Amount in Words:</strong> {numberToWords(viewQ.grandTotal || 0)}
+              </div>
+
+              {/* Footer bar */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "2px solid #0a4d8c", paddingTop: 10, marginTop: 16, fontSize: 9, color: "#888" }}>
+                <span>Trilok Infratech Pvt Ltd &bull; Survey No. 18, NH 8 To Velanja Road, Antroli &bull; 394150 Surat &bull; Gujarat</span>
+                <span style={{ color: "#0a4d8c", fontWeight: 700 }}>Smart Concrete &bull; An ISO 9001:2015 Certified Company</span>
+              </div>
+
+              {/* Actions */}
+              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 20 }}>
+                <button onClick={() => setViewQ(null)} style={{ padding: "8px 18px", borderRadius: 6, border: "1px solid #ddd", background: "#f5f5f5", cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>Close</button>
+                <button onClick={() => printDocument(generateQuotationHTML(viewQ))} style={{ padding: "8px 18px", borderRadius: 6, border: "none", background: "#0a4d8c", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}><FileText size={14} /> Print / Save PDF</button>
+              </div>
             </div>
           </div>
         </div>

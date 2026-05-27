@@ -2,6 +2,7 @@ import { lsGet } from "./storage.js";
 import { fmtINR } from "./format.js";
 import { LS_KEYS, DEFAULT_TERMS, PRINT_DELAY_MS } from "../constants.js";
 import { getLeadProducts } from "./lead-helpers.js";
+import { TRILOK_LOGO } from "../assets/logo.js";
 
 /**
  * Opens a full HTML document in a new browser window and triggers the print dialog.
@@ -53,7 +54,7 @@ export const generateQuotationHTML = (q) => {
   .header{display:flex;align-items:center;gap:20px;margin-bottom:6px}
   .logo-box{width:120px;min-width:120px}
   .logo-box img{width:100%;height:auto}
-  .logo-placeholder{width:110px;height:60px;background:#c41e1e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:11px;border-radius:4px;text-align:center;line-height:1.2}
+  .logo-placeholder{display:none}
   .addr-block{text-align:center;flex:1;font-size:12px;color:#333;line-height:1.5}
   .addr-block p{margin:0}
   .title{text-align:center;color:#c41e1e;font-size:22px;font-weight:bold;margin:16px 0 10px;font-family:Georgia,serif}
@@ -83,7 +84,7 @@ export const generateQuotationHTML = (q) => {
   @media print{body{padding:20px 30px}button{display:none!important}}
 </style></head><body>
 <div class="header">
-  <div class="logo-box"><div class="logo-placeholder">TRILOK<br/>INFRATECH PVT LTD<br/><span style="font-size:8px">FUTURE OF BHARAT</span></div></div>
+  <div class="logo-box"><img src="${TRILOK_LOGO}" alt="Trilok Infratech" style="width:100%;height:auto" /></div>
   <div class="addr-block">
     <p>401, Vikas Shopper, Vraj Chowk Road,</p>
     <p>Opposite Rushikesh Residency, Sarthana Jakatnaka,</p>
@@ -164,7 +165,7 @@ export const generateInvoiceHTML = (p) => {
 </style></head><body>
 <div class="header">
   <div class="logo-area">
-    <h1>TRILOK INFRATECH</h1>
+    <img src="${TRILOK_LOGO}" alt="Trilok Infratech" style="height:60px;width:auto;margin-bottom:6px" />
     <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
     <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
     <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
@@ -246,7 +247,7 @@ export const generateSOHTML = (so) => {
 </style></head><body>
 <div class="header">
   <div class="logo-area">
-    <h1>TRILOK INFRATECH</h1>
+    <img src="${TRILOK_LOGO}" alt="Trilok Infratech" style="height:60px;width:auto;margin-bottom:6px" />
     <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
     <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
     <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
@@ -333,7 +334,7 @@ export const generatePOHTML = (order, meta, linkedSO) => {
 </style></head><body>
 <div class="header">
   <div class="logo-area">
-    <h1>TRILOK INFRATECH</h1>
+    <img src="${TRILOK_LOGO}" alt="Trilok Infratech" style="height:60px;width:auto;margin-bottom:6px" />
     <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
     <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
     <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>

@@ -85,7 +85,6 @@ const SalesOrdersPage = ({ leads, quotations }) => {
       opportunityId: "", quotationId: "", organizationId: "",
       poNumber: "", poDate: "", deliveryDate: "", paymentTerms: "",
       notes: "", paidAmount: 0,
-      termsConditions: (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).salesOrder || DEFAULT_TERMS.salesOrder).join("\n"),
     });
     setShowModal(true);
   };
@@ -351,12 +350,8 @@ const SalesOrdersPage = ({ leads, quotations }) => {
                 <Input label="Notes" value={form.notes || ""} onChange={e => f("notes", e.target.value)} placeholder="Additional details..." />
               </div>
 
-              {/* Terms & Conditions */}
-              <div style={{ marginTop: 10 }}>
-                <p style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 6px" }}>Terms & Conditions</p>
-                <textarea value={form.termsConditions || ""} onChange={e => f("termsConditions", e.target.value)} rows={5} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", resize: "vertical" }} placeholder="One term per line..." />
-                <p style={{ color: T.muted, fontSize: 10, margin: "4px 0 0" }}>Auto-populated from Settings → Terms & Conditions. Edit per-order if needed.</p>
-              </div>
+              {/* Terms info */}
+              <p style={{ color: T.muted, fontSize: 11, marginTop: 10, fontStyle: "italic" }}>Terms & Conditions are managed from Settings → Terms & Conditions and auto-applied to all Sales Orders.</p>
 
               {/* Linked records info */}
               {(form.opportunityId || form.quotationId || form.organizationId) && (

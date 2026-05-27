@@ -315,82 +315,161 @@ export const generateSOHTML = (so) => {
   const discounted = subtotal - discountAmt;
   const gstAmount = so.gstAmount || Math.round(discounted * gstPercent / 100);
   const grandTotal = so.grandTotal || (discounted + gstAmount);
-  const itemRows = items.map((it, i) => `<tr><td>${i + 1}</td><td>${it.product || "—"}</td><td>${it.qty}</td><td>${fmtINR(it.rate)}</td><td>${fmtINR((it.qty || 0) * (it.rate || 0))}</td></tr>`).join("");
-  const tc = so.termsConditions ? so.termsConditions.split("\n").filter(t => t.trim()) : (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).salesOrder || DEFAULT_TERMS.salesOrder);
-  return `<!DOCTYPE html><html><head><title>Sales Order ${so.soNumber}</title>
+  const itemRows = items.map((it, i) => {
+    const amt = (it.qty || 0) * (it.rate || 0);
+    const stripe = i % 2 === 0 ? "" : ' class="stripe"';
+    return `<tr${stripe}><td class="c">${i + 1}</td><td class="desc">${it.product || "—"}</td><td class="c">${it.unit || "RMTR"}</td><td class="r">${Number(it.rate).toFixed(2)} ₹</td><td class="r">${Number(it.qty).toFixed(2)}</td><td class="r bold">${Number(amt).toFixed(2)} ₹</td></tr>`;
+  }).join("");
+  const tc = (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).salesOrder || DEFAULT_TERMS.salesOrder).filter(t => t.trim());
+  const dateFormatted = so.createdDate ? new Date(so.createdDate).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+  const wordsStr = numberToWords(grandTotal);
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Sales Order ${so.soNumber}</title>
 <style>
+  @page{size:A4;margin:0}
   *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:Arial,Helvetica,sans-serif;color:#222;padding:30px 40px;font-size:13px;line-height:1.5}
-  .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1a6fb5;padding-bottom:14px;margin-bottom:20px}
-  .logo-area h1{color:#1a6fb5;font-size:22px;margin-bottom:2px}
-  .logo-area p{font-size:11px;color:#555}
-  .so-info{text-align:right;font-size:12px}
-  .so-info h2{color:#1a6fb5;font-size:16px;margin-bottom:6px}
-  .section{margin-bottom:18px}
-  .section h3{font-size:13px;color:#1a6fb5;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:8px}
-  table{width:100%;border-collapse:collapse;margin-bottom:14px}
-  th{background:#1a6fb5;color:#fff;padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase}
-  td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px}
-  .totals{text-align:right;margin-top:8px}
-  .totals td{border:none;padding:4px 10px;font-size:12px}
-  .totals .grand{font-size:14px;font-weight:bold;color:#1a6fb5;border-top:2px solid #1a6fb5}
-  .totals .disc{color:#e65100}
-  .words{background:#f5f8fc;padding:10px 14px;border-radius:4px;font-size:12px;margin-bottom:18px}
-  .terms{font-size:11px;color:#555}
-  .terms li{margin-bottom:3px}
-  .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:14px}
-  .meta-grid p{margin:0}
-  .meta-grid strong{color:#1a6fb5}
-  .footer{border-top:2px solid #1a6fb5;padding-top:12px;margin-top:30px;display:flex;justify-content:space-between;font-size:11px;color:#555}
-  .stamp{text-align:right;padding-top:40px}
-  .stamp p{border-top:1px solid #333;display:inline-block;padding-top:4px;font-weight:bold;color:#222}
-  @media print{body{padding:20px 30px}button{display:none!important}}
+  body{font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#1a1d23;font-size:12px;line-height:1.5;padding:0;background:#fff}
+  .accent-bar{height:6px;background:linear-gradient(90deg,#0a4d8c 0%,#1a8cff 50%,#00b8d4 100%)}
+  .page{padding:28px 36px 20px}
+  .header{display:flex;align-items:center;gap:18px;padding-bottom:16px;border-bottom:2px solid #0a4d8c}
+  .logo{width:140px;min-width:140px}
+  .logo img{width:100%;height:auto}
+  .company-info{flex:1;text-align:center}
+  .company-info .tagline{font-size:10px;color:#0a4d8c;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px}
+  .company-info .addr{font-size:11px;color:#444;line-height:1.6}
+  .company-info .gst{font-size:11px;color:#0a4d8c;font-weight:700;margin-top:3px}
+  .company-info .web{font-size:10px;color:#666}
+  .title-bar{background:#0a4d8c;color:#fff;text-align:center;padding:10px 0;margin:16px 0 14px;border-radius:4px;font-size:18px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+  .meta-row{display:flex;gap:16px;margin-bottom:16px}
+  .meta-box{flex:1;background:#f7f9fc;border:1px solid #dce3ed;border-radius:6px;padding:12px 16px}
+  .meta-box h4{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#0a4d8c;font-weight:700;margin-bottom:8px;border-bottom:1px solid #dce3ed;padding-bottom:4px}
+  .meta-box p{font-size:12px;margin:3px 0;color:#333}
+  .meta-box p strong{color:#1a1d23}
+  .items{width:100%;border-collapse:collapse;margin-bottom:0;border:1px solid #c8d0da}
+  .items th{background:#0a4d8c;color:#fff;padding:9px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;text-align:center;border:1px solid #08406f}
+  .items th.desc-col{text-align:left}
+  .items td{padding:9px 10px;font-size:11.5px;border:1px solid #dce3ed;vertical-align:middle}
+  .items .c{text-align:center}
+  .items .r{text-align:right;font-variant-numeric:tabular-nums}
+  .items .desc{font-weight:600;color:#1a1d23}
+  .items .bold{font-weight:700}
+  .items .stripe td{background:#f4f7fb}
+  .totals{width:100%;border-collapse:collapse;border:1px solid #c8d0da;border-top:none}
+  .totals td{padding:8px 10px;font-size:12px;border:1px solid #dce3ed}
+  .totals .lbl{text-align:right;color:#555;width:75%}
+  .totals .val{text-align:right;font-weight:700;width:25%;font-variant-numeric:tabular-nums;color:#1a1d23}
+  .totals .disc td{color:#e65100}
+  .totals .grand td{background:#0a4d8c;color:#fff;font-size:13px;font-weight:800;border-color:#08406f}
+  .totals .grand .lbl{color:#d0e3ff}
+  .words{background:#f0f6ff;border:1px solid #b8d4f5;border-radius:4px;padding:8px 14px;margin:12px 0;font-size:11px;color:#0a4d8c}
+  .words strong{color:#08406f}
+  .terms{margin-top:20px;page-break-inside:avoid}
+  .terms h3{font-size:12px;font-weight:700;color:#0a4d8c;border-bottom:1px solid #dce3ed;padding-bottom:4px;margin-bottom:10px}
+  .terms ul{padding-left:20px;font-size:11px;color:#444;line-height:1.65;list-style-type:disc;margin:0}
+  .terms ul li{margin-bottom:3px}
+  .terms ul li::marker{color:#0a4d8c}
+  .closing{margin-top:16px;font-size:11px;color:#555;font-style:italic;line-height:1.5}
+  .sig{display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;page-break-inside:avoid}
+  .sig-left{font-size:12px;color:#333}
+  .sig-left p{margin:2px 0}
+  .sig-right{text-align:right}
+  .sig-right .company{font-size:12px;font-weight:600;color:#1a1d23}
+  .sig-right .line{margin-top:50px;border-top:1px solid #333;display:inline-block;padding-top:4px;font-size:11px;color:#555}
+  .page-footer{margin-top:30px;border-top:2px solid #0a4d8c;padding-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#888}
+  .page-footer .iso{color:#0a4d8c;font-weight:700;font-size:9px}
+  @media print{body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}button{display:none!important}.page{padding:20px 30px 16px}}
 </style></head><body>
+<div class="accent-bar"></div>
+<div class="page">
+
+<!-- Header -->
 <div class="header">
-  <div class="logo-area">
-    <img src="${TRILOK_LOGO}" alt="Trilok Infratech" style="height:60px;width:auto;margin-bottom:6px" />
-    <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
-    <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
-    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
-  </div>
-  <div class="so-info">
-    <h2>SALES ORDER</h2>
-    <p><strong>SO No:</strong> ${so.soNumber}</p>
-    <p><strong>Date:</strong> ${so.createdDate}</p>
-    <p><strong>Status:</strong> ${so.status}</p>
-    ${so.poNumber ? `<p><strong>PO No:</strong> ${so.poNumber}</p>` : ""}
-    ${so.deliveryDate ? `<p><strong>Delivery:</strong> ${so.deliveryDate}</p>` : ""}
+  <div class="logo"><img src="${TRILOK_LOGO}" alt="Trilok Infratech Pvt Ltd" /></div>
+  <div class="company-info">
+    <p class="tagline">Mfg. of U Shape Drain, Cable Trench, Box Culvert &amp; All Customized Precast Products</p>
+    <p class="addr">401, Vikas Shopper, Vraj Chowk Road, Opp. Rushikesh Residency,<br/>Sarthana Jakatnaka, Varaccha Road, Surat &ndash; 395006</p>
+    <p class="gst">GST No. 24AAMCT7058C1Z9</p>
+    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; info@trilokinfratech.com</p>
   </div>
 </div>
-<div class="section">
-  <h3>Customer Details</h3>
-  <p><strong>${so.company}</strong></p>
-  ${so.contact ? `<p>${so.contact}</p>` : ""}
-  ${so.phone ? `<p>${so.phone}${so.email ? " | " + so.email : ""}</p>` : ""}
-  ${so.location ? `<p>${so.location}</p>` : ""}
+
+<!-- Title -->
+<div class="title-bar">Sales Order</div>
+
+<!-- Meta: SO info + Client info -->
+<div class="meta-row">
+  <div class="meta-box">
+    <h4>Order Details</h4>
+    <p><strong>SO No :</strong> ${so.soNumber}</p>
+    <p><strong>Date :</strong> ${dateFormatted}</p>
+    <p><strong>Status :</strong> ${so.status}</p>
+    ${so.poNumber ? `<p><strong>PO No :</strong> ${so.poNumber}</p>` : ""}
+    ${so.deliveryDate ? `<p><strong>Delivery Date :</strong> ${so.deliveryDate}</p>` : ""}
+    ${so.paymentTerms ? `<p><strong>Payment Terms :</strong> ${so.paymentTerms}</p>` : ""}
+  </div>
+  <div class="meta-box">
+    <h4>Customer Details</h4>
+    <p><strong>To :</strong> ${so.company}</p>
+    ${so.location ? `<p><strong>Location :</strong> ${so.location}</p>` : ""}
+    ${so.contact ? `<p><strong>Contact :</strong> ${so.contact}</p>` : ""}
+    ${so.phone ? `<p><strong>Phone :</strong> ${so.phone}</p>` : ""}
+    ${so.email ? `<p><strong>Email :</strong> ${so.email}</p>` : ""}
+  </div>
 </div>
-<div class="section">
-  <h3>Order Items</h3>
-  <table>
-    <thead><tr><th>Sr.</th><th>Product</th><th>Qty</th><th>Rate (₹)</th><th>Amount (₹)</th></tr></thead>
-    <tbody>${itemRows}</tbody>
-  </table>
-  <table class="totals">
-    <tr><td>Subtotal:</td><td>${fmtINR(subtotal)}</td></tr>
-    ${discountPct > 0 ? `<tr class="disc"><td>Discount (${discountPct}%):</td><td>-${fmtINR(discountAmt)}</td></tr>` : ""}
-    <tr><td>GST (${gstPercent}%):</td><td>${fmtINR(gstAmount)}</td></tr>
-    <tr class="grand"><td>Grand Total:</td><td>${fmtINR(grandTotal)}</td></tr>
-  </table>
+
+<!-- Items table -->
+<table class="items">
+  <thead>
+    <tr>
+      <th style="width:34px">Sr.</th>
+      <th class="desc-col">Description</th>
+      <th style="width:60px">Unit</th>
+      <th style="width:100px">Rate</th>
+      <th style="width:80px">Qty</th>
+      <th style="width:120px">Amount</th>
+    </tr>
+  </thead>
+  <tbody>${itemRows}</tbody>
+</table>
+
+<!-- Totals -->
+<table class="totals">
+  <tr><td class="lbl">Subtotal</td><td class="val">${Number(subtotal).toFixed(2)} ₹</td></tr>
+  ${discountPct > 0 ? `<tr class="disc"><td class="lbl">Discount (${discountPct}%)</td><td class="val">-${Number(discountAmt).toFixed(2)} ₹</td></tr>` : ""}
+  <tr><td class="lbl">GST @ ${Number(gstPercent).toFixed(1)}%</td><td class="val">${Number(gstAmount).toFixed(2)} ₹</td></tr>
+  <tr class="grand"><td class="lbl">Grand Total</td><td class="val">${Number(grandTotal).toFixed(2)} ₹</td></tr>
+</table>
+
+<!-- Amount in words -->
+<div class="words"><strong>Amount in Words:</strong> ${wordsStr}</div>
+
+<!-- Terms — always from Settings, bullet points -->
+<div class="terms">
+  <h3>Terms &amp; Conditions</h3>
+  ${tc.length ? `<ul>${tc.map(t => "<li>" + t + "</li>").join("")}</ul>` : ""}
 </div>
-<div class="words"><strong>Amount in Words:</strong> ${numberToWords(grandTotal)}</div>
-${so.paymentTerms ? `<div class="meta-grid"><p><strong>Payment Terms:</strong> ${so.paymentTerms}</p></div>` : ""}
-<div class="section">
-  <h3>Terms & Conditions</h3>
-  <ol class="terms">${tc.map(t => "<li>" + t + "</li>").join("")}</ol>
+
+<!-- Closing -->
+<p class="closing">We thank you for your valued order and assure you of our best services at all times.</p>
+
+<!-- Signature -->
+<div class="sig">
+  <div class="sig-left">
+    <p><strong>Customer Acceptance</strong></p>
+    <div style="margin-top:40px;border-top:1px solid #555;width:180px;padding-top:4px;font-size:11px;color:#555">Signature &amp; Stamp</div>
+  </div>
+  <div class="sig-right">
+    <p class="company">For Trilok Infratech Pvt Ltd.</p>
+    <p class="line">Authorized Signature</p>
+  </div>
 </div>
-<div class="footer">
-  <div><strong>Bank Details:</strong><br/>Trilok Infratech<br/>HDFC Bank, Surat</div>
-  <div class="stamp"><p>For Trilok Infratech<br/>Authorized Signatory</p></div>
+
+<!-- Footer -->
+<div class="page-footer">
+  <span>Trilok Infratech Pvt Ltd &bull; Survey No. 18, NH 8 To Velanja Road, Antroli &bull; 394150 Surat &bull; Gujarat</span>
+  <span class="iso">Smart Concrete &bull; An ISO 9001:2015 Certified Company</span>
+</div>
+
 </div>
 </body></html>`;
 };
@@ -401,88 +480,164 @@ export const generatePOHTML = (order, meta, linkedSO) => {
   const advance = meta.advanceAmount || 0;
   const pending = actual - advance;
   const poNumber = linkedSO?.poNumber || `PO-${order.id}`;
-  const itemRows = prods.map((p, i) => `<tr><td>${i + 1}</td><td>${p.product || "—"}</td><td>${p.size || "—"}</td><td>${p.qty || 0} ${order.products?.[0]?.unit || "RMT"}</td><td>${fmtINR(p.rate || 0)}</td><td>${fmtINR((p.qty || 0) * (p.rate || 0))}</td></tr>`).join("");
-  const tc = lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS);
-  const tcLines = tc.salesOrder || DEFAULT_TERMS.salesOrder;
-  return `<!DOCTYPE html><html><head><title>Purchase Order ${poNumber}</title>
+  const itemRows = prods.map((p, i) => {
+    const amt = (p.qty || 0) * (p.rate || 0);
+    const stripe = i % 2 === 0 ? "" : ' class="stripe"';
+    return `<tr${stripe}><td class="c">${i + 1}</td><td class="desc">${p.product || "—"}</td><td class="c">${p.size || "—"}</td><td class="c">${p.qty || 0} ${order.products?.[0]?.unit || "RMT"}</td><td class="r">${Number(p.rate || 0).toFixed(2)} ₹</td><td class="r bold">${Number(amt).toFixed(2)} ₹</td></tr>`;
+  }).join("");
+  const tc = (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).salesOrder || DEFAULT_TERMS.salesOrder).filter(t => t.trim());
+  const dateFormatted = (order.createdDate || new Date().toISOString().slice(0, 10));
+  const wordsStr = numberToWords(actual);
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Purchase Order ${poNumber}</title>
 <style>
+  @page{size:A4;margin:0}
   *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:Arial,Helvetica,sans-serif;color:#222;padding:30px 40px;font-size:13px;line-height:1.5}
-  .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1a6fb5;padding-bottom:14px;margin-bottom:20px}
-  .logo-area h1{color:#1a6fb5;font-size:22px;margin-bottom:2px}
-  .logo-area p{font-size:11px;color:#555}
-  .po-info{text-align:right;font-size:12px}
-  .po-info h2{color:#1a6fb5;font-size:16px;margin-bottom:6px}
-  .section{margin-bottom:18px}
-  .section h3{font-size:13px;color:#1a6fb5;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:8px}
-  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
-  .two-col .box{background:#f5f8fc;padding:12px 14px;border-radius:6px;font-size:12px}
-  .two-col .box h4{color:#1a6fb5;font-size:12px;margin-bottom:6px;text-transform:uppercase}
-  .two-col .box p{margin:2px 0}
-  table{width:100%;border-collapse:collapse;margin-bottom:14px}
-  th{background:#1a6fb5;color:#fff;padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase}
-  td{padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px}
-  .totals{text-align:right;margin-top:8px}
-  .totals td{border:none;padding:4px 10px;font-size:12px}
-  .totals .grand{font-size:14px;font-weight:bold;color:#1a6fb5;border-top:2px solid #1a6fb5}
-  .words{background:#f5f8fc;padding:10px 14px;border-radius:4px;font-size:12px;margin-bottom:18px}
-  .terms{font-size:11px;color:#555}
-  .terms li{margin-bottom:3px}
-  .footer{border-top:2px solid #1a6fb5;padding-top:12px;margin-top:30px;display:flex;justify-content:space-between;font-size:11px;color:#555}
-  .stamp{text-align:right;padding-top:40px}
-  .stamp p{border-top:1px solid #333;display:inline-block;padding-top:4px;font-weight:bold;color:#222}
-  @media print{body{padding:20px 30px}button{display:none!important}}
+  body{font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#1a1d23;font-size:12px;line-height:1.5;padding:0;background:#fff}
+  .accent-bar{height:6px;background:linear-gradient(90deg,#0a4d8c 0%,#1a8cff 50%,#00b8d4 100%)}
+  .page{padding:28px 36px 20px}
+  .header{display:flex;align-items:center;gap:18px;padding-bottom:16px;border-bottom:2px solid #0a4d8c}
+  .logo{width:140px;min-width:140px}
+  .logo img{width:100%;height:auto}
+  .company-info{flex:1;text-align:center}
+  .company-info .tagline{font-size:10px;color:#0a4d8c;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px}
+  .company-info .addr{font-size:11px;color:#444;line-height:1.6}
+  .company-info .gst{font-size:11px;color:#0a4d8c;font-weight:700;margin-top:3px}
+  .company-info .web{font-size:10px;color:#666}
+  .title-bar{background:#0a4d8c;color:#fff;text-align:center;padding:10px 0;margin:16px 0 14px;border-radius:4px;font-size:18px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+  .meta-row{display:flex;gap:16px;margin-bottom:16px}
+  .meta-box{flex:1;background:#f7f9fc;border:1px solid #dce3ed;border-radius:6px;padding:12px 16px}
+  .meta-box h4{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#0a4d8c;font-weight:700;margin-bottom:8px;border-bottom:1px solid #dce3ed;padding-bottom:4px}
+  .meta-box p{font-size:12px;margin:3px 0;color:#333}
+  .meta-box p strong{color:#1a1d23}
+  .items{width:100%;border-collapse:collapse;margin-bottom:0;border:1px solid #c8d0da}
+  .items th{background:#0a4d8c;color:#fff;padding:9px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;text-align:center;border:1px solid #08406f}
+  .items th.desc-col{text-align:left}
+  .items td{padding:9px 10px;font-size:11.5px;border:1px solid #dce3ed;vertical-align:middle}
+  .items .c{text-align:center}
+  .items .r{text-align:right;font-variant-numeric:tabular-nums}
+  .items .desc{font-weight:600;color:#1a1d23}
+  .items .bold{font-weight:700}
+  .items .stripe td{background:#f4f7fb}
+  .totals{width:100%;border-collapse:collapse;border:1px solid #c8d0da;border-top:none}
+  .totals td{padding:8px 10px;font-size:12px;border:1px solid #dce3ed}
+  .totals .lbl{text-align:right;color:#555;width:75%}
+  .totals .val{text-align:right;font-weight:700;width:25%;font-variant-numeric:tabular-nums;color:#1a1d23}
+  .totals .grand td{background:#0a4d8c;color:#fff;font-size:13px;font-weight:800;border-color:#08406f}
+  .totals .grand .lbl{color:#d0e3ff}
+  .words{background:#f0f6ff;border:1px solid #b8d4f5;border-radius:4px;padding:8px 14px;margin:12px 0;font-size:11px;color:#0a4d8c}
+  .words strong{color:#08406f}
+  .terms{margin-top:20px;page-break-inside:avoid}
+  .terms h3{font-size:12px;font-weight:700;color:#0a4d8c;border-bottom:1px solid #dce3ed;padding-bottom:4px;margin-bottom:10px}
+  .terms ul{padding-left:20px;font-size:11px;color:#444;line-height:1.65;list-style-type:disc;margin:0}
+  .terms ul li{margin-bottom:3px}
+  .terms ul li::marker{color:#0a4d8c}
+  .sig{display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;page-break-inside:avoid}
+  .sig-left{font-size:12px;color:#333}
+  .sig-left p{margin:2px 0}
+  .sig-right{text-align:right}
+  .sig-right .company{font-size:12px;font-weight:600;color:#1a1d23}
+  .sig-right .line{margin-top:50px;border-top:1px solid #333;display:inline-block;padding-top:4px;font-size:11px;color:#555}
+  .page-footer{margin-top:30px;border-top:2px solid #0a4d8c;padding-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#888}
+  .page-footer .iso{color:#0a4d8c;font-weight:700;font-size:9px}
+  @media print{body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}button{display:none!important}.page{padding:20px 30px 16px}}
 </style></head><body>
+<div class="accent-bar"></div>
+<div class="page">
+
+<!-- Header -->
 <div class="header">
-  <div class="logo-area">
-    <img src="${TRILOK_LOGO}" alt="Trilok Infratech" style="height:60px;width:auto;margin-bottom:6px" />
-    <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
-    <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
-    <p>Phone: +91 97265 81000 | Email: info@trilokinfratech.com | www.trilokinfratech.com</p>
-  </div>
-  <div class="po-info">
-    <h2>PURCHASE ORDER</h2>
-    <p><strong>PO No:</strong> ${poNumber}</p>
-    <p><strong>Date:</strong> ${order.createdDate || new Date().toISOString().slice(0, 10)}</p>
-    <p><strong>Status:</strong> ${order.stage}</p>
-    ${linkedSO ? `<p><strong>SO Ref:</strong> ${linkedSO.soNumber}</p>` : ""}
+  <div class="logo"><img src="${TRILOK_LOGO}" alt="Trilok Infratech Pvt Ltd" /></div>
+  <div class="company-info">
+    <p class="tagline">Mfg. of U Shape Drain, Cable Trench, Box Culvert &amp; All Customized Precast Products</p>
+    <p class="addr">401, Vikas Shopper, Vraj Chowk Road, Opp. Rushikesh Residency,<br/>Sarthana Jakatnaka, Varaccha Road, Surat &ndash; 395006</p>
+    <p class="gst">GST No. 24AAMCT7058C1Z9</p>
+    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; info@trilokinfratech.com</p>
   </div>
 </div>
-<div class="two-col">
-  <div class="box">
+
+<!-- Title -->
+<div class="title-bar">Purchase Order</div>
+
+<!-- Meta: PO info + Vendor info -->
+<div class="meta-row">
+  <div class="meta-box">
+    <h4>Order Details</h4>
+    <p><strong>PO No :</strong> ${poNumber}</p>
+    <p><strong>Date :</strong> ${dateFormatted}</p>
+    <p><strong>Status :</strong> ${order.stage}</p>
+    ${linkedSO ? `<p><strong>SO Ref :</strong> ${linkedSO.soNumber}</p>` : ""}
+  </div>
+  <div class="meta-box">
     <h4>Vendor / Supplier</h4>
-    <p><strong>${order.company}</strong></p>
-    ${order.contact ? `<p>${order.contact}</p>` : ""}
-    ${order.phone ? `<p>Phone: ${order.phone}</p>` : ""}
-    ${order.email ? `<p>Email: ${order.email}</p>` : ""}
-    ${order.location ? `<p>${order.location}</p>` : ""}
+    <p><strong>To :</strong> ${order.company}</p>
+    ${order.contact ? `<p><strong>Contact :</strong> ${order.contact}</p>` : ""}
+    ${order.phone ? `<p><strong>Phone :</strong> ${order.phone}</p>` : ""}
+    ${order.email ? `<p><strong>Email :</strong> ${order.email}</p>` : ""}
+    ${order.location ? `<p><strong>Location :</strong> ${order.location}</p>` : ""}
   </div>
-  <div class="box">
+</div>
+
+<!-- Payment Summary -->
+<div class="meta-row" style="margin-bottom:16px">
+  <div class="meta-box" style="flex:none;width:100%">
     <h4>Payment Summary</h4>
-    <p><strong>Order Value:</strong> ${fmtINR(actual)}</p>
-    <p><strong>Advance Paid:</strong> ${fmtINR(advance)}</p>
-    <p><strong>Pending:</strong> ${fmtINR(pending)}</p>
-    <p><strong>Payment:</strong> ${meta.paymentConfirmed ? "Confirmed" : "Pending"}</p>
+    <div style="display:flex;gap:40px;font-size:12px">
+      <p><strong>Order Value :</strong> ${fmtINR(actual)}</p>
+      <p><strong>Advance Paid :</strong> ${fmtINR(advance)}</p>
+      <p><strong>Pending :</strong> ${fmtINR(pending)}</p>
+      <p><strong>Payment :</strong> ${meta.paymentConfirmed ? "Confirmed" : "Pending"}</p>
+    </div>
   </div>
 </div>
-<div class="section">
-  <h3>Order Items</h3>
-  <table>
-    <thead><tr><th>Sr.</th><th>Product</th><th>Size</th><th>Qty</th><th>Rate (₹)</th><th>Amount (₹)</th></tr></thead>
-    <tbody>${itemRows}</tbody>
-  </table>
-  <table class="totals">
-    <tr class="grand"><td>Order Total:</td><td>${fmtINR(actual)}</td></tr>
-  </table>
+
+<!-- Items table -->
+<table class="items">
+  <thead>
+    <tr>
+      <th style="width:34px">Sr.</th>
+      <th class="desc-col">Product</th>
+      <th style="width:70px">Size</th>
+      <th style="width:80px">Qty</th>
+      <th style="width:100px">Rate</th>
+      <th style="width:120px">Amount</th>
+    </tr>
+  </thead>
+  <tbody>${itemRows}</tbody>
+</table>
+
+<!-- Totals -->
+<table class="totals">
+  <tr class="grand"><td class="lbl">Order Total</td><td class="val">${Number(actual).toFixed(2)} ₹</td></tr>
+</table>
+
+<!-- Amount in words -->
+<div class="words"><strong>Amount in Words:</strong> ${wordsStr}</div>
+
+<!-- Terms — bullet points from Settings -->
+<div class="terms">
+  <h3>Terms &amp; Conditions</h3>
+  ${tc.length ? `<ul>${tc.map(t => "<li>" + t + "</li>").join("")}</ul>` : ""}
 </div>
-<div class="words"><strong>Amount in Words:</strong> ${numberToWords(actual)}</div>
-<div class="section">
-  <h3>Terms & Conditions</h3>
-  <ol class="terms">${tcLines.map(t => "<li>" + t + "</li>").join("")}</ol>
+
+<!-- Signature -->
+<div class="sig">
+  <div class="sig-left">
+    <p><strong>Vendor Acceptance</strong></p>
+    <div style="margin-top:40px;border-top:1px solid #555;width:180px;padding-top:4px;font-size:11px;color:#555">Signature &amp; Stamp</div>
+  </div>
+  <div class="sig-right">
+    <p class="company">For Trilok Infratech Pvt Ltd.</p>
+    <p class="line">Authorized Signature</p>
+  </div>
 </div>
-<div class="footer">
-  <div><strong>Bank Details:</strong><br/>Trilok Infratech<br/>HDFC Bank, Surat</div>
-  <div class="stamp"><p>For Trilok Infratech<br/>Authorized Signatory</p></div>
+
+<!-- Footer -->
+<div class="page-footer">
+  <span>Trilok Infratech Pvt Ltd &bull; Survey No. 18, NH 8 To Velanja Road, Antroli &bull; 394150 Surat &bull; Gujarat</span>
+  <span class="iso">Smart Concrete &bull; An ISO 9001:2015 Certified Company</span>
+</div>
+
 </div>
 </body></html>`;
 };

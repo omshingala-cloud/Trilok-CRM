@@ -208,7 +208,26 @@ export const apiGetLeads = async () => {
 };
 export const apiGetProducts = () => unwrap(apiGet('/api/products'), []);
 export const apiGetTasks = () => unwrap(apiGet('/api/tasks'), []);
-export const apiGetQuotations = () => unwrap(apiGet('/api/quotations'), []);
+/** Rebuild rich quotation shape from the flat backend schema. */
+const enrichQuotation = (q) => {
+  if (!q) return q;
+  // If it already has a populated items array, return as-is (came from localStorage).
+  if (Array.isArray(q.items) && q.items.length > 0 && q.grandTotal != null) return q;
+  // Reconstruct items from the single-row product/qty/rate columns.
+  const items = q.product
+    ? [{ product: q.product, unit: "RMTR", size: q.size || "", qty: Number(q.qty) || 0, rate: Number(q.rate) || 0, amount: (Number(q.qty) || 0) * (Number(q.rate) || 0) }]
+    : [];
+  const subtotal = items.reduce((s, it) => s + (it.amount || 0), 0);
+  const gstPercent = q.gstPercent || 18;
+  const gstAmount = q.gstAmount || Math.round(subtotal * gstPercent / 100);
+  // Prefer the stored `total` (which is the grandTotal) over a recompute.
+  const grandTotal = Number(q.total) || (subtotal + gstAmount);
+  return { ...q, items, subtotal, gstPercent, gstAmount, grandTotal };
+};
+export const apiGetQuotations = async () => {
+  const res = await unwrap(apiGet('/api/quotations'), []);
+  return { ...res, data: Array.isArray(res.data) ? res.data.map(enrichQuotation) : [] };
+};
 export const apiGetPayments = () => unwrap(apiGet('/api/payments'), []);
 export const apiGetDispatches = () => unwrap(apiGet('/api/dispatches'), []);
 export const apiGetSalesTeam = () => unwrap(apiGet('/api/sales-team'), []);

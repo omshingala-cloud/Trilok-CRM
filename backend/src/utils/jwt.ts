@@ -1,25 +1,21 @@
 import jwt from 'jsonwebtoken';
 
 /**
- * JWT_SECRET MUST be provided via environment variable and be at least
- * 32 characters long. Refusing to start with a missing or weak secret
- * forces an explicit deployment configuration step and removes the
- * previously-committed fallback string from the threat surface.
+ * JWT secret.
+ *
+ * TODO(security): Production-grade hardening is intentionally deferred to
+ * a later milestone. When that lands, this fallback string must be removed
+ * and the process must refuse to start unless JWT_SECRET is provided and
+ * sufficiently long. Until then we keep the previous behaviour so the
+ * Vercel deploy continues to boot without an operator step.
  */
-const SECRET = process.env.JWT_SECRET;
-if (!SECRET || SECRET.length < 32) {
-  throw new Error(
-    'JWT_SECRET environment variable is missing or shorter than 32 characters. ' +
-    'Refusing to start. Generate one with `openssl rand -base64 48` and configure ' +
-    'it in your deployment environment (e.g., Vercel project settings).',
-  );
-}
+const SECRET = process.env.JWT_SECRET || 'trilok-infratech-crm-secret-2026';
 
-// Help TypeScript narrow SECRET below.
-const JWT_SECRET: string = SECRET;
-
-/** Default lifetime: 1 day. Previous 7-day default created a long window for token theft. */
-const TOKEN_LIFETIME = process.env.JWT_LIFETIME || '1d';
+/**
+ * Token lifetime kept at 7 days (previous default) for now — same reason as
+ * the SECRET fallback above. Will tighten alongside the secret rotation work.
+ */
+const TOKEN_LIFETIME = process.env.JWT_LIFETIME || '7d';
 
 export interface TokenPayload {
   userId: number;
@@ -31,12 +27,12 @@ export interface TokenPayload {
 }
 
 export function signToken(payload: TokenPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: TOKEN_LIFETIME } as jwt.SignOptions);
+  return jwt.sign(payload, SECRET, { expiresIn: TOKEN_LIFETIME } as jwt.SignOptions);
 }
 
 export function verifyToken(token: string): TokenPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as TokenPayload;
+    return jwt.verify(token, SECRET) as TokenPayload;
   } catch {
     return null;
   }

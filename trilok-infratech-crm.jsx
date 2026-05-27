@@ -47,7 +47,7 @@ import {
 import { useSyncedEntity } from "./src/utils/useSyncedEntity.js";
 import { printDocument, generateQuotationHTML } from "./src/utils/print.js";
 import { useFocusTrap } from "./src/utils/useFocusTrap.js";
-import { T, S, FontLoader } from "./src/theme.js";
+import { T, S, FontLoader, _savedTheme } from "./src/theme.js";
 import {
   PAGINATION_DEFAULT, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH, MOBILE_BREAKPOINT,
   TOAST_DURATION_MS, DEBOUNCE_DELAY_MS, SESSION_TIMEOUT_MS, AUTO_SAVE_INTERVAL_MS,

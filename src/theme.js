@@ -99,4 +99,4 @@ const S = {
   statLabel: { color: T.muted, fontSize: 11, fontWeight: 600, marginTop: 2 },
 };
 
-export { FontLoader, T, S };
+export { FontLoader, T, S, _savedTheme };

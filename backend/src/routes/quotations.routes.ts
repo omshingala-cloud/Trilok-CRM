@@ -2,87 +2,109 @@ import { Router } from 'express';
 import { prisma } from '../index.js';
 import { authMiddleware } from '../middleware/auth.js';
 import { activityLogger } from '../middleware/activityLog.js';
+import { validateBody } from '../middleware/validate.js';
+import { asyncRoute, httpError } from '../middleware/errorHandler.js';
+import { quotationUpsertSchema, type QuotationUpsert } from '../schemas/quotation.schema.js';
+import { logger } from '../utils/logger.js';
 
 const router = Router();
 router.use(authMiddleware, activityLogger);
 
-/** GET all quotations with their line items. */
-router.get('/', async (_req, res) => {
-  try {
+/** Helper — Express params can be string | string[]; we always want string. */
+const param = (v: unknown): string => Array.isArray(v) ? String(v[0]) : String(v);
+
+/** GET all quotations with their nested line items. */
+router.get(
+  '/',
+  asyncRoute(async (_req, res) => {
     const quotations = await prisma.quotation.findMany({
       include: { items: true },
       orderBy: { date: 'desc' },
     });
     res.json({ success: true, data: quotations });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
-/** POST — create quotation + nested items in one transaction. */
-router.post('/', async (req, res) => {
-  try {
-    const { items, ...quotationData } = req.body;
+/** POST — create quotation + nested items. */
+router.post(
+  '/',
+  validateBody(quotationUpsertSchema),
+  asyncRoute(async (req, res) => {
+    const { items, ...quotationData } = req.body as QuotationUpsert;
+
+    if (!quotationData.id) {
+      throw httpError(400, 'Quotation id is required');
+    }
+
     const quotation = await prisma.quotation.create({
       data: {
         ...quotationData,
-        items: Array.isArray(items) && items.length > 0
-          ? { create: items.map((it: Record<string, unknown>) => ({
-              product: String(it.product ?? ''),
-              unit: String(it.unit ?? 'RMTR'),
-              size: String(it.size ?? ''),
-              qty: Number(it.qty) || 0,
-              rate: Number(it.rate) || 0,
-              amount: Number(it.amount) || (Number(it.qty) || 0) * (Number(it.rate) || 0),
-            })) }
+        id: quotationData.id, // satisfy TS narrowing — checked above
+        items: items.length
+          ? {
+              create: items.map((it) => ({
+                product: it.product,
+                unit:    it.unit,
+                size:    it.size,
+                qty:     it.qty,
+                rate:    it.rate,
+                amount:  it.amount ?? it.qty * it.rate,
+              })),
+            }
           : undefined,
       },
       include: { items: true },
     });
+    logger.info({ quotationId: quotation.id, user: req.user!.username }, 'quotation created');
     res.json({ success: true, data: quotation });
-  } catch (e) {
-    console.error('[quotations] create error', e);
-    res.status(500).json({ success: false, error: 'Server error' });
-  }
-});
+  }),
+);
 
-/** PUT — update quotation. Replaces all items (delete old + create new). */
-router.put('/:id', async (req, res) => {
-  try {
-    const { items, id: _ignore, ...quotationData } = req.body;
+/**
+ * PUT — update quotation. The delete + recreate of nested items is now
+ * wrapped in `prisma.$transaction` so a mid-flight failure (cold start
+ * timeout, connection drop, validation error) can never leave the
+ * quotation with zero line items — the previous behaviour silently
+ * destroyed every line on the document if the parent update failed.
+ */
+router.put(
+  '/:id',
+  validateBody(quotationUpsertSchema),
+  asyncRoute(async (req, res) => {
+    const { items, id: _ignore, ...quotationData } = req.body as QuotationUpsert;
+    const quotationId = param(req.params.id);
 
-    // Delete existing items then recreate — simplest approach for
-    // a variable-length line-item list.
-    await prisma.quotationItem.deleteMany({ where: { quotationId: req.params.id } });
-
-    const quotation = await prisma.quotation.update({
-      where: { id: req.params.id },
-      data: {
-        ...quotationData,
-        items: Array.isArray(items) && items.length > 0
-          ? { create: items.map((it: Record<string, unknown>) => ({
-              product: String(it.product ?? ''),
-              unit: String(it.unit ?? 'RMTR'),
-              size: String(it.size ?? ''),
-              qty: Number(it.qty) || 0,
-              rate: Number(it.rate) || 0,
-              amount: Number(it.amount) || (Number(it.qty) || 0) * (Number(it.rate) || 0),
-            })) }
-          : undefined,
-      },
-      include: { items: true },
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.quotationItem.deleteMany({ where: { quotationId } });
+      return tx.quotation.update({
+        where: { id: quotationId },
+        data: {
+          ...quotationData,
+          items: {
+            create: items.map((it) => ({
+              product: it.product,
+              unit:    it.unit,
+              size:    it.size,
+              qty:     it.qty,
+              rate:    it.rate,
+              amount:  it.amount ?? it.qty * it.rate,
+            })),
+          },
+        },
+        include: { items: true },
+      });
     });
-    res.json({ success: true, data: quotation });
-  } catch (e) {
-    console.error('[quotations] update error', e);
-    res.status(500).json({ success: false, error: 'Server error' });
-  }
-});
+    res.json({ success: true, data: updated });
+  }),
+);
 
-/** DELETE — cascade deletes items via onDelete: Cascade. */
-router.delete('/:id', async (req, res) => {
-  try {
-    await prisma.quotation.delete({ where: { id: req.params.id } });
+/** DELETE — cascades to items via onDelete: Cascade in the schema. */
+router.delete(
+  '/:id',
+  asyncRoute(async (req, res) => {
+    await prisma.quotation.delete({ where: { id: param(req.params.id) } });
     res.json({ success: true, data: { message: 'Quotation deleted' } });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
 export default router;

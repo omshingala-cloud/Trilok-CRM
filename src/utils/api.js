@@ -297,6 +297,7 @@ const QUOTATION_FIELDS = [
   'subtotal', 'gstPercent', 'gstAmount', 'grandTotal',
   'status', 'date', 'validTill', 'assignedTo',
   'notes', 'termsConditions', 'createdDate', 'updatedDate',
+  'preparedByName', 'preparedByPhone', 'preparedByEmail',
 ];
 const QUOTATION_ITEM_FIELDS = ['product', 'unit', 'size', 'qty', 'rate', 'amount'];
 const sanitizeQuotation = (q) => {

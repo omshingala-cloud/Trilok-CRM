@@ -2456,9 +2456,15 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
     setForm(p => ({ ...p, items: newItems, ...calc }));
   };
 
+  /** Resolve sales-team member details for the Prepared By section. */
+  const getSpDetails = (id) => {
+    const member = SALES_TEAM.find(s => s.id === id);
+    return member ? { name: member.name || "", phone: member.phone || "", email: member.email || "" } : { name: "", phone: "", email: "" };
+  };
+
   const openNew = () => {
     setSelected(null);
-    const tc = lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation;
+    const sp = getSpDetails(currentUser.salesId || "prashant");
     setForm({
       company: "", contact: "", phone: "", email: "", location: "",
       items: [{ product: "", unit: "RMTR", qty: 1, rate: 0, amount: 0 }],
@@ -2466,14 +2472,14 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
       status: "Pending", date: new Date().toISOString().slice(0, 10),
       validTill: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
       assignedTo: currentUser.salesId || "prashant", notes: "",
-      termsConditions: tc.join("\n"),
+      preparedByName: sp.name, preparedByPhone: sp.phone, preparedByEmail: sp.email,
     });
     setShowModal(true);
   };
 
   const openEdit = (q) => {
     setSelected(q);
-    setForm({ ...q, termsConditions: q.termsConditions || "" });
+    setForm({ ...q });
     setShowModal(true);
   };
 
@@ -2672,15 +2678,26 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
               <Input label="Valid Till" type="date" value={form.validTill} onChange={e => f("validTill", e.target.value)} />
             </div>
             <div style={{ ...S.grid2, marginBottom: 16 }}>
-              <Select label="Assigned To" value={form.assignedTo} onChange={e => f("assignedTo", e.target.value)}>
+              <Select label="Assigned To" value={form.assignedTo} onChange={e => {
+                const id = e.target.value;
+                const sp = getSpDetails(id);
+                setForm(p => ({ ...p, assignedTo: id, preparedByName: sp.name, preparedByPhone: sp.phone, preparedByEmail: sp.email }));
+              }}>
                 {SALES_TEAM.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Select>
               <Input label="Notes" value={form.notes} onChange={e => f("notes", e.target.value)} placeholder="Additional details..." />
             </div>
 
-            {/* T&C */}
-            <p style={lbl}>Terms & Conditions</p>
-            <textarea value={form.termsConditions || ""} onChange={e => f("termsConditions", e.target.value)} rows={4} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none", resize: "vertical", marginBottom: 16, boxSizing: "border-box" }} placeholder="One term per line..." />
+            {/* Prepared By */}
+            <p style={lbl}>Prepared By (Quotation Creator)</p>
+            <div style={{ ...S.grid3, marginBottom: 16 }}>
+              <Input label="Name" value={form.preparedByName || ""} onChange={e => f("preparedByName", e.target.value)} placeholder="Salesperson name" />
+              <Input label="Phone" value={form.preparedByPhone || ""} onChange={e => f("preparedByPhone", e.target.value)} placeholder="+91..." />
+              <Input label="Email" value={form.preparedByEmail || ""} onChange={e => f("preparedByEmail", e.target.value)} placeholder="email@trilokinfratech.com" />
+            </div>
+
+            {/* Terms info */}
+            <p style={{ color: T.muted, fontSize: 11, marginBottom: 16, fontStyle: "italic" }}>Terms & Conditions are managed from Settings → Terms & Conditions and auto-applied to all quotations.</p>
 
             {/* Actions */}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
@@ -2766,8 +2783,39 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
                 <strong style={{ color: "#08406f" }}>Amount in Words:</strong> {numberToWords(viewQ.grandTotal || 0)}
               </div>
 
+              {/* Terms & Conditions — bullet points from Settings */}
+              {(() => {
+                const tc = (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation).filter(t => t.trim());
+                return tc.length > 0 && (
+                  <div style={{ marginTop: 16, pageBreakInside: "avoid" }}>
+                    <p style={{ fontSize: 12, fontWeight: 700, color: "#0a4d8c", borderBottom: "1px solid #dce3ed", paddingBottom: 4, marginBottom: 10 }}>Terms & Conditions</p>
+                    <ul style={{ paddingLeft: 18, margin: 0, listStyleType: "disc" }}>
+                      {tc.map((t, i) => (
+                        <li key={i} style={{ fontSize: 11, color: "#444", lineHeight: 1.65, marginBottom: 3 }}>{t}</li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
+
+              {/* Prepared By */}
+              {(viewQ.preparedByName || viewQ.assignedTo) && (
+                <div style={{ marginTop: 20, display: "flex", justifyContent: "space-between", alignItems: "flex-end", pageBreakInside: "avoid" }}>
+                  <div style={{ fontSize: 12, color: "#333" }}>
+                    <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1, color: "#0a4d8c", fontWeight: 700, marginBottom: 6 }}>Prepared By</p>
+                    <p style={{ margin: "2px 0", fontWeight: 600 }}>{viewQ.preparedByName || getSp(viewQ.assignedTo).name}</p>
+                    {viewQ.preparedByPhone && <p style={{ margin: "2px 0", color: "#555" }}>{viewQ.preparedByPhone}</p>}
+                    {viewQ.preparedByEmail && <p style={{ margin: "2px 0", color: "#555" }}>{viewQ.preparedByEmail}</p>}
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <p style={{ fontSize: 12, fontWeight: 600, color: "#1a1d23" }}>For Trilok Infratech Pvt Ltd.</p>
+                    <div style={{ marginTop: 40, borderTop: "1px solid #333", display: "inline-block", paddingTop: 4, fontSize: 11, color: "#555" }}>Authorized Signature</div>
+                  </div>
+                </div>
+              )}
+
               {/* Footer bar */}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "2px solid #0a4d8c", paddingTop: 10, marginTop: 16, fontSize: 9, color: "#888" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "2px solid #0a4d8c", paddingTop: 10, marginTop: 20, fontSize: 9, color: "#888" }}>
                 <span>Trilok Infratech Pvt Ltd &bull; Survey No. 18, NH 8 To Velanja Road, Antroli &bull; 394150 Surat &bull; Gujarat</span>
                 <span style={{ color: "#0a4d8c", fontWeight: 700 }}>Smart Concrete &bull; An ISO 9001:2015 Certified Company</span>
               </div>

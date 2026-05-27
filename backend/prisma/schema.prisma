@@ -95,6 +95,9 @@ model Quotation {
   termsConditions String          @default("")
   createdDate     String          @default("")
   updatedDate     String          @default("")
+  preparedByName  String          @default("")
+  preparedByPhone String          @default("")
+  preparedByEmail String          @default("")
   items           QuotationItem[]
 }
 

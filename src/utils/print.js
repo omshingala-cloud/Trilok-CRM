@@ -111,12 +111,9 @@ export const generateQuotationHTML = (q) => {
   /* ── Terms ── */
   .terms{margin-top:20px;page-break-inside:avoid}
   .terms h3{font-size:12px;font-weight:700;color:#0a4d8c;border-bottom:1px solid #dce3ed;padding-bottom:4px;margin-bottom:10px}
-  .terms .payment{font-size:11.5px;font-weight:700;color:#1a1d23;margin-bottom:8px}
-  .terms ol{padding-left:20px;font-size:11px;color:#444;line-height:1.65}
-  .terms ol li{margin-bottom:3px}
-  .terms ol li::marker{color:#0a4d8c;font-weight:700}
-  .terms .note-block{margin-top:10px;font-size:10.5px;color:#555;line-height:1.6}
-  .terms .note-block p{margin-bottom:5px}
+  .terms ul{padding-left:20px;font-size:11px;color:#444;line-height:1.65;list-style-type:disc;margin:0}
+  .terms ul li{margin-bottom:3px}
+  .terms ul li::marker{color:#0a4d8c}
 
   /* ── Closing ── */
   .closing{margin-top:16px;font-size:11px;color:#555;font-style:italic;line-height:1.5}
@@ -197,27 +194,25 @@ export const generateQuotationHTML = (q) => {
 <!-- Amount in words -->
 <div class="words"><strong>Amount in Words:</strong> ${wordsStr}</div>
 
-<!-- Terms -->
+<!-- Terms — always from Settings, bullet points -->
 <div class="terms">
   <h3>Terms &amp; Conditions</h3>
   ${(() => {
-    const tc = q.termsConditions
-      ? q.termsConditions.split("\\n").filter(t => t.trim())
-      : (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation);
-    const first = tc[0] || "";
-    const rest = tc.slice(1);
-    return (first ? `<p class="payment"><strong>${first}</strong></p>` : "")
-      + (rest.length ? `<ol>${rest.map(t => "<li>" + t + "</li>").join("")}</ol>` : "");
+    const tc = (lsGet(LS_KEYS.termsConditions, DEFAULT_TERMS).quotation || DEFAULT_TERMS.quotation).filter(t => t.trim());
+    return tc.length ? `<ul>${tc.map(t => "<li>" + t + "</li>").join("")}</ul>` : "";
   })()}
 </div>
 
 <!-- Closing -->
 <p class="closing">We trust that you shall find our offer competitive and will favor us with your valued order giving clear details, such as thanking you and assuring you of our best services always.</p>
 
-<!-- Signature -->
+<!-- Signature / Prepared By -->
 <div class="sig">
   <div class="sig-left">
-    ${preparedBy ? `<p><strong>Prepared By:</strong> ${preparedBy}</p>` : ""}
+    ${q.preparedByName ? `<p style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#0a4d8c;font-weight:700;margin-bottom:6px">Prepared By</p>
+    <p style="margin:2px 0;font-weight:600">${q.preparedByName}</p>
+    ${q.preparedByPhone ? `<p style="margin:2px 0;color:#555">${q.preparedByPhone}</p>` : ""}
+    ${q.preparedByEmail ? `<p style="margin:2px 0;color:#555">${q.preparedByEmail}</p>` : ""}` : (preparedBy ? `<p><strong>Prepared By:</strong> ${preparedBy}</p>` : "")}
   </div>
   <div class="sig-right">
     <p class="company">For Trilok Infratech Pvt Ltd.</p>

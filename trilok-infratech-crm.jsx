@@ -72,6 +72,11 @@ import { Dashboard } from "./src/pages/Dashboard.jsx";
 import { DispatchTracking } from "./src/pages/DispatchTracking.jsx";
 // Phase 4 R2 — shared cross-page widgets extracted from this file.
 import { RecordNav, MapButton, SavedViewsBar, BulkBar, TagsWidget, FollowButton } from "./src/components/shared/widgets.jsx";
+// Phase 4 R3 — file-upload validation helpers extracted from this file.
+import { validateFile, ALLOWED_IMAGE_TYPES, ALLOWED_DOC_TYPES, ALLOWED_CSV_TYPES, MAX_FILE_SIZE, MAX_LOGO_SIZE } from "./src/utils/file-validation.js";
+import { CommentsPanel } from "./src/components/shared/CommentsPanel.jsx";
+import { CSVImportModal } from "./src/components/shared/CSVImportModal.jsx";
+import { RecycleBinPage } from "./src/pages/RecycleBinPage.jsx";
 
 // FontLoader, T, S imported from ./src/theme.js
 // stageColors now lives in ./src/constants.js (Phase 4a extraction).
@@ -935,30 +940,6 @@ const exportCSV = (filename, headers, rows) => {
 };
 // Imported from ./src/utils/csv.js
 
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/svg+xml", "image/gif", "image/webp"];
-const ALLOWED_DOC_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/svg+xml", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
-const ALLOWED_CSV_TYPES = ["text/csv", "text/plain", "application/vnd.ms-excel"];
-const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
-const MAX_LOGO_SIZE = 500 * 1024; // 500KB
-
-/**
- * Validates a File object against allowed MIME types and a maximum size limit.
- * Falls back to extension-based type checking when the browser MIME type is missing/generic.
- * @param {File} file - The File object to validate.
- * @param {{ allowedTypes?: string[], maxSize?: number, label?: string }} [options] - Validation options.
- * @returns {string|null} An error message string if invalid, or null if the file is valid.
- */
-const validateFile = (file, { allowedTypes, maxSize = MAX_FILE_SIZE, label = "File" } = {}) => {
-  if (!file) return "No file selected";
-  if (file.size > maxSize) return `${label} must be under ${Math.round(maxSize / 1024)}KB`;
-  if (allowedTypes && !allowedTypes.includes(file.type)) {
-    const ext = file.name.split(".").pop()?.toLowerCase();
-    // Fallback: check extension if MIME type is missing/generic
-    const extMap = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", svg: "image/svg+xml", gif: "image/gif", webp: "image/webp", pdf: "application/pdf", csv: "text/csv", txt: "text/plain", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
-    if (!ext || !allowedTypes.includes(extMap[ext])) return `${label} type not allowed. Accepted: ${allowedTypes.map(t => t.split("/")[1]).join(", ")}`;
-  }
-  return null; // valid
-};
 
 // Card, Btn, Input, Select, Badge, StageDot — Phase 4a extraction.
 // Now live in ./src/components/ui/primitives.jsx (imported at the top
@@ -7520,152 +7501,7 @@ const SettingsPage = ({ aiProps }) => {
 // downloadCSV imported from ./src/utils/csv.js
 
 
-// ── RECYCLE BIN ─────────────────────────────────────────────────────────────
-const RecycleBinPage = ({ onRestore }) => {
-  const [bin, setBin] = useState(() => lsGet(LS_KEYS.recycleBin, []));
-  const [search, setSearch] = useState("");
-  const [filterMod, setFilterMod] = useState("all");
-  const toast = useToast();
-  const filtered = bin.filter(item => {
-    const s = search.toLowerCase();
-    const matchSearch = !s || item.label?.toLowerCase().includes(s) || item.module?.toLowerCase().includes(s);
-    return matchSearch && (filterMod === "all" || item.module === filterMod);
-  });
-  const modules = [...new Set(bin.map(b => b.module))];
-  const restore = (item) => {
-    onRestore(item);
-    const next = bin.filter(b => b.deletedAt !== item.deletedAt || b.module !== item.module);
-    setBin(next);
-    lsSet(LS_KEYS.recycleBin, next);
-    toast?.showToast(`Restored ${item.label}`, "success");
-  };
-  const permDelete = (item) => {
-    const next = bin.filter(b => b.deletedAt !== item.deletedAt || b.module !== item.module);
-    setBin(next);
-    lsSet(LS_KEYS.recycleBin, next);
-    toast?.showToast("Permanently deleted", "success");
-  };
-  const emptyBin = () => { setBin([]); lsSet(LS_KEYS.recycleBin, []); toast?.showToast("Recycle bin emptied", "success"); };
-  const thS = { ...S.th, whiteSpace: undefined };
-  const tdS = S.td;
-  return (
-    <div style={{ padding: 24 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-        <div>
-          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Recycle Bin</h2>
-          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Restore or permanently delete removed records</p>
-        </div>
-        {bin.length > 0 && <button onClick={emptyBin} style={{ display: "flex", alignItems: "center", gap: 6, background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.hot, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}><Trash size={14} /> Empty Bin</button>}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 18 }}>
-        <Card style={{ padding: "16px 20px", borderLeft: `3px solid ${T.warm}` }}><p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase" }}>Items in Bin</p><p style={{ color: T.warm, fontSize: 22, fontWeight: 800, margin: "6px 0 0" }}>{bin.length}</p></Card>
-        <Card style={{ padding: "16px 20px", borderLeft: `3px solid ${T.accent}` }}><p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase" }}>Modules</p><p style={{ color: T.accent, fontSize: 22, fontWeight: 800, margin: "6px 0 0" }}>{modules.length}</p></Card>
-        <Card style={{ padding: "16px 20px", borderLeft: `3px solid ${T.muted}` }}><p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase" }}>Oldest Item</p><p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: "6px 0 0" }}>{bin.length > 0 ? new Date(bin[bin.length - 1].deletedAt).toLocaleDateString("en-IN") : "—"}</p></Card>
-      </div>
-      <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1 }}>
-          <Search size={14} color={T.muted} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search deleted items..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
-        </div>
-        <select value={filterMod} onChange={e => setFilterMod(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-          <option value="all">All Modules</option>
-          {modules.map(m => <option key={m} value={m}>{m}</option>)}
-        </select>
-      </div>
-      <Card style={{ overflow: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead><tr><th style={thS}>Record</th><th style={thS}>Module</th><th style={thS}>Deleted By</th><th style={thS}>Deleted On</th><th style={thS}>Actions</th></tr></thead>
-          <tbody>
-            {filtered.map((item, i) => (
-              <tr key={i}>
-                <td style={tdS}><span style={{ fontWeight: 600 }}>{item.label}</span></td>
-                <td style={tdS}><span style={{ background: `${T.accent}20`, color: T.accent, padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 600 }}>{item.module}</span></td>
-                <td style={tdS}>{item.deletedBy || "admin"}</td>
-                <td style={tdS}>{new Date(item.deletedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
-                <td style={tdS}>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <button onClick={() => restore(item)} aria-label="Restore" title="Restore" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.green }}><RotateCcw size={13} /></button>
-                    <button onClick={() => permDelete(item)} aria-label="Delete permanently" title="Delete permanently" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {filtered.length === 0 && <tr><td colSpan={5} style={{ padding: 32, textAlign: "center", color: T.muted }}>Recycle bin is empty.</td></tr>}
-          </tbody>
-        </table>
-      </Card>
-    </div>
-  );
-};
 
-// ── COMMENTS & FILE ATTACHMENTS ────────────────────────────────────────────
-const CommentsPanel = memo(({ entityType, entityId }) => {
-  const { currentUser } = useAuth();
-  const [comments, setComments] = useState(() => lsGet(LS_KEYS.comments, {}));
-  const [text, setText] = useState("");
-  const [editId, setEditId] = useState(null);
-  const [editText, setEditText] = useState("");
-  const key = `${entityType}_${entityId}`;
-  const list = comments[key] || [];
-  const save = (next) => { const c = { ...comments, [key]: next }; setComments(c); lsSet(LS_KEYS.comments, c); };
-  const add = () => {
-    if (!text.trim()) return;
-    save([...list, { id: Date.now(), text: text.trim(), author: currentUser.username, createdAt: new Date().toISOString(), editedAt: null, attachments: [] }]);
-    setText("");
-  };
-  const edit = (id) => { save(list.map(c => c.id === id ? { ...c, text: editText, editedAt: new Date().toISOString() } : c)); setEditId(null); };
-  const remove = (id) => save(list.filter(c => c.id !== id));
-  const addFile = (id, e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const err = validateFile(file, { allowedTypes: [...ALLOWED_IMAGE_TYPES, ...ALLOWED_DOC_TYPES], maxSize: MAX_FILE_SIZE, label: "Attachment" });
-    if (err) { alert(err); e.target.value = ""; return; }
-    const reader = new FileReader();
-    reader.onload = () => save(list.map(c => c.id === id ? { ...c, attachments: [...(c.attachments || []), { name: file.name, data: reader.result, type: file.type }] } : c));
-    reader.readAsDataURL(file);
-    e.target.value = "";
-  };
-  return (
-    <div style={{ marginTop: 16 }}>
-      <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}><MessageCircle size={13} /> Comments ({list.length})</p>
-      <div style={{ maxHeight: 300, overflow: "auto", marginBottom: 10 }}>
-        {list.map(c => (
-          <div key={c.id} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 12px", marginBottom: 8 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-              <span style={{ color: T.accent, fontSize: 12, fontWeight: 700 }}>{c.author}</span>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ color: T.muted, fontSize: 10 }}>{new Date(c.createdAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}{c.editedAt ? " (edited)" : ""}</span>
-                {c.author === currentUser.username && <>
-                  <button onClick={() => { setEditId(c.id); setEditText(c.text); }} aria-label="Edit" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 2 }}><Edit3 size={11} /></button>
-                  <button onClick={() => remove(c.id)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.hot, padding: 2 }}><X size={11} /></button>
-                </>}
-              </div>
-            </div>
-            {editId === c.id ? (
-              <div style={{ display: "flex", gap: 6 }}>
-                <input value={editText} onChange={e => setEditText(e.target.value)} style={{ flex: 1, background: T.card, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
-                <button onClick={() => edit(c.id)} style={{ background: T.accent, border: "none", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#fff", fontSize: 11 }}>Save</button>
-                <button onClick={() => setEditId(null)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: T.muted, fontSize: 11 }}>Cancel</button>
-              </div>
-            ) : <p style={{ color: T.text, fontSize: 12, margin: 0, lineHeight: 1.5 }}>{c.text}</p>}
-            {c.attachments?.length > 0 && (
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-                {c.attachments.map((a, i) => (
-                  <a key={i} href={a.data} download={a.name} style={{ display: "flex", alignItems: "center", gap: 4, background: `${T.accent}10`, border: `1px solid ${T.accent}20`, borderRadius: 4, padding: "2px 8px", fontSize: 10, color: T.accent, textDecoration: "none" }}><Paperclip size={10} />{a.name}</a>
-                ))}
-              </div>
-            )}
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 4, cursor: "pointer", color: T.muted, fontSize: 10, marginTop: 4 }}><Paperclip size={10} /> Attach<input type="file" style={{ display: "none" }} onChange={e => addFile(c.id, e)} /></label>
-          </div>
-        ))}
-        {list.length === 0 && <p style={{ color: T.muted, fontSize: 12, textAlign: "center", padding: 12 }}>No comments yet.</p>}
-      </div>
-      <div style={{ display: "flex", gap: 6 }}>
-        <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} placeholder="Add a comment..." style={{ flex: 1, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, fontFamily: "inherit", outline: "none" }} />
-        <button onClick={add} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: "#fff", fontSize: 12, fontWeight: 600 }}>Post</button>
-      </div>
-    </div>
-  );
-});
 
 // ── WEBFORMS ────────────────────────────────────────────────────────────────
 const WebformsPage = () => {
@@ -7783,92 +7619,6 @@ ${inputFields}
   );
 };
 
-// ── CSV IMPORT ──────────────────────────────────────────────────────────────
-const CSVImportModal = memo(({ module, onImport, onClose, sampleFields }) => {
-  const [csvText, setCsvText] = useState("");
-  const [parsed, setParsed] = useState(null);
-  const [mapping, setMapping] = useState({});
-  const [step, setStep] = useState(1);
-  const toast = useToast();
-  const handleFile = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const err = validateFile(file, { allowedTypes: ALLOWED_CSV_TYPES, maxSize: MAX_FILE_SIZE, label: "CSV file" });
-    if (err) { alert(err); e.target.value = ""; return; }
-    const reader = new FileReader();
-    reader.onload = () => { setCsvText(reader.result); parseCSV(reader.result); };
-    reader.readAsText(file);
-  };
-  const parseCSV = (text) => {
-    const lines = text.trim().split("\n").map(l => parseCSVLine(l));
-    if (lines.length < 2) return;
-    const headers = lines[0];
-    const rows = lines.slice(1).map(r => Object.fromEntries(headers.map((h, i) => [h, r[i] || ""])));
-    setParsed({ headers, rows });
-    // Auto-map matching fields
-    const auto = {};
-    sampleFields.forEach(f => {
-      const match = headers.find(h => h.toLowerCase().replace(/[_\s]/g, "") === f.toLowerCase().replace(/[_\s]/g, ""));
-      if (match) auto[f] = match;
-    });
-    setMapping(auto);
-    setStep(2);
-  };
-  const doImport = () => {
-    if (!parsed) return;
-    const records = parsed.rows.map(row => {
-      const rec = {};
-      sampleFields.forEach(f => { if (mapping[f]) rec[f] = row[mapping[f]] || ""; });
-      rec.id = Date.now() + Math.random();
-      return rec;
-    }).filter(r => Object.values(r).some(v => v));
-    onImport(records);
-    toast?.showToast(`Imported ${records.length} records`, "success");
-    onClose();
-  };
-  return (
-    <div role="dialog" aria-label="Import CSV" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={onClose}>
-      <Card style={{ width: 640, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Import CSV — {module}</h3><button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
-        {step === 1 && (
-          <div>
-            <p style={{ color: T.muted, fontSize: 13, marginBottom: 12 }}>Upload a CSV file or paste CSV data below.</p>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "10px 18px", cursor: "pointer", color: T.accent, fontSize: 13, fontWeight: 600, marginBottom: 12 }}><Upload size={14} /> Upload CSV<input type="file" accept=".csv" style={{ display: "none" }} onChange={handleFile} /></label>
-            <p style={{ color: T.muted, fontSize: 11, margin: "8px 0 4px" }}>Or paste CSV data:</p>
-            <textarea value={csvText} onChange={e => setCsvText(e.target.value)} placeholder="company,contact,phone,email&#10;NHAI,R.K. Verma,..." style={{ width: "100%", height: 150, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12, color: T.text, fontSize: 12, fontFamily: "Space Mono, monospace", resize: "vertical", outline: "none" }} />
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
-              <button onClick={() => csvText && parseCSV(csvText)} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}>Next: Map Fields</button>
-            </div>
-          </div>
-        )}
-        {step === 2 && parsed && (
-          <div>
-            <p style={{ color: T.muted, fontSize: 13, marginBottom: 12 }}>Map CSV columns to CRM fields. {parsed.rows.length} rows found.</p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 16 }}>
-              {sampleFields.map(f => (
-                <div key={f} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ color: T.text, fontSize: 12, fontWeight: 600, minWidth: 100 }}>{f}</span>
-                  <select value={mapping[f] || ""} onChange={e => setMapping({ ...mapping, [f]: e.target.value })} style={{ flex: 1, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 8px", color: T.text, fontSize: 12, fontFamily: "inherit" }}>
-                    <option value="">— skip —</option>
-                    {parsed.headers.map(h => <option key={h} value={h}>{h}</option>)}
-                  </select>
-                </div>
-              ))}
-            </div>
-            <p style={{ color: T.muted, fontSize: 11, marginBottom: 8 }}>Preview (first 3 rows):</p>
-            <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 10, maxHeight: 120, overflow: "auto", marginBottom: 16 }}>
-              {parsed.rows.slice(0, 3).map((row, i) => <p key={i} style={{ color: T.text, fontSize: 11, margin: "2px 0", fontFamily: "Space Mono, monospace" }}>{sampleFields.filter(f => mapping[f]).map(f => `${f}: ${row[mapping[f]] || "—"}`).join(" | ")}</p>)}
-            </div>
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-              <button onClick={() => setStep(1)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Back</button>
-              <button onClick={doImport} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}>Import {parsed.rows.length} Records</button>
-            </div>
-          </div>
-        )}
-      </Card>
-    </div>
-  );
-});
 
 // ── USER ROLES HIERARCHY ────────────────────────────────────────────────────
 const USER_ROLES_HIERARCHY = { ceo: { label: "CEO", level: 1, canSeeAll: true }, sales_manager: { label: "Sales Manager", level: 2, canSeeAll: true }, sales_person: { label: "Sales Person", level: 3, canSeeAll: false } };

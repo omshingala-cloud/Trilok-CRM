@@ -44,7 +44,7 @@ import {
   apiCreatePayment, apiUpdatePayment, apiDeletePayment,
   apiCreateDispatch, apiUpdateDispatch, apiDeleteDispatch,
 } from "./src/utils/api.js";
-import { useSyncedEntity } from "./src/utils/useSyncedEntity.js";
+import { useEntityQuery } from "./src/hooks/useEntityQuery.js";
 import { printDocument, generateQuotationHTML } from "./src/utils/print.js";
 import { useFocusTrap } from "./src/utils/useFocusTrap.js";
 import { T, S, FontLoader, _savedTheme } from "./src/theme.js";
@@ -1304,7 +1304,7 @@ const findDuplicateMatches = (form, leads, excludeId) => {
   return matches;
 };
 
-const Leads = ({ leads, setLeads }) => {
+const Leads = ({ leads, createLead, updateLead, removeLead }) => {
   const { currentUser, auditLog, canEdit } = useAuth();
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
@@ -1389,7 +1389,7 @@ const Leads = ({ leads, setLeads }) => {
     };
     const existingOpps = lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES);
     lsSet(LS_KEYS.opportunities, [...existingOpps, newOpp]);
-    setLeads(leads.map(l => l.id === convertLead.id ? { ...l, converted: true, convertedDate: today, organizationId, contactId, opportunityId: oppId } : l));
+    void updateLead({ ...convertLead, converted: true, convertedDate: today, organizationId, contactId, opportunityId: oppId });
     auditLog(currentUser, "convert", "lead", convertLead.id, { company: convertLead.company, organizationId, contactId, opportunityId: oppId });
     toast?.showToast(`Lead "${convertLead.company}" converted → Contact + Organization + Opportunity created`, "success");
     setShowConvertModal(false);
@@ -1411,14 +1411,14 @@ const Leads = ({ leads, setLeads }) => {
       if (form.stage === "Quotation Sent" && selected.stage !== "Quotation Sent" && !form.quotationSentDate) {
         updated.quotationSentDate = new Date().toISOString().slice(0, 10);
       }
-      setLeads(leads.map(l => l.id === selected.id ? { ...l, ...updated } : l));
+      void updateLead({ ...selected, ...updated });
       auditLog(currentUser, "update", "lead", selected.id, { company: selected.company, changes });
     } else {
       const newId = Date.now();
       const today = new Date().toISOString().slice(0, 10);
       const newLead = { ...normalized, id: newId, lastContact: today, createdDate: today };
       if (form.stage === "Quotation Sent") newLead.quotationSentDate = today;
-      setLeads([...leads, newLead]);
+      void createLead(newLead);
       auditLog(currentUser, "create", "lead", newId, { company: form.company, product: primary.product });
     }
     setShowModal(false);
@@ -1427,7 +1427,7 @@ const Leads = ({ leads, setLeads }) => {
     if (!canEdit("leads")) return;
     const lead = leads.find(l => l.id === id);
     auditLog(currentUser, "delete", "lead", id, { company: lead?.company, product: lead?.product });
-    setLeads(leads.filter(l => l.id !== id));
+    void removeLead(id);
   };
 
   const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
@@ -1462,7 +1462,10 @@ const Leads = ({ leads, setLeads }) => {
             const toDelete = leads.filter(l => selectedIds.has(l.id));
             toDelete.forEach(l => bin.unshift({ module: "Leads", label: l.company, data: l, deletedAt: new Date().toISOString(), deletedBy: currentUser.username }));
             lsSet(LS_KEYS.recycleBin, bin);
-            setLeads(leads.filter(l => !selectedIds.has(l.id)));
+            // Bulk delete: fire one removeLead per selected id. React Query
+            // dedups identical onMutate writes against the cache so the UI
+            // updates in a single pass even though N mutations are pending.
+            selectedIds.forEach(id => { void removeLead(id); });
             setSelectedIds(new Set());
             toast?.showToast(`Moved ${toDelete.length} leads to recycle bin`, "success");
           }}
@@ -1472,7 +1475,11 @@ const Leads = ({ leads, setLeads }) => {
             exportCSV("leads_selected.csv", ["Company","Contact","Phone","Email","Stage","Type","Value","Location","Assigned To"], rows);
           }}
           onBulkEdit={(field, value) => {
-            setLeads(leads.map(l => selectedIds.has(l.id) ? { ...l, [field]: field === "value" ? Number(value) : value } : l));
+            const v = field === "value" ? Number(value) : value;
+            // Fire one updateLead per affected row; each call is optimistic
+            // so the table updates immediately, and the backend round-trips
+            // run in parallel.
+            leads.filter(l => selectedIds.has(l.id)).forEach(l => { void updateLead({ ...l, [field]: v }); });
             setSelectedIds(new Set());
             toast?.showToast(`Updated ${selectedIds.size} leads`, "success");
           }}
@@ -1638,9 +1645,9 @@ const Leads = ({ leads, setLeads }) => {
         </div>
       )}
 
-      {showImport && <CSVImportModal module="Leads" sampleFields={["company", "contact", "phone", "email", "location", "value", "stage", "type", "source", "assignedTo", "notes"]} onClose={() => setShowImport(false)} onImport={(records) => { const newLeads = records.map((r, i) => ({ id: Date.now() + i, company: r.company || "Unknown", contact: r.contact || "", phone: r.phone || "", email: r.email || "", location: r.location || "", value: Number(r.value) || 0, stage: r.stage || "Inquiry", type: r.type || "warm", source: r.source || "direct", assignedTo: r.assignedTo || "prashant", notes: r.notes || "", products: [{ product: "", qty: 1 }], createdDate: new Date().toISOString().slice(0, 10), customerType: "Contractors & Builders" })); setLeads([...leads, ...newLeads]); }} />}
+      {showImport && <CSVImportModal module="Leads" sampleFields={["company", "contact", "phone", "email", "location", "value", "stage", "type", "source", "assignedTo", "notes"]} onClose={() => setShowImport(false)} onImport={(records) => { const newLeads = records.map((r, i) => ({ id: Date.now() + i, company: r.company || "Unknown", contact: r.contact || "", phone: r.phone || "", email: r.email || "", location: r.location || "", value: Number(r.value) || 0, stage: r.stage || "Inquiry", type: r.type || "warm", source: r.source || "direct", assignedTo: r.assignedTo || "prashant", notes: r.notes || "", products: [{ product: "", qty: 1 }], createdDate: new Date().toISOString().slice(0, 10), customerType: "Contractors & Builders" })); newLeads.forEach(l => { void createLead(l); }); }} />}
 
-      {showMerge && <DuplicateMergeModal leads={leads} setLeads={setLeads} onClose={() => setShowMerge(false)} />}
+      {showMerge && <DuplicateMergeModal leads={leads} updateLead={updateLead} removeLead={removeLead} onClose={() => setShowMerge(false)} />}
 
       {showConvertModal && convertLead && (
         <div role="dialog" aria-label="Convert lead" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }}>
@@ -1973,7 +1980,7 @@ const Organizations = ({ leads, quotations, payments }) => {
 };
 
 // ── TASKS ─────────────────────────────────────────────────────────────────────
-const Tasks = ({ tasks, setTasks }) => {
+const Tasks = ({ tasks, createTask, updateTask, removeTask }) => {
   const { currentUser, auditLog, canEdit } = useAuth();
   const [showModal, setShowModal] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -1996,9 +2003,12 @@ const Tasks = ({ tasks, setTasks }) => {
   const pending = applyFilters(allPending);
   const done = applyFilters(allDone);
 
-  const markDone = (t) => { setTasks(tasks.map(x => x.id === t.id ? { ...x, done: true } : x)); auditLog(currentUser, "mark_done", "task", t.id, { title: t.title, company: t.company }); };
-  const markPending = (t) => { setTasks(tasks.map(x => x.id === t.id ? { ...x, done: false } : x)); auditLog(currentUser, "mark_pending", "task", t.id, { title: t.title }); };
-  const delTask = (t) => { auditLog(currentUser, "delete", "task", t.id, { title: t.title }); setTasks(tasks.filter(x => x.id !== t.id)); };
+  // Mutations go through React Query (see useEntityQuery). Each call is
+  // optimistic — the cache updates immediately, the backend round-trip
+  // runs in the background, and onError rolls back if the request fails.
+  const markDone = (t) => { void updateTask({ ...t, done: true }); auditLog(currentUser, "mark_done", "task", t.id, { title: t.title, company: t.company }); };
+  const markPending = (t) => { void updateTask({ ...t, done: false }); auditLog(currentUser, "mark_pending", "task", t.id, { title: t.title }); };
+  const delTask = (t) => { auditLog(currentUser, "delete", "task", t.id, { title: t.title }); void removeTask(t.id); };
 
   const openAddTask = () => { setEditingTask(null); setForm({ priority: "medium" }); setShowModal(true); };
   const openEditTask = (t) => { setEditingTask(t); setForm({ title: t.title, company: t.company, dueDate: t.dueDate, priority: t.priority }); setShowModal(true); };
@@ -2007,11 +2017,11 @@ const Tasks = ({ tasks, setTasks }) => {
     if (editingTask) {
       const changes = {};
       Object.keys(form).forEach(k => { if (form[k] !== editingTask[k]) changes[k] = { old: editingTask[k], new: form[k] }; });
-      setTasks(tasks.map(x => x.id === editingTask.id ? { ...x, ...form } : x));
+      void updateTask({ ...editingTask, ...form });
       auditLog(currentUser, "update", "task", editingTask.id, { title: form.title, changes });
     } else {
       const newId = Date.now();
-      setTasks([...tasks, { ...form, id: newId, done: false }]);
+      void createTask({ ...form, id: newId, done: false });
       auditLog(currentUser, "create", "task", newId, { title: form.title, company: form.company });
     }
     setShowModal(false); setForm({}); setEditingTask(null);
@@ -2400,7 +2410,7 @@ const generatePOHTML = (order, meta, linkedSO) => {
 </body></html>`;
 };
 
-const Quotations = ({ quotations, setQuotations, leads }) => {
+const Quotations = ({ quotations, createQuotation, updateQuotation, removeQuotation, leads }) => {
   const { currentUser, canEdit } = useAuth();
   const toast = useToast();
   const [searchQ, setSearchQ] = useState("");
@@ -2489,12 +2499,12 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
     const calc = recalcQ(form.items, form.gstPercent);
     const normalized = { ...form, ...calc };
     if (selected) {
-      setQuotations(quotations.map(q => q.id === selected.id ? { ...q, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) } : q));
+      void updateQuotation({ ...selected, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) });
       toast?.showToast(`Quotation ${selected.id} updated`, "success");
     } else {
       const qId = getNextQNumber();
       const newQ = { ...normalized, id: qId, createdDate: new Date().toISOString().slice(0, 10) };
-      setQuotations([...quotations, newQ]);
+      void createQuotation(newQ);
       toast?.showToast(`Quotation ${qId} created`, "success");
     }
     setShowModal(false);
@@ -2502,7 +2512,7 @@ const Quotations = ({ quotations, setQuotations, leads }) => {
 
   const del = (id) => {
     if (!canEdit("quotations")) return;
-    setQuotations(quotations.filter(q => q.id !== id));
+    void removeQuotation(id);
     toast?.showToast("Quotation deleted", "success");
   };
 
@@ -4899,7 +4909,7 @@ const SalesTeamPage = ({ leads }) => {
 };
 
 // ── META LEADS ────────────────────────────────────────────────────────────────
-const MetaLeadsPage = ({ leads, setLeads }) => {
+const MetaLeadsPage = ({ leads, createLead }) => {
   const [tab, setTab] = useState("api");
   const [cfg, setCfg] = useState({ accessToken: "", formId: "", pageId: "", autoSync: false });
   const [staged, setStaged] = useState([]);
@@ -4962,7 +4972,10 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
 
   const importAll = () => {
     const conv = staged.map(convertMetaLead);
-    setLeads(prev => [...conv, ...prev]);
+    // Each createLead is optimistic and runs in parallel. Visual order
+    // shifts from "prepend" (legacy) to "append at the end of the cache,
+    // newest-last"; the Leads view will pick these up on the next render.
+    conv.forEach(l => { void createLead(l); });
     setImported(prev => [...prev, ...staged.map(l => l.id)]);
     setStaged([]); addLog(`✅ Imported ${conv.length} Meta leads`, "success");
   };
@@ -5128,7 +5141,7 @@ const MetaLeadsPage = ({ leads, setLeads }) => {
                     <p style={{ color: T.cyan, fontSize: 11, margin: 0 }}>→ {conv.product} · {ml.city}, {ml.state_name}</p>
                   </div>
                 </div>
-                <button onClick={() => { setLeads(p => [conv, ...p]); setImported(p => [...p, ml.id]); setStaged(s => s.filter(x => (x.id || x) !== ml.id)); addLog(`✅ Imported: ${ml.company_name || ml.full_name}`, "success"); }} style={{ display: "flex", alignItems: "center", gap: 5, background: "#1877f218", color: "#1877f2", border: "1px solid #1877f240", borderRadius: 7, padding: "6px 12px", cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}>
+                <button onClick={() => { void createLead(conv); setImported(p => [...p, ml.id]); setStaged(s => s.filter(x => (x.id || x) !== ml.id)); addLog(`✅ Imported: ${ml.company_name || ml.full_name}`, "success"); }} style={{ display: "flex", alignItems: "center", gap: 5, background: "#1877f218", color: "#1877f2", border: "1px solid #1877f240", borderRadius: 7, padding: "6px 12px", cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}>
                   <UserPlus size={12} />Import
                 </button>
               </div>
@@ -5489,7 +5502,7 @@ const IndiaMartPanel = ({ onImport, importedIds }) => {
 };
 
 // ── AI AGENTS ─────────────────────────────────────────────────────────────────
-const AIAgents = ({ setLeads, importedIndiamartIds, setImportedIndiamartIds }) => {
+const AIAgents = ({ createLead, importedIndiamartIds, setImportedIndiamartIds }) => {
   const toast = useToast();
   const [agents, setAgents] = useState([
     { id: 1, name: "Follow-up Reminder Agent", description: "Auto-sends WhatsApp/email reminders for overdue follow-ups", endpoint: "", apiKey: "", enabled: false, type: "webhook", icon: Bell },
@@ -5518,7 +5531,9 @@ const AIAgents = ({ setLeads, importedIndiamartIds, setImportedIndiamartIds }) =
   };
 
   const handleImport = (newLeads) => {
-    setLeads(prev => [...newLeads, ...prev]);
+    // Each createLead is optimistic and runs in parallel — same effective
+    // behaviour as the legacy `setLeads(prev => [...newLeads, ...prev])`.
+    newLeads.forEach(l => { void createLead(l); });
     setImportedIndiamartIds(prev => {
       const next = new Set(prev);
       newLeads.forEach(l => next.add(l.indiamartId));
@@ -5756,7 +5771,7 @@ const MOCK_IM_LEADS = [
   { UNIQUE_QUERY_ID: "IM-2026-5535", QUERY_TYPE: "BuyLead", QUERY_TIME: "2026-03-01 14:30:22", SENDER_NAME: "V. Krishnamurthy", SENDER_MOBILE: "9444556677", SENDER_EMAIL: "vk.infra@gmail.com", SENDER_COMPANY: "VK Infrastructure", SENDER_ADDRESS: "Anna Nagar", SENDER_CITY: "Chennai", SENDER_STATE: "Tamil Nadu", SENDER_PINCODE: "600040", SUBJECT: "Earth retaining wall for embankment", QUERY_MESSAGE: "Road embankment project. Need earth retaining wall H:1200 and H:1800. Just checking price and availability." },
 ];
 
-const IndiaMart = ({ leads, setLeads }) => {
+const IndiaMart = ({ leads, createLead }) => {
   const [config, setConfig] = useState({ mobile: "", apiKey: "", mode: "pull", webhookGenerated: false, autoSync: false, syncInterval: 30, proxyUrl: "" });
   const [step, setStep] = useState("setup"); // setup | sync | logs
   const [syncing, setSyncing] = useState(false);
@@ -5839,7 +5854,8 @@ const IndiaMart = ({ leads, setLeads }) => {
   const importSelected = () => {
     const toImport = staged.filter(l => selected.has(l.UNIQUE_QUERY_ID));
     const converted = toImport.map(convertLead);
-    setLeads(prev => [...converted, ...prev]);
+    // Bulk insert: fire N optimistic creates in parallel (see useEntityQuery).
+    converted.forEach(l => { void createLead(l); });
     setImported(prev => [...prev, ...toImport.map(l => l.UNIQUE_QUERY_ID)]);
     setStaged(prev => prev.filter(l => !selected.has(l.UNIQUE_QUERY_ID)));
     setSelected(new Set());
@@ -5848,7 +5864,7 @@ const IndiaMart = ({ leads, setLeads }) => {
 
   const importAll = () => {
     const converted = staged.map(convertLead);
-    setLeads(prev => [...converted, ...prev]);
+    converted.forEach(l => { void createLead(l); });
     setImported(prev => [...prev, ...staged.map(l => l.UNIQUE_QUERY_ID)]);
     addLog(`✅ Auto-imported all ${converted.length} IndiaMart leads`, "success");
     setStaged([]);
@@ -6159,7 +6175,7 @@ const IndiaMart = ({ leads, setLeads }) => {
                       </span>
                       <p style={{ color: T.muted, fontSize: 10, margin: "5px 0 0", fontFamily: "Space Mono, monospace" }}>{im.UNIQUE_QUERY_ID}</p>
                     </div>
-                    <button onClick={() => { const c = convertLead(im); setLeads(l => [c, ...l]); setImported(p => [...p, im.UNIQUE_QUERY_ID]); setStaged(s => s.filter(x => x.UNIQUE_QUERY_ID !== im.UNIQUE_QUERY_ID)); addLog(`✅ Imported: ${im.SENDER_COMPANY || im.SENDER_NAME}`, "success"); }}
+                    <button onClick={() => { const c = convertLead(im); void createLead(c); setImported(p => [...p, im.UNIQUE_QUERY_ID]); setStaged(s => s.filter(x => x.UNIQUE_QUERY_ID !== im.UNIQUE_QUERY_ID)); addLog(`✅ Imported: ${im.SENDER_COMPANY || im.SENDER_NAME}`, "success"); }}
                       style={{ background: T.accentDim, border: `1px solid ${T.accent}40`, borderRadius: 7, padding: "6px 12px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 700, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 5 }}>
                       <UserPlus size={12} /> Import
                     </button>
@@ -7845,10 +7861,10 @@ const SettingsPage = ({ aiProps }) => {
               );
             })}
           </div>
-          {aiSubTab === "agents" && <AIAgents setLeads={aiProps.setLeads} importedIndiamartIds={aiProps.importedIndiamartIds} setImportedIndiamartIds={aiProps.setImportedIndiamartIds} />}
+          {aiSubTab === "agents" && <AIAgents createLead={aiProps.createLead} importedIndiamartIds={aiProps.importedIndiamartIds} setImportedIndiamartIds={aiProps.setImportedIndiamartIds} />}
           {aiSubTab === "elevenlabs" && <ElevenLabsPage leads={aiProps.leads} payments={aiProps.payments} />}
-          {aiSubTab === "indiamart" && <IndiaMart leads={aiProps.leads} setLeads={aiProps.setLeads} />}
-          {aiSubTab === "meta" && <MetaLeadsPage leads={aiProps.leads} setLeads={aiProps.setLeads} />}
+          {aiSubTab === "indiamart" && <IndiaMart leads={aiProps.leads} createLead={aiProps.createLead} />}
+          {aiSubTab === "meta" && <MetaLeadsPage leads={aiProps.leads} createLead={aiProps.createLead} />}
         </div>
       )}
     </div>
@@ -7858,7 +7874,7 @@ const SettingsPage = ({ aiProps }) => {
 // downloadCSV imported from ./src/utils/csv.js
 
 // ── DISPATCH & SUPPLY TRACKING ───────────────────────────────────────────────
-const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
+const DispatchTracking = ({ leads, dispatches, createDispatch, removeDispatch }) => {
   const { currentUser, auditLog, canEdit, canExport } = useAuth();
   const [search, setSearch] = useState("");
   const [filterStage, setFilterStage] = useState("all");
@@ -7910,7 +7926,12 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
     const remaining = getRemaining(selectedOrder);
     if (+dispatchForm.qty > remaining) return;
     const newId = Date.now();
-    setDispatches([...dispatches, { ...dispatchForm, id: newId, qty: +dispatchForm.qty }]);
+    // Optimistic create — React Query writes the row into cache immediately
+    // and reconciles the temp id with the backend id on success. Mutation
+    // returns a Promise; we fire-and-forget so the UI stays snappy, matching
+    // the legacy useSyncedEntity behaviour. Errors land in console via the
+    // hook's onError handler.
+    void createDispatch({ ...dispatchForm, id: newId, qty: +dispatchForm.qty });
     auditLog(currentUser, "create", "dispatch", newId, { company: selectedOrder?.company, challanNo: dispatchForm.challanNo, qty: +dispatchForm.qty, transporter: dispatchForm.transporter, vehicleNo: dispatchForm.vehicleNo });
     setShowDispatchModal(false);
   };
@@ -7919,7 +7940,7 @@ const DispatchTracking = ({ leads, dispatches, setDispatches }) => {
     if (!canEdit("dispatch")) return;
     const disp = dispatches.find(d => d.id === id);
     auditLog(currentUser, "delete", "dispatch", id, { challanNo: disp?.challanNo, qty: disp?.qty });
-    setDispatches(dispatches.filter(d => d.id !== id));
+    void removeDispatch(id);
   };
 
   const df = (k, v) => setDispatchForm(p => ({ ...p, [k]: v }));
@@ -8705,7 +8726,7 @@ const FollowButton = memo(({ entityType, entityId }) => {
 });
 
 // ── DUPLICATE MERGE ─────────────────────────────────────────────────────────
-const DuplicateMergeModal = ({ leads, setLeads, onClose }) => {
+const DuplicateMergeModal = ({ leads, updateLead, removeLead, onClose }) => {
   const toast = useToast();
   const groups = useMemo(() => {
     const map = {};
@@ -8729,7 +8750,11 @@ const DuplicateMergeModal = ({ leads, setLeads, onClose }) => {
     const bin = lsGet(LS_KEYS.recycleBin, []);
     others.forEach(o => bin.unshift({ module: "Leads", label: `${o.company} (merged)`, data: o, deletedAt: new Date().toISOString(), deletedBy: "merge" }));
     lsSet(LS_KEYS.recycleBin, bin);
-    setLeads(leads.map(l => l.id === primary ? merged : l).filter(l => !others.some(o => o.id === l.id)));
+    // Merge = update primary + delete every "other" duplicate. Each call
+    // is optimistic; the cache reflects both effects before the network
+    // round-trips finish.
+    void updateLead(merged);
+    others.forEach(o => { void removeLead(o.id); });
     toast?.showToast(`Merged ${others.length + 1} records into one`, "success");
     setSelected(null); setPrimary(null);
   };
@@ -9066,45 +9091,88 @@ const ReportBuilderPage = ({ leads, payments }) => {
 function AppMain() {
   const { currentUser, logout, canView, canEdit, canExport, changePassword } = useAuth();
 
-  // Entity state — wired to backend via useSyncedEntity so every mutation
-  // automatically POSTs/PUTs/DELETEs to Supabase. `setLeadsFromRemote` etc.
-  // are used by the initial API sync (and future Realtime push) to refill
-  // state without echoing the change back to the backend.
-  // 4th tuple slot (hasPendingWrites) is consulted by the polling loop
-  // below so an in-flight optimistic POST/PUT/DELETE isn't stomped by a
-  // GET that hasn't yet seen the user's local change.
-  const [leads, setLeads, setLeadsFromRemote, leadsHasPending] = useSyncedEntity({
-    initial: lsGet("trilok_leads", initialLeads),
+  // Entity state — owned by React Query via `useEntityQuery`. Every
+  // mutation is optimistic; the cache updates immediately and the backend
+  // POST/PUT/DELETE runs in the background, with id reconciliation on
+  // success and rollback on error. Polling for each entity is 15s, paused
+  // automatically while any mutation for that entity is in flight.
+  //
+  // Consumer components receive explicit `createX`/`updateX`/`removeX`
+  // props instead of the legacy `setX` setter — see Leads, Tasks,
+  // DispatchTracking, Quotations, DuplicateMergeModal, AIAgents,
+  // IndiaMart, MetaLeadsPage.
+  //
+  // Bulk operations iterate and fire N mutations — cache updates and
+  // POSTs run in parallel; each id is reconciled on its own POST's
+  // `onSuccess`.
+  const {
+    items: leads,
+    create: createLead,
+    update: updateLead,
+    remove: removeLead,
+  } = useEntityQuery({
+    queryKey: ['leads'],
+    apiList: apiGetLeads,
     apiCreate: apiCreateLead,
     apiUpdate: apiUpdateLead,
     apiDelete: apiDeleteLead,
+    initialData: () => lsGet("trilok_leads", initialLeads),
     label: 'leads',
   });
   useEffect(() => { lsSet("trilok_leads", leads); }, [leads]);
 
-  const [tasks, setTasks, setTasksFromRemote, tasksHasPending] = useSyncedEntity({
-    initial: initialTasks,
+  // Migrated to React Query. Same notes as `dispatches` above.
+  const {
+    items: tasks,
+    create: createTask,
+    update: updateTask,
+    remove: removeTask,
+  } = useEntityQuery({
+    queryKey: ['tasks'],
+    apiList: apiGetTasks,
     apiCreate: apiCreateTask,
     apiUpdate: apiUpdateTask,
     apiDelete: apiDeleteTask,
+    initialData: () => initialTasks,
     label: 'tasks',
   });
 
   const [importedIndiamartIds, setImportedIndiamartIds] = useState(new Set());
 
-  const [dispatches, setDispatches, setDispatchesFromRemote, dispatchesHasPending] = useSyncedEntity({
-    initial: initialDispatches,
+  // Migrated to React Query. The hook owns polling, optimistic updates,
+  // id reconciliation, and the pending-write gate. The legacy `runSync`
+  // poll no longer touches dispatches — see `setDispatchesFromRemote`
+  // and `dispatchesHasPending` removed below.
+  const {
+    items: dispatches,
+    create: createDispatch,
+    update: updateDispatch,
+    remove: removeDispatch,
+  } = useEntityQuery({
+    queryKey: ['dispatches'],
+    apiList: apiGetDispatches,
     apiCreate: apiCreateDispatch,
     apiUpdate: apiUpdateDispatch,
     apiDelete: apiDeleteDispatch,
+    initialData: () => initialDispatches,
     label: 'dispatches',
   });
 
-  const [quotations, setQuotations, setQuotationsFromRemote, quotationsHasPending] = useSyncedEntity({
-    initial: lsGet(LS_KEYS.quotations, SEED_QUOTATIONS),
+  // Migrated to React Query. Quotations carry nested QuotationItem rows;
+  // the PUT route on the backend wraps delete-and-recreate of those rows
+  // in a transaction (see backend/src/routes/quotations.routes.ts).
+  const {
+    items: quotations,
+    create: createQuotation,
+    update: updateQuotation,
+    remove: removeQuotation,
+  } = useEntityQuery({
+    queryKey: ['quotations'],
+    apiList: apiGetQuotations,
     apiCreate: apiCreateQuotation,
     apiUpdate: apiUpdateQuotation,
     apiDelete: apiDeleteQuotation,
+    initialData: () => lsGet(LS_KEYS.quotations, SEED_QUOTATIONS),
     label: 'quotations',
   });
   useEffect(() => { lsSet(LS_KEYS.quotations, quotations); }, [quotations]);
@@ -9135,47 +9203,23 @@ function AppMain() {
 
     const runSync = async ({ showSpinner = false } = {}) => {
       if (cancelled) return;
-      // Skip the whole poll cycle if any optimistic write is mid-flight.
-      // The setItemsFromRemote calls below also short-circuit individually
-      // when their own hook has pending writes, but bailing out here saves
-      // 6 round-trips and prevents the brief flash where one entity has
-      // already been overwritten by a stale GET before the others land.
-      if (
-        leadsHasPending?.() || tasksHasPending?.() ||
-        dispatchesHasPending?.() || quotationsHasPending?.()
-      ) return;
+      // All entities owned by React Query manage their own polling now.
+      // This legacy effect only hydrates read-only localStorage caches
+      // (products + salesTeam) used elsewhere in the monolith for
+      // synchronous lookups. There are no remaining useSyncedEntity
+      // pending-writes to gate against.
 
       if (showSpinner) setIsSyncing(true);
       try {
         const results = await Promise.allSettled([
-          apiGetLeads(),
           apiGetProducts(),
-          apiGetTasks(),
-          apiGetQuotations(),
-          apiGetDispatches(),
           apiGetSalesTeam(),
         ]);
         if (cancelled) return;
-        const [leadsRes, productsRes, tasksRes, quotationsRes, dispatchesRes, salesTeamRes] = results;
+        const [productsRes, salesTeamRes] = results;
 
-        if (leadsRes.status === "fulfilled" && leadsRes.value.ok) {
-          // Use the "fromRemote" setter so the diff/sync hook doesn't echo
-          // these backend-sourced rows back as POSTs.
-          setLeadsFromRemote(leadsRes.value.data || []);
-          lsSet("trilok_leads", leadsRes.value.data || []);
-        }
         if (productsRes.status === "fulfilled" && productsRes.value.ok) {
           lsSet(LS_KEYS.products, productsRes.value.data || []);
-        }
-        if (tasksRes.status === "fulfilled" && tasksRes.value.ok) {
-          setTasksFromRemote(tasksRes.value.data || []);
-        }
-        if (quotationsRes.status === "fulfilled" && quotationsRes.value.ok) {
-          setQuotationsFromRemote(quotationsRes.value.data || []);
-          lsSet(LS_KEYS.quotations, quotationsRes.value.data || []);
-        }
-        if (dispatchesRes.status === "fulfilled" && dispatchesRes.value.ok) {
-          setDispatchesFromRemote(dispatchesRes.value.data || []);
         }
         if (salesTeamRes.status === "fulfilled" && salesTeamRes.value.ok) {
           lsSet(LS_KEYS.salesTeam, salesTeamRes.value.data || []);
@@ -9474,18 +9518,18 @@ function AppMain() {
 
         <div style={{ flex: 1, overflow: "auto" }}>
         {page === "dashboard" && <Dashboard leads={visibleLeads} tasks={tasks} payments={initialPayments} setPage={setPage} />}
-        {page === "leads" && <Leads leads={visibleLeads} setLeads={setLeads} />}
+        {page === "leads" && <Leads leads={visibleLeads} createLead={createLead} updateLead={updateLead} removeLead={removeLead} />}
         {page === "opportunities" && <Opportunities leads={visibleLeads} />}
         {page === "organizations" && <Organizations leads={visibleLeads} quotations={quotations} payments={initialPayments} />}
         {page === "contacts" && <ContactsPage />}
-        {page === "tasks" && <Tasks tasks={tasks} setTasks={setTasks} />}
+        {page === "tasks" && <Tasks tasks={tasks} createTask={createTask} updateTask={updateTask} removeTask={removeTask} />}
         {page === "calendar" && <CalendarPage calendarEvents={calendarEvents} setCalendarEvents={setCalendarEvents} leads={visibleLeads} />}
         {page === "products" && <ProductCatalog quotations={quotations} leads={visibleLeads} />}
-        {page === "quotations" && <Quotations quotations={quotations} setQuotations={setQuotations} leads={visibleLeads} />}
+        {page === "quotations" && <Quotations quotations={quotations} createQuotation={createQuotation} updateQuotation={updateQuotation} removeQuotation={removeQuotation} leads={visibleLeads} />}
         {page === "salesorders" && <SalesOrdersPage leads={visibleLeads} quotations={quotations} />}
         {page === "payments" && <Payments payments={initialPayments} />}
         {page === "orders" && <Orders leads={visibleLeads} payments={initialPayments} salesOrders={lsGet(LS_KEYS.salesOrders, [])} />}
-        {page === "dispatch" && <DispatchTracking leads={visibleLeads} dispatches={dispatches} setDispatches={setDispatches} />}
+        {page === "dispatch" && <DispatchTracking leads={visibleLeads} dispatches={dispatches} createDispatch={createDispatch} removeDispatch={removeDispatch} />}
         {page === "reports" && <Reports leads={visibleLeads} payments={initialPayments} />}
         {page === "salesteam" && <SalesTeamPage leads={leads} />}
         {page === "activity" && <ActivityLog />}
@@ -9493,12 +9537,12 @@ function AppMain() {
         {page === "reportbuilder" && <ReportBuilderPage leads={visibleLeads} payments={initialPayments} />}
         {page === "webforms" && <WebformsPage />}
         {page === "recyclebin" && <RecycleBinPage onRestore={(item) => {
-          if (item.module === "Leads" && item.data) setLeads(prev => [...prev, item.data]);
+          if (item.module === "Leads" && item.data) void createLead(item.data);
           if (item.module === "Quotations" && item.data) { const q = lsGet(LS_KEYS.quotations, []); lsSet(LS_KEYS.quotations, [...q, item.data]); }
           if (item.module === "Contacts" && item.data) { const c = lsGet(LS_KEYS.contacts, []); lsSet(LS_KEYS.contacts, [...c, item.data]); }
           if (item.module === "Organizations" && item.data) { const o = lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS); lsSet(LS_KEYS.organizations, [...o, item.data]); }
         }} />}
-        {page === "settings" && <SettingsPage aiProps={{ leads: visibleLeads, setLeads, payments: initialPayments, importedIndiamartIds, setImportedIndiamartIds }} />}
+        {page === "settings" && <SettingsPage aiProps={{ leads: visibleLeads, createLead, payments: initialPayments, importedIndiamartIds, setImportedIndiamartIds }} />}
         </div>
 
         {/* Mobile Bottom Navigation */}

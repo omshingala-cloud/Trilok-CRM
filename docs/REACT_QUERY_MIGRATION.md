@@ -1,28 +1,44 @@
 # React Query Migration Guide
 
-This document is the operational recipe for replacing the hand-rolled
-`useSyncedEntity` hook with `@tanstack/react-query` one entity at a time.
-
-The infrastructure (provider, defaults, template hook) is already wired up
-on `main`. Each entity migration is its own self-contained PR — there is
-no flag-day. The legacy hook and the new hook coexist until every consumer
-has moved.
+This document was the operational recipe for replacing the hand-rolled
+`useSyncedEntity` hook with `@tanstack/react-query`. The migration is now
+complete — `src/utils/useSyncedEntity.js` has been deleted. This file is
+retained as a reference for the migration pattern in case more entities
+are added later.
 
 ---
 
-## Status
+## Status — DONE
 
-| Entity      | Legacy hook                  | Migrated? |
-| ----------- | ---------------------------- | --------- |
-| leads       | `useSyncedEntity`            | ☐         |
-| tasks       | `useSyncedEntity`            | ☐         |
-| dispatches  | `useSyncedEntity`            | ☐         |
-| quotations  | `useSyncedEntity`            | ☐         |
-| products    | manual `apiGetProducts` only | ☐ (read-only — easy first pick) |
-| salesTeam   | manual `apiGetSalesTeam`     | ☐ (read-only) |
-| activityLog | manual `apiGetActivityLog`   | ☐ (read-only) |
+| Entity      | Status                                   | Migrated in     |
+| ----------- | ---------------------------------------- | --------------- |
+| dispatches  | ✅ Migrated to `useEntityQuery`           | Phase 2 PR      |
+| tasks       | ✅ Migrated to `useEntityQuery`           | Phase 2 PR      |
+| leads       | ✅ Migrated to `useEntityQuery`           | Phase 2 PR      |
+| quotations  | ✅ Migrated to `useEntityQuery`           | Phase 2 PR      |
+| products    | ⚪ Deliberately left on legacy lsGet path | (see note below) |
+| salesTeam   | ⚪ Deliberately left on legacy lsGet path | (see note below) |
+| activityLog | ⚪ Not actually consumed in the monolith  | n/a             |
 
-Tick the box in the PR that migrates each one.
+### Note on the read-only entities
+
+`products` and `salesTeam` are accessed throughout the monolith via
+synchronous `lsGet(LS_KEYS.products, ...)` and `lsGet(LS_KEYS.salesTeam, ...)`
+calls — dozens of consumer sites. Each lookup is hot-path (e.g. inside
+list-row renderers).
+
+Migrating them to `useQuery` would require:
+1. Adding a `useEntityQuery({ queryKey: ['products'], apiList: apiGetProducts })`
+   call at App level.
+2. Touching every `lsGet(LS_KEYS.products, ...)` site to either read the
+   query result via context, or accept a `products` prop drilled from above.
+3. Keeping the localStorage mirror anyway, because some non-React code paths
+   (CSV export, PDF generation) read it synchronously.
+
+The cost/benefit doesn't justify the churn right now. The legacy 15s poll
+effect in `runSync` still hydrates these caches identically to before. If
+a future PR wants to remove the lsGet pattern, that's a separate cleanup —
+the React Query infrastructure is in place to support it.
 
 ---
 

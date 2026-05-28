@@ -85,6 +85,14 @@ import { getToken } from '../utils/api.js';
  *   DELETE endpoint. Omit for entities that should never be deleted.
  * @property {string} [label]
  *   Free-form label used in console warnings. Defaults to `queryKey[0]`.
+ * @property {() => any[]} [initialData]
+ *   Optional thunk returning the value to show before the first GET resolves.
+ *   Typically a `lsGet(...)` localStorage read so cold-start renders feel
+ *   instant. The hook marks the seeded data as stale immediately so the
+ *   background refetch still runs.
+ * @property {boolean} [enabled]
+ *   Override the default auth-gated `enabled` rule. Use this only for hooks
+ *   that should run regardless of whether the user is logged in (rare).
  */
 
 /**
@@ -97,6 +105,8 @@ export function useEntityQuery({
   apiUpdate,
   apiDelete,
   label,
+  initialData,
+  enabled,
 }) {
   const qc = useQueryClient();
   const logLabel = label || (Array.isArray(queryKey) ? String(queryKey[0]) : 'entity');
@@ -121,7 +131,12 @@ export function useEntityQuery({
       }
       return Array.isArray(res.data) ? res.data : [];
     },
-    enabled: !!getToken(),
+    enabled: typeof enabled === 'boolean' ? enabled : !!getToken(),
+    // Show the legacy localStorage seed immediately so cold-start renders
+    // don't flash empty. `initialDataUpdatedAt: 0` flags it as stale so
+    // React Query still fires a fresh GET in the background.
+    initialData: typeof initialData === 'function' ? initialData : undefined,
+    initialDataUpdatedAt: typeof initialData === 'function' ? 0 : undefined,
     // Pause polling while mutations are in flight for this entity so a
     // stale GET can't roll back optimistic writes — direct replacement
     // for the legacy `pendingWritesRef` gate. `useIsMutating` returns a

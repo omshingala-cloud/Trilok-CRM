@@ -61,7 +61,7 @@ import {
   LS_KEYS, DEFAULT_TERMS, stageColors
 } from "./src/constants.js";
 // Phase 4a — shared UI primitives extracted from this file.
-import { Card, Btn, Input, Select, Badge, StageDot } from "./src/components/ui/primitives.jsx";
+import { Card, Btn, Input, Select, Badge, StageDot, leadTypeConfig } from "./src/components/ui/primitives.jsx";
 // Phase 4a.3 — React contexts extracted; provider for AuthContext is
 // still wired inline by AppMain. ToastProvider is fully self-contained.
 import { AuthContext, useAuth } from "./src/contexts/AuthContext.js";

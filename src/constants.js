@@ -67,6 +67,15 @@ export const DEFAULT_LEAD_STAGES = [
   { name: "Payment Collected", color: "#10e09a" },
 ];
 
+/**
+ * Stage name → colour lookup, derived from DEFAULT_LEAD_STAGES so there's
+ * one source of truth. Used by the Phase 4 UI primitives (StageDot etc.)
+ * and by every page that colours rows by stage.
+ */
+export const stageColors = Object.fromEntries(
+  DEFAULT_LEAD_STAGES.map(s => [s.name, s.color])
+);
+
 // ── LocalStorage keys ─────────────────────────────────────────────────────────
 export const LS_KEYS = { users: "trilok_users", permissions: "trilok_permissions", session: "trilok_session", auditLog: "trilok_audit_log", salesTeam: "trilok_sales_team", products: "trilok_products", companyProfile: "trilok_company_profile", notificationPrefs: "trilok_notification_prefs", leadStages: "trilok_lead_stages", orderData: "trilok_order_data", salesTargets: "trilok_sales_targets", organizations: "trilok_organizations", contacts: "trilok_contacts", opportunities: "trilok_opportunities", salesOrders: "trilok_sales_orders", soCounter: "trilok_so_counter", termsConditions: "trilok_terms_conditions", quotations: "trilok_quotations", qCounter: "trilok_q_counter", calendarEvents: "trilok_calendar_events", smtpConfig: "trilok_smtp_config", emailTemplates: "trilok_email_templates", emailLog: "trilok_email_log", workflows: "trilok_workflows", workflowLog: "trilok_workflow_log", recycleBin: "trilok_recycle_bin", comments: "trilok_comments", tags: "trilok_tags", savedViews: "trilok_saved_views", webforms: "trilok_webforms", userRoles: "trilok_user_roles", follows: "trilok_follows", loginHistory: "trilok_login_history", moduleNumbering: "trilok_module_numbering", recurringInvoices: "trilok_recurring_invoices", customReports: "trilok_custom_reports" };
 

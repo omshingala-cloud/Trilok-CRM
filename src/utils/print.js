@@ -47,7 +47,9 @@ export const generateQuotationHTML = (q) => {
   const itemRows = items.map((it, i) => {
     const amt = (it.qty || 0) * (it.rate || 0);
     const stripe = i % 2 === 0 ? "" : ' class="stripe"';
-    return `<tr${stripe}><td class="c">${i + 1}</td><td class="desc">${it.product || "—"}</td><td class="c">${it.unit || "RMTR"}</td><td class="r">${Number(it.rate).toFixed(2)} ₹</td><td class="r">${Number(it.qty).toFixed(2)}</td><td class="r bold">${Number(amt).toFixed(2)} ₹</td></tr>`;
+    // Column order: Sr · Description · Unit · Qty · Rate · Amount (Qty
+    // before Rate so the reader sees "how many" before "how much each").
+    return `<tr${stripe}><td class="c">${i + 1}</td><td class="desc">${it.product || "—"}</td><td class="c">${it.unit || "RMTR"}</td><td class="r">${Number(it.qty).toFixed(2)}</td><td class="r">${Number(it.rate).toFixed(2)} ₹</td><td class="r bold">${Number(amt).toFixed(2)} ₹</td></tr>`;
   }).join("");
   const preparedBy = q.assignedTo ? (typeof q.assignedTo === "string" ? q.assignedTo : "") : "";
   const dateFormatted = q.date ? new Date(q.date).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
@@ -67,7 +69,7 @@ export const generateQuotationHTML = (q) => {
 
   /* ── Header ── */
   .header{display:flex;align-items:center;gap:18px;padding-bottom:16px;border-bottom:2px solid #0a4d8c}
-  .logo{width:140px;min-width:140px}
+  .logo{width:240px;min-width:240px}
   .logo img{width:100%;height:auto}
   .company-info{flex:1;text-align:right}
   .company-info .addr{font-size:11px;color:#444;line-height:1.7}
@@ -146,7 +148,7 @@ export const generateQuotationHTML = (q) => {
   <div class="company-info">
     <p class="addr">401, Vikas Shopper, Vraj Chowk Road,<br/>Opp. Rushikesh Residency, Sarthana Jakatnaka,<br/>Varaccha Road, Surat &ndash; 395006</p>
     <p class="gst">GST No. 24AAMCT7058C1Z9</p>
-    <p class="contact-row"><a href="tel:+919726581000">+91 97265 81000</a><span>|</span><a href="mailto:sales@trilokinfratech.com">sales@trilokinfratech.com</a><span>|</span><a href="https://www.trilokinfratech.com">www.trilokinfratech.com</a></p>
+    <p class="contact-row"><a href="tel:+919519439933">+91 95194 39933</a><span>|</span><a href="mailto:sales@trilokinfratech.com">sales@trilokinfratech.com</a><span>|</span><a href="https://www.trilokinfratech.com">www.trilokinfratech.com</a></p>
   </div>
 </div>
 
@@ -176,8 +178,8 @@ export const generateQuotationHTML = (q) => {
       <th style="width:34px">Sr.</th>
       <th class="desc-col">Description</th>
       <th style="width:60px">Unit</th>
-      <th style="width:100px">Rate</th>
       <th style="width:80px">Qty</th>
+      <th style="width:100px">Rate</th>
       <th style="width:120px">Amount</th>
     </tr>
   </thead>
@@ -269,7 +271,7 @@ export const generateInvoiceHTML = (p) => {
     <img src="${TRILOK_LOGO}" alt="Trilok Infratech" style="height:60px;width:auto;margin-bottom:6px" />
     <p>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Customized Precast Products</p>
     <p>Survey No. 18, Nh-8 To Velanja Road, Taluka Kamrej, Village Antroli, Surat, Gujarat - 394150</p>
-    <p>Phone: +91 97265 81000 | Email: sales@trilokinfratech.com | www.trilokinfratech.com</p>
+    <p>Phone: +91 95194 39933 | Email: sales@trilokinfratech.com | www.trilokinfratech.com</p>
   </div>
   <div class="inv-info">
     <h2>TAX INVOICE</h2>
@@ -389,7 +391,7 @@ export const generateSOHTML = (so) => {
     <p class="tagline">Mfg. of U Shape Drain, Cable Trench, Box Culvert &amp; All Customized Precast Products</p>
     <p class="addr">401, Vikas Shopper, Vraj Chowk Road, Opp. Rushikesh Residency,<br/>Sarthana Jakatnaka, Varaccha Road, Surat &ndash; 395006</p>
     <p class="gst">GST No. 24AAMCT7058C1Z9</p>
-    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; sales@trilokinfratech.com</p>
+    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 95194 39933 &nbsp;|&nbsp; sales@trilokinfratech.com</p>
   </div>
 </div>
 
@@ -552,7 +554,7 @@ export const generatePOHTML = (order, meta, linkedSO) => {
     <p class="tagline">Mfg. of U Shape Drain, Cable Trench, Box Culvert &amp; All Customized Precast Products</p>
     <p class="addr">401, Vikas Shopper, Vraj Chowk Road, Opp. Rushikesh Residency,<br/>Sarthana Jakatnaka, Varaccha Road, Surat &ndash; 395006</p>
     <p class="gst">GST No. 24AAMCT7058C1Z9</p>
-    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 97265 81000 &nbsp;|&nbsp; sales@trilokinfratech.com</p>
+    <p class="web">www.trilokinfratech.com &nbsp;|&nbsp; +91 95194 39933 &nbsp;|&nbsp; sales@trilokinfratech.com</p>
   </div>
 </div>
 

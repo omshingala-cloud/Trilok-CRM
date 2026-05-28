@@ -58,15 +58,19 @@ import {
   MAX_LOGIN_ATTEMPTS, LOCKOUT_DURATION_MS, BULK_DELETE_CHUNK, MAX_UPLOAD_SIZE_KB,
   ALLOWED_UPLOAD_TYPES, KNOWN_CLIENTS, ALL_PAGES, DEFAULT_PERMISSIONS,
   DEFAULT_COMPANY_PROFILE, DEFAULT_NOTIFICATION_PREFS, DEFAULT_LEAD_STAGES,
-  LS_KEYS, DEFAULT_TERMS
+  LS_KEYS, DEFAULT_TERMS, stageColors
 } from "./src/constants.js";
+// Phase 4a — shared UI primitives extracted from this file.
+import { Card, Btn, Input, Select, Badge, StageDot } from "./src/components/ui/primitives.jsx";
+// Phase 4a.3 — React contexts extracted; provider for AuthContext is
+// still wired inline by AppMain. ToastProvider is fully self-contained.
+import { AuthContext, useAuth } from "./src/contexts/AuthContext.js";
+import { ToastProvider, useToast } from "./src/contexts/ToastContext.jsx";
+// Phase 4b — page components extracted from this file.
+import { Tasks } from "./src/pages/Tasks.jsx";
 
 // FontLoader, T, S imported from ./src/theme.js
-
-// Theme (T, S), Constants, and Shared Styles imported from ./src/theme.js and ./src/constants.js
-
-// Generated from DEFAULT_LEAD_STAGES to avoid duplication
-const stageColors = Object.fromEntries(DEFAULT_LEAD_STAGES.map(s => [s.name, s.color]));
+// stageColors now lives in ./src/constants.js (Phase 4a extraction).
 
 // ── Trilok Products Catalog ──────────────────────────────────────────────────
 const PRODUCTS = {
@@ -847,34 +851,15 @@ const initAuth = () => {
   }
 };
 
-const AuthContext = createContext(null);
-const useAuth = () => useContext(AuthContext);
-
-// ── TOAST NOTIFICATION SYSTEM ────────────────────────────────────────────────
-const ToastContext = createContext(null);
-const useToast = () => useContext(ToastContext);
-const ToastProvider = ({ children }) => {
-  const [toasts, setToasts] = useState([]);
-  const showToast = (message, type = "success") => {
-    const id = Date.now();
-    setToasts(prev => [...prev, { id, message, type }]);
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), TOAST_DURATION_MS);
-  };
-  const typeStyles = { success: { bg: "#00d97e20", border: "#00d97e", color: "#00d97e", icon: "✓" }, error: { bg: "#ff4d4f20", border: "#ff4d4f", color: "#ff4d4f", icon: "✕" }, info: { bg: "#3b9eff20", border: "#3b9eff", color: "#3b9eff", icon: "ℹ" } };
-  return (
-    <ToastContext.Provider value={{ showToast }}>
-      {children}
-      <div role="status" aria-live="polite" aria-atomic="true" style={{ position: "fixed", bottom: 20, right: 20, zIndex: TOAST_Z_INDEX, display: "flex", flexDirection: "column", gap: 8 }}>
-        {toasts.map(t => { const s = typeStyles[t.type] || typeStyles.success; return (
-          <div key={t.id} style={{ background: T.card, border: `1px solid ${s.border}`, borderLeft: `4px solid ${s.border}`, borderRadius: 8, padding: "12px 18px", color: T.text, fontSize: 13, fontFamily: "'Outfit', sans-serif", display: "flex", alignItems: "center", gap: 10, minWidth: 280, boxShadow: "0 4px 20px #00000040", animation: "slideIn 0.3s ease" }}>
-            <span style={{ color: s.color, fontWeight: 800, fontSize: 16 }}>{s.icon}</span>
-            <span>{t.message}</span>
-          </div>
-        ); })}
-      </div>
-    </ToastContext.Provider>
-  );
-};
+// AuthContext + useAuth — Phase 4a.3 extraction.
+// Now in ./src/contexts/AuthContext.js. The PROVIDER is still wired up
+// inline in AppMain below (it owns the auth state), but the context
+// object and the hook moved so every page/widget can import them
+// directly without a path back through this monolith.
+//
+// ToastContext + useToast + ToastProvider — also extracted.
+// Now in ./src/contexts/ToastContext.jsx. ToastProvider owns its own
+// state (the toast queue) so it moved alongside the context.
 
 const addAuditEntry = (user, action, entity, entityId, details = {}) => {
   const log = lsGet(LS_KEYS.auditLog, SEED_ACTIVITY_LOG);
@@ -971,61 +956,9 @@ const validateFile = (file, { allowedTypes, maxSize = MAX_FILE_SIZE, label = "Fi
   return null; // valid
 };
 
-const leadTypeConfig = {
-  hot: { color: T.hot, bg: T.hotDim, icon: Flame, label: "Hot" },
-  warm: { color: T.warm, bg: T.warmDim, icon: Thermometer, label: "Warm" },
-  cold: { color: T.cold, bg: T.coldDim, icon: Droplets, label: "Cold" },
-};
-
-const Badge = memo(({ type }) => {
-  const cfg = leadTypeConfig[type];
-  const Icon = cfg.icon;
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 20, background: cfg.bg, color: cfg.color, fontSize: 10, fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase" }}>
-      <Icon size={9} /> {cfg.label}
-    </span>
-  );
-});
-
-const StageDot = memo(({ stage }) => (
-  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 4, background: `${stageColors[stage]}18`, color: stageColors[stage], fontSize: 11, fontWeight: 600, border: `1px solid ${stageColors[stage]}30` }}>
-    <span style={{ width: 6, height: 6, borderRadius: "50%", background: stageColors[stage], display: "inline-block" }} />
-    {stage}
-  </span>
-));
-
-const Card = memo(({ children, style = {}, ...rest }) => (
-  <div {...rest} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, ...style }}>{children}</div>
-));
-
-const Input = memo(({ label, ...props }) => (
-  <div>
-    {label && <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>{label}</label>}
-    <input {...props} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "inherit", ...props.style }} />
-  </div>
-));
-
-const Select = memo(({ label, children, ...props }) => (
-  <div>
-    {label && <label style={{ color: T.muted, fontSize: 12, display: "block", marginBottom: 6, fontWeight: 500 }}>{label}</label>}
-    <select {...props} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "9px 12px", color: T.text, fontSize: 13, outline: "none", fontFamily: "inherit" }}>
-      {children}
-    </select>
-  </div>
-));
-
-const Btn = memo(({ children, onClick, variant = "primary", style = {} }) => {
-  const styles = {
-    primary: { background: T.accent, color: "#fff", border: "none" },
-    ghost: { background: T.surface, color: T.text, border: `1px solid ${T.border}` },
-    danger: { background: T.hotDim, color: T.hot, border: `1px solid ${T.hot}30` },
-  };
-  return (
-    <button onClick={onClick} style={{ display: "inline-flex", alignItems: "center", gap: 7, borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", ...styles[variant], ...style }}>
-      {children}
-    </button>
-  );
-});
+// Card, Btn, Input, Select, Badge, StageDot — Phase 4a extraction.
+// Now live in ./src/components/ui/primitives.jsx (imported at the top
+// of this file). The inline definitions used to sit here.
 
 // ── PRODUCT SIZE PICKER ───────────────────────────────────────────────────────
 const SizePicker = memo(({ product, value, onChange }) => {
@@ -1982,162 +1915,6 @@ const Organizations = ({ leads, quotations, payments }) => {
   );
 };
 
-// ── TASKS ─────────────────────────────────────────────────────────────────────
-const Tasks = ({ tasks, createTask, updateTask, removeTask }) => {
-  const { currentUser, auditLog, canEdit } = useAuth();
-  const [showModal, setShowModal] = useState(false);
-  const [editingTask, setEditingTask] = useState(null);
-  const [form, setForm] = useState({});
-  const [searchT, setSearchT] = useState("");
-  const [filterPriority, setFilterPriority] = useState("all");
-  const [filterStatus, setFilterStatus] = useState("pending");
-  const priorityColor = { high: T.hot, medium: T.warm, low: T.cold };
-  const editable = canEdit("tasks");
-
-  const allPending = tasks.filter(t => !t.done).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
-  const allDone = tasks.filter(t => t.done);
-
-  const applyFilters = (list) => list.filter(t => {
-    const s = searchT.toLowerCase();
-    return (s === "" || t.title?.toLowerCase().includes(s) || t.company?.toLowerCase().includes(s)) &&
-      (filterPriority === "all" || t.priority === filterPriority);
-  });
-
-  const pending = applyFilters(allPending);
-  const done = applyFilters(allDone);
-
-  // Mutations go through React Query (see useEntityQuery). Each call is
-  // optimistic — the cache updates immediately, the backend round-trip
-  // runs in the background, and onError rolls back if the request fails.
-  const markDone = (t) => { void updateTask({ ...t, done: true }); auditLog(currentUser, "mark_done", "task", t.id, { title: t.title, company: t.company }); };
-  const markPending = (t) => { void updateTask({ ...t, done: false }); auditLog(currentUser, "mark_pending", "task", t.id, { title: t.title }); };
-  const delTask = (t) => { auditLog(currentUser, "delete", "task", t.id, { title: t.title }); void removeTask(t.id); };
-
-  const openAddTask = () => { setEditingTask(null); setForm({ priority: "medium" }); setShowModal(true); };
-  const openEditTask = (t) => { setEditingTask(t); setForm({ title: t.title, company: t.company, dueDate: t.dueDate, priority: t.priority }); setShowModal(true); };
-
-  const saveTask = () => {
-    if (editingTask) {
-      const changes = {};
-      Object.keys(form).forEach(k => { if (form[k] !== editingTask[k]) changes[k] = { old: editingTask[k], new: form[k] }; });
-      void updateTask({ ...editingTask, ...form });
-      auditLog(currentUser, "update", "task", editingTask.id, { title: form.title, changes });
-    } else {
-      // Phase 3 — UUID id, same rationale as lead/dispatch creates.
-      const newId = crypto.randomUUID();
-      void createTask({ ...form, id: newId, done: false });
-      auditLog(currentUser, "create", "task", newId, { title: form.title, company: form.company });
-    }
-    setShowModal(false); setForm({}); setEditingTask(null);
-  };
-
-  return (
-    <div style={{ padding: 24 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <div>
-          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Follow-up Tasks</h2>
-          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{allPending.length} pending · {allPending.filter(t => new Date(t.dueDate) < new Date()).length} overdue</p>
-        </div>
-        {editable && <Btn onClick={openAddTask}><Plus size={15} /> Add Task</Btn>}
-      </div>
-
-      <div style={{ display: "flex", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
-          <Search size={14} color={T.muted} />
-          <input value={searchT} onChange={e => setSearchT(e.target.value)} placeholder="Search tasks, company..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
-        </div>
-        <select value={filterPriority} onChange={e => setFilterPriority(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-          <option value="all">All Priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-        </select>
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-          <option value="all">All Status</option><option value="pending">Pending</option><option value="done">Completed</option>
-        </select>
-      </div>
-
-      {(filterStatus === "all" || filterStatus === "pending") && pending.length > 0 && (
-        <div style={{ marginBottom: 24 }}>
-          <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 10 }}>Pending ({pending.length})</p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {pending.map(t => {
-              const overdue = new Date(t.dueDate) < new Date();
-              return (
-                <Card key={t.id} style={{ padding: "13px 16px", borderLeft: `3px solid ${priorityColor[t.priority] || T.muted}` }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      {editable && <button onClick={() => markDone(t)} aria-label="Confirm" style={{ background: T.greenDim, border: `1px solid ${T.green}30`, borderRadius: "50%", width: 26, height: 26, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                        <CheckCircle size={13} color={T.green} />
-                      </button>}
-                      <div>
-                        <p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: 0 }}>{t.title}</p>
-                        <p style={{ color: T.muted, fontSize: 11, margin: "2px 0 0" }}>{t.company}</p>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-                      <span style={{ color: overdue ? T.hot : T.muted, fontSize: 12, fontWeight: overdue ? 700 : 400 }}>{overdue ? "⚠️ " : ""}{t.dueDate}</span>
-                      <span style={{ color: priorityColor[t.priority], background: `${priorityColor[t.priority]}18`, padding: "2px 8px", borderRadius: 20, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{t.priority}</span>
-                      {editable && <button onClick={() => openEditTask(t)} aria-label="Edit" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>}
-                      {editable && <button onClick={() => delTask(t)} aria-label="Delete" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Trash2 size={12} /></button>}
-                    </div>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {(filterStatus === "all" || filterStatus === "done") && done.length > 0 && (
-        <div style={{ opacity: filterStatus === "done" ? 1 : 0.55 }}>
-          <p style={{ color: T.muted, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 10 }}>Completed ({done.length})</p>
-          {done.map(t => (
-            <Card key={t.id} style={{ padding: "11px 16px", marginBottom: 6 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  {editable && <button onClick={() => markPending(t)} aria-label="Confirm" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: "50%", width: 26, height: 26, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><CheckCircle size={13} color={T.muted} /></button>}
-                  <div>
-                    <p style={{ color: T.muted, fontSize: 13, textDecoration: "line-through", margin: 0 }}>{t.title}</p>
-                    <p style={{ color: T.muted, fontSize: 10, margin: "2px 0 0" }}>{t.company}</p>
-                  </div>
-                </div>
-                {editable && <div style={{ display: "flex", gap: 6 }}>
-                  <button onClick={() => openEditTask(t)} aria-label="Edit" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Edit3 size={12} /></button>
-                  <button onClick={() => delTask(t)} aria-label="Delete" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><Trash2 size={12} /></button>
-                </div>}
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {pending.length === 0 && done.length === 0 && <div style={{ textAlign: "center", padding: 48, color: T.muted }}>No tasks found matching your filters.</div>}
-
-      {showModal && (
-        <div role="dialog" aria-label="Edit task" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX }}>
-          <Card style={{ width: 480, padding: 26 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 18 }}>
-              <h3 style={{ color: T.text, margin: 0, fontWeight: 800 }}>{editingTask ? "Edit Task" : "Add Task"}</h3>
-              <button onClick={() => { setShowModal(false); setEditingTask(null); }} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <Input label="Task Description" value={form.title || ""} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Follow up on quotation..." />
-              <Input label="Company / Client" value={form.company || ""} onChange={e => setForm({ ...form, company: e.target.value })} />
-              <div style={S.grid2}>
-                <Input label="Due Date" type="date" value={form.dueDate || ""} onChange={e => setForm({ ...form, dueDate: e.target.value })} />
-                <Select label="Priority" value={form.priority || "medium"} onChange={e => setForm({ ...form, priority: e.target.value })}>
-                  <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-                </Select>
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: 10, marginTop: 18, justifyContent: "flex-end" }}>
-              <Btn variant="ghost" onClick={() => { setShowModal(false); setEditingTask(null); }}>Cancel</Btn>
-              <Btn onClick={saveTask}>{editingTask ? "Save Changes" : "Add Task"}</Btn>
-            </div>
-          </Card>
-        </div>
-      )}
-    </div>
-  );
-};
 
 // ── QUOTATIONS ────────────────────────────────────────────────────────────────
 // sanitizeHTML imported from ./src/utils/security.js

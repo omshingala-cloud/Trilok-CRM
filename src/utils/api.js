@@ -242,13 +242,13 @@ export const apiGetActivityLog = () => unwrap(apiGet('/api/activity-log'), []);
 // are NOT in the Prisma schema. Sending them as-is causes Prisma to throw
 // "Unknown arg" errors and the row never persists.
 //
-// We also strip the local `id` for entities whose backend column is an
-// auto-increment INT — JS `Date.now()` overflows PostgreSQL `INT4` and the
-// POST blows up. Let the backend assign the id; useSyncedEntity reconciles
-// it back into local state once the POST returns.
+// Phase 3 update: Lead / Task / Dispatch ids are now UUID strings generated
+// client-side (via `crypto.randomUUID()`), so we KEEP the `id` field in the
+// POST body. The backend honours the supplied id; if absent, Prisma's
+// `@default(uuid())` fills one in. No more reconciliation of temp ids.
 //
 // Quotations use STRING ids generated client-side (e.g. "TI-Q-2026-001"),
-// so for those we keep the id and only strip unknown fields.
+// same pattern as everything else now.
 
 const pick = (obj, keys) => {
   const out = {};
@@ -256,8 +256,9 @@ const pick = (obj, keys) => {
   return out;
 };
 
-// Backend Lead model columns (minus id and reverse relations).
+// Backend Lead model columns (now includes id — see header above).
 const LEAD_FIELDS = [
+  'id',
   'company', 'contact', 'phone', 'email', 'type', 'stage', 'value',
   'location', 'lastContact', 'nextFollowUp', 'notes', 'customerType',
   'source', 'assignedTo', 'createdDate', 'quotationSentDate',
@@ -276,17 +277,18 @@ const sanitizeLead = (lead) => {
 };
 
 // Backend Task model columns.
-const TASK_FIELDS = ['title', 'dueDate', 'priority', 'done', 'company', 'description'];
+const TASK_FIELDS = ['id', 'title', 'dueDate', 'priority', 'done', 'company', 'description'];
 const sanitizeTask = (task) => pick(task, TASK_FIELDS);
 
-// Backend Dispatch model columns.
+// Backend Dispatch model columns. `leadId` is now a UUID string (was Int
+// before Phase 3); the Number(...) coercion would corrupt it now, so it's
+// gone. `id` is included so the client-generated UUID flows through.
 const DISPATCH_FIELDS = [
-  'leadId', 'qty', 'dispatchDate', 'transporter', 'vehicleNo',
+  'id', 'leadId', 'qty', 'dispatchDate', 'transporter', 'vehicleNo',
   'driverName', 'driverPhone', 'challanNo', 'notes',
 ];
 const sanitizeDispatch = (d) => {
   const out = pick(d, DISPATCH_FIELDS);
-  if (out.leadId !== undefined) out.leadId = Number(out.leadId);
   if (out.qty !== undefined) out.qty = Number(out.qty) || 0;
   return out;
 };

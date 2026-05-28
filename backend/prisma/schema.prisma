@@ -29,7 +29,11 @@ model Permission {
 }
 
 model Lead {
-  id                Int           @id @default(autoincrement())
+  // UUID — generated client-side (browser `crypto.randomUUID()`) or, when
+  // the client omits it, by Postgres on insert via the @default. Either
+  // way the value is a real string at every layer; there is no temp-id
+  // reconciliation dance anymore (see Phase 3 migration notes).
+  id                String        @id @default(uuid()) @db.Uuid
   company           String
   contact           String
   phone             String
@@ -51,15 +55,20 @@ model Lead {
 }
 
 model LeadProduct {
+  // LeadProduct rows are never client-addressed (the UI works through the
+  // Lead.products nested write), so leaving id as autoincrement Int keeps
+  // the table light. Only `leadId` needed to follow Lead.id to UUID.
   id      Int    @id @default(autoincrement())
-  leadId  Int
+  leadId  String @db.Uuid
   product String
   qty     Int    @default(0)
   lead    Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
 }
 
 model Task {
-  id          Int     @id @default(autoincrement())
+  // Same rationale as Lead.id — UUID, client- or server-generated, no
+  // reconciliation needed.
+  id          String  @id @default(uuid()) @db.Uuid
   title       String
   dueDate     String
   priority    String  @default("medium")
@@ -124,8 +133,13 @@ model Payment {
 }
 
 model Dispatch {
-  id           Int    @id @default(autoincrement())
-  leadId       Int
+  // UUID id (Phase 3) — both the primary key and the leadId FK move from
+  // INT4 to UUID. Pre-Phase-3 race: a dispatch created with a
+  // still-temp-id lead would point at a leadId the backend couldn't find.
+  // With UUIDs the client-generated id is canonical from creation, so
+  // the dispatch's leadId is correct on the first round-trip.
+  id           String @id @default(uuid()) @db.Uuid
+  leadId       String @db.Uuid
   qty          Int
   dispatchDate String
   transporter  String @default("")

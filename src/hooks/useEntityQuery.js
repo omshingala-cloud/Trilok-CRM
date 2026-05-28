@@ -159,9 +159,15 @@ export function useEntityQuery({
       return res.data;
     },
     // Optimistic insert: write the new row into the cache immediately so
-    // the UI updates without waiting for the round-trip. The temp id (the
-    // caller's `entity.id`, typically `Date.now()`) is rewritten in
-    // onSuccess once the backend returns its canonical id.
+    // the UI updates without waiting for the round-trip.
+    //
+    // Phase 3 update — entity.id is now a client-generated UUID
+    // (`crypto.randomUUID()`) that the backend honours as-is, so the
+    // reconciliation below is normally a no-op (serverData.id ===
+    // ctx.tempId). The code is kept as a safety net in case a future
+    // endpoint reassigns ids server-side, and as documentation of the
+    // contract: whatever id the cache holds optimistically MUST end up
+    // pointing at the same backend row after the POST resolves.
     onMutate: async (entity) => {
       await qc.cancelQueries({ queryKey });
       const prev = qc.getQueryData(queryKey) || [];
@@ -169,8 +175,9 @@ export function useEntityQuery({
       return { prev, tempId: entity?.id };
     },
     onSuccess: (serverData, _vars, ctx) => {
-      // Reconcile the temp id with the backend id (only the id — every
-      // other field on the optimistic row was already correct).
+      // Safety net: if the backend assigned a different id than the
+      // client supplied, swap it in the cache. With Phase 3's UUID
+      // strategy this branch is unreachable in practice.
       if (serverData?.id != null && ctx?.tempId != null && serverData.id !== ctx.tempId) {
         qc.setQueryData(queryKey, (curr) => {
           if (!Array.isArray(curr)) return curr;

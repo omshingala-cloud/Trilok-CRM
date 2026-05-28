@@ -25,8 +25,11 @@ import { Flame, Thermometer, Droplets } from 'lucide-react';
 import { T } from '../../theme.js';
 import { stageColors } from '../../constants.js';
 
-// ── Lead-type config (consumed by Badge) ──────────────────────────────────
-const leadTypeConfig = {
+// ── Lead-type config ──────────────────────────────────────────────────────
+// Exported because a few monolith call sites read it directly (instead of
+// going through <Badge>) to render compact inline chips with the same
+// colour palette. Keep this as the single source of truth.
+export const leadTypeConfig = {
   hot:  { color: T.hot,  bg: T.hotDim,  icon: Flame,       label: 'Hot'  },
   warm: { color: T.warm, bg: T.warmDim, icon: Thermometer, label: 'Warm' },
   cold: { color: T.cold, bg: T.coldDim, icon: Droplets,    label: 'Cold' },

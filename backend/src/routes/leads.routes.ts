@@ -41,11 +41,25 @@ router.get(
   }),
 );
 
+/**
+ * Lightweight UUID format check. We don't fully validate the variant +
+ * version — that's a strict-uuid concern; for our purposes, any non-empty
+ * id that doesn't contain whitespace or path separators is fine, since
+ * the Prisma query will 404 cleanly on an unknown id either way.
+ *
+ * Phase 3 note: ids are now UUID strings (was INT4). The legacy
+ * `parseInt(...)` + `Number.isFinite(...)` validation was removed because
+ * any string we accept here is passed straight to Prisma, which validates
+ * against the column's `@db.Uuid` type.
+ */
+const isPlausibleId = (id: string): boolean =>
+  id.length > 0 && id.length <= 64 && !/[\s/\\]/.test(id);
+
 router.get(
   '/:id',
   asyncRoute(async (req, res) => {
-    const id = parseInt(param(req.params.id), 10);
-    if (!Number.isFinite(id)) throw httpError(400, 'Invalid lead id');
+    const id = param(req.params.id);
+    if (!isPlausibleId(id)) throw httpError(400, 'Invalid lead id');
     const lead = await prisma.lead.findUnique({
       where: { id },
       include: { products: true, dispatches: true },
@@ -59,7 +73,7 @@ router.post(
   '/',
   validateBody(leadUpsertSchema),
   asyncRoute(async (req, res) => {
-    const { products, ...leadData } = req.body as LeadUpsert;
+    const { products, id, ...leadData } = req.body as LeadUpsert;
 
     // Sales users may only create leads assigned to themselves — close the
     // mass-assignment hole that previously let a sales user steal peer
@@ -71,6 +85,10 @@ router.post(
     const lead = await prisma.lead.create({
       data: {
         ...leadData,
+        // If the client supplied a UUID we honour it (Phase 3 — client
+        // generates the canonical id). If not, Prisma's `@default(uuid())`
+        // fills one in. Either way the response carries the same id back.
+        ...(id ? { id } : {}),
         createdDate: leadData.createdDate || new Date().toISOString().slice(0, 10),
         products: products.length
           ? { create: products.map((p) => ({ product: p.product, qty: p.qty || 0 })) }
@@ -87,9 +105,9 @@ router.put(
   '/:id',
   validateBody(leadUpsertSchema),
   asyncRoute(async (req, res) => {
-    const id = parseInt(param(req.params.id), 10);
-    if (!Number.isFinite(id)) throw httpError(400, 'Invalid lead id');
-    const { products, ...leadData } = req.body as LeadUpsert;
+    const id = param(req.params.id);
+    if (!isPlausibleId(id)) throw httpError(400, 'Invalid lead id');
+    const { products, id: _bodyId, ...leadData } = req.body as LeadUpsert;
 
     // Same RBAC guard as POST — sales users can't reassign leads.
     if (req.user!.role === 'sales' && req.user!.salesId) {
@@ -116,8 +134,8 @@ router.put(
 router.delete(
   '/:id',
   asyncRoute(async (req, res) => {
-    const id = parseInt(param(req.params.id), 10);
-    if (!Number.isFinite(id)) throw httpError(400, 'Invalid lead id');
+    const id = param(req.params.id);
+    if (!isPlausibleId(id)) throw httpError(400, 'Invalid lead id');
     await prisma.lead.delete({ where: { id } });
     res.json({ success: true, data: { message: 'Lead deleted' } });
   }),

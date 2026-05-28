@@ -1414,7 +1414,10 @@ const Leads = ({ leads, createLead, updateLead, removeLead }) => {
       void updateLead({ ...selected, ...updated });
       auditLog(currentUser, "update", "lead", selected.id, { company: selected.company, changes });
     } else {
-      const newId = Date.now();
+      // Phase 3 — UUID id (was Date.now() that overflowed Postgres INT4).
+      // The client-generated UUID is now the canonical id end-to-end;
+      // backend honours it, no temp-id reconciliation needed.
+      const newId = crypto.randomUUID();
       const today = new Date().toISOString().slice(0, 10);
       const newLead = { ...normalized, id: newId, lastContact: today, createdDate: today };
       if (form.stage === "Quotation Sent") newLead.quotationSentDate = today;
@@ -1645,7 +1648,7 @@ const Leads = ({ leads, createLead, updateLead, removeLead }) => {
         </div>
       )}
 
-      {showImport && <CSVImportModal module="Leads" sampleFields={["company", "contact", "phone", "email", "location", "value", "stage", "type", "source", "assignedTo", "notes"]} onClose={() => setShowImport(false)} onImport={(records) => { const newLeads = records.map((r, i) => ({ id: Date.now() + i, company: r.company || "Unknown", contact: r.contact || "", phone: r.phone || "", email: r.email || "", location: r.location || "", value: Number(r.value) || 0, stage: r.stage || "Inquiry", type: r.type || "warm", source: r.source || "direct", assignedTo: r.assignedTo || "prashant", notes: r.notes || "", products: [{ product: "", qty: 1 }], createdDate: new Date().toISOString().slice(0, 10), customerType: "Contractors & Builders" })); newLeads.forEach(l => { void createLead(l); }); }} />}
+      {showImport && <CSVImportModal module="Leads" sampleFields={["company", "contact", "phone", "email", "location", "value", "stage", "type", "source", "assignedTo", "notes"]} onClose={() => setShowImport(false)} onImport={(records) => { const newLeads = records.map((r) => ({ id: crypto.randomUUID(), company: r.company || "Unknown", contact: r.contact || "", phone: r.phone || "", email: r.email || "", location: r.location || "", value: Number(r.value) || 0, stage: r.stage || "Inquiry", type: r.type || "warm", source: r.source || "direct", assignedTo: r.assignedTo || "prashant", notes: r.notes || "", products: [{ product: "", qty: 1 }], createdDate: new Date().toISOString().slice(0, 10), customerType: "Contractors & Builders" })); newLeads.forEach(l => { void createLead(l); }); }} />}
 
       {showMerge && <DuplicateMergeModal leads={leads} updateLead={updateLead} removeLead={removeLead} onClose={() => setShowMerge(false)} />}
 
@@ -2020,7 +2023,8 @@ const Tasks = ({ tasks, createTask, updateTask, removeTask }) => {
       void updateTask({ ...editingTask, ...form });
       auditLog(currentUser, "update", "task", editingTask.id, { title: form.title, changes });
     } else {
-      const newId = Date.now();
+      // Phase 3 — UUID id, same rationale as lead/dispatch creates.
+      const newId = crypto.randomUUID();
       void createTask({ ...form, id: newId, done: false });
       auditLog(currentUser, "create", "task", newId, { title: form.title, company: form.company });
     }
@@ -4929,7 +4933,9 @@ const MetaLeadsPage = ({ leads, createLead }) => {
   ];
 
   const convertMetaLead = (ml) => ({
-    id: Date.now() + Math.random(),
+    // Phase 3 — UUID instead of `Date.now() + Math.random()` (which was a
+    // float and would never survive a Postgres INT4 round-trip).
+    id: crypto.randomUUID(),
     company: ml.company_name || ml.full_name,
     contact: ml.full_name,
     phone: ml.phone_number,
@@ -5004,7 +5010,7 @@ const MetaLeadsPage = ({ leads, createLead }) => {
           const g = k => cols[k] >= 0 ? v[cols[k]] || "" : "";
           const loc = g("location");
           const _prod = guessProduct("", g("product") + " " + g("notes"));
-          return { id: Date.now() + Math.random(), company: g("company") || g("contact"), contact: g("contact"), phone: g("phone"), email: g("email"), location: loc, product: _prod, products: [{ product: _prod, qty: 0 }], qty: 0, value: 0, type: "warm", stage: "Inquiry", customerType: "Contractors & Builders", lastContact: new Date().toISOString().slice(0, 10), nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10), notes: `[Meta Excel]\n${g("notes")}`.trim(), source: "meta", assignedTo: assignSalesperson(loc) };
+          return { id: crypto.randomUUID(), company: g("company") || g("contact"), contact: g("contact"), phone: g("phone"), email: g("email"), location: loc, product: _prod, products: [{ product: _prod, qty: 0 }], qty: 0, value: 0, type: "warm", stage: "Inquiry", customerType: "Contractors & Builders", lastContact: new Date().toISOString().slice(0, 10), nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10), notes: `[Meta Excel]\n${g("notes")}`.trim(), source: "meta", assignedTo: assignSalesperson(loc) };
         }).filter(r => r.company);
         setParseStatus({ status: "done", count: rows.length });
         setStaged(rows);
@@ -5231,7 +5237,8 @@ const mapIndiaMartToCRM = (im) => {
   const baseRate = PRODUCTS[product]?.baseRate || 10000;
 
   return {
-    id: Date.now() + Math.random(),
+    // Phase 3 — UUID id (was Date.now() + Math.random()).
+    id: crypto.randomUUID(),
     company: im.SENDER_COMPANY || im.SENDER_NAME,
     contact: im.SENDER_NAME,
     phone: "+91 " + im.SENDER_MOBILE,
@@ -5831,7 +5838,8 @@ const IndiaMart = ({ leads, createLead }) => {
 
   // Convert IndiaMart lead to CRM lead format
   const convertLead = (im) => ({
-    id: Date.now() + Math.random(),
+    // Phase 3 — UUID id (was Date.now() + Math.random()).
+    id: crypto.randomUUID(),
     company: im.SENDER_COMPANY || im.SENDER_NAME,
     contact: im.SENDER_NAME,
     phone: im.SENDER_MOBILE,
@@ -7925,12 +7933,12 @@ const DispatchTracking = ({ leads, dispatches, createDispatch, removeDispatch })
     if (!dispatchForm.qty || !dispatchForm.transporter || !dispatchForm.vehicleNo) return;
     const remaining = getRemaining(selectedOrder);
     if (+dispatchForm.qty > remaining) return;
-    const newId = Date.now();
-    // Optimistic create — React Query writes the row into cache immediately
-    // and reconciles the temp id with the backend id on success. Mutation
-    // returns a Promise; we fire-and-forget so the UI stays snappy, matching
-    // the legacy useSyncedEntity behaviour. Errors land in console via the
-    // hook's onError handler.
+    // Phase 3 — UUID id (was Date.now()). With a real UUID, the client-
+    // generated id is canonical from the moment of creation, so the
+    // dispatch's leadId — also a UUID — points at a Lead the backend
+    // can find on the first round-trip. Optimistic UI keeps the
+    // dispatch visible immediately, even before the POST returns.
+    const newId = crypto.randomUUID();
     void createDispatch({ ...dispatchForm, id: newId, qty: +dispatchForm.qty });
     auditLog(currentUser, "create", "dispatch", newId, { company: selectedOrder?.company, challanNo: dispatchForm.challanNo, qty: +dispatchForm.qty, transporter: dispatchForm.transporter, vehicleNo: dispatchForm.vehicleNo });
     setShowDispatchModal(false);

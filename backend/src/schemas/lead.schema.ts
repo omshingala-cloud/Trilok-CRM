@@ -19,6 +19,10 @@ const leadProductSchema = z.object({
 });
 
 export const leadUpsertSchema = z.object({
+  // Optional client-generated UUID (Phase 3). When supplied on POST, the
+  // backend honours it; when omitted, Prisma's `@default(uuid())` fills
+  // one in. Capped at 64 chars to defend against absurd input.
+  id:                z.string().min(1).max(64).optional(),
   company:           z.string().min(1).max(255),
   contact:           z.string().max(255).default(''),
   phone:             z.string().max(64).default(''),

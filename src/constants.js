@@ -178,3 +178,83 @@ export const DEFAULT_WORKFLOWS = [
   { id: 18, name: "Monthly Report Auto-send", trigger: "monthly_report", condition: null, actions: [{ type: "send_email", templateId: "monthly_report" }], enabled: false, runCount: 0, lastRun: null },
   { id: 19, name: "Auto-classify Imported Leads", trigger: "data_import", condition: null, actions: [{ type: "notify", config: { message: "Leads imported and auto-classified" } }], enabled: true, runCount: 0, lastRun: null },
 ];
+
+// ── Email engine config (Phase 4 R7) ──────────────────────────────────────────
+/**
+ * Default SMTP connection settings shown on first open of EmailSettingsTab.
+ * `password` is intentionally blank — admins fill it on the SMTP form and
+ * the value is then persisted to `LS_KEYS.smtpConfig`.
+ */
+export const DEFAULT_SMTP_CONFIG = {
+  host: "smtp.gmail.com", port: 587, username: "", password: "",
+  fromName: "Trilok Infratech", fromEmail: "sales@trilokinfratech.com",
+  encryption: "tls",
+};
+
+/**
+ * Seed email templates. The `body` field is HTML with `{{merge_tag}}`
+ * placeholders that `resolveTemplate` (in src/utils/email-engine.js)
+ * expands at send time.
+ */
+export const DEFAULT_EMAIL_TEMPLATES = [
+  { id: "welcome", name: "Welcome Email", subject: "Welcome to Trilok Infratech, {{contact}}!", body: "<h2>Welcome, {{contact}}!</h2><p>Thank you for your interest in Trilok Infratech. We specialize in manufacturing U Shape Drain, Cable Trench, Box Culvert & all customized precast products.</p><p>Your dedicated salesperson <strong>{{salesperson}}</strong> will be in touch shortly.</p><p>Best regards,<br/>Trilok Infratech Team</p>", enabled: true },
+  { id: "followup_reminder", name: "Follow-up Reminder", subject: "Reminder: Follow-up with {{company}}", body: "<h2>Follow-up Reminder</h2><p>Hi {{salesperson}},</p><p>This is a reminder to follow up with <strong>{{company}}</strong> ({{contact}}).</p><p>Phone: {{phone}}<br/>Email: {{email}}</p><p>Please reach out at your earliest convenience.</p>", enabled: true },
+  { id: "quotation_sent", name: "Quotation Sent", subject: "Quotation {{quotationNo}} from Trilok Infratech", body: "<h2>Quotation {{quotationNo}}</h2><p>Dear {{contact}},</p><p>Please find the quotation for your requirement. Total amount: <strong>{{amount}}</strong>.</p><p>This quotation is valid for 30 days from the date of issue.</p><p>For any queries, contact {{salesperson}} at {{phone}}.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "quotation_accepted", name: "Quotation Accepted", subject: "Quotation {{quotationNo}} Accepted - Next Steps", body: "<h2>Quotation Accepted!</h2><p>Dear {{contact}},</p><p>We're pleased to confirm that quotation <strong>{{quotationNo}}</strong> for <strong>{{amount}}</strong> has been accepted.</p><p>Our team will prepare the Sales Order shortly. Please arrange 50% advance payment to begin production.</p><p>Thank you for choosing Trilok Infratech!</p>", enabled: true },
+  { id: "salesorder_created", name: "Sales Order Confirmation", subject: "Sales Order {{soNumber}} Confirmed - Trilok Infratech", body: "<h2>Sales Order Confirmation</h2><p>Dear {{contact}},</p><p>Your Sales Order <strong>{{soNumber}}</strong> has been confirmed for <strong>{{amount}}</strong>.</p><p>Expected delivery as per agreed schedule. We will keep you updated on production progress.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "invoice_generated", name: "Invoice Generated", subject: "Invoice from Trilok Infratech - {{amount}}", body: "<h2>Invoice Generated</h2><p>Dear {{contact}},</p><p>An invoice for <strong>{{amount}}</strong> has been generated for {{company}}.</p><p>Please arrange payment as per the agreed terms.</p><p>Bank Details: Trilok Infratech, HDFC Bank, Surat</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "payment_received", name: "Payment Receipt", subject: "Payment Received - Thank You, {{company}}", body: "<h2>Payment Received</h2><p>Dear {{contact}},</p><p>We have received your payment of <strong>{{amount}}</strong>. Thank you!</p><p>Reference: {{date}}</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "payment_reminder", name: "Payment Reminder", subject: "Payment Reminder - {{company}}", body: "<h2>Payment Reminder</h2><p>Dear {{contact}},</p><p>This is a friendly reminder that a payment of <strong>{{amount}}</strong> is pending for {{company}}.</p><p>Please arrange payment at the earliest. For any queries, contact {{salesperson}}.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "delivery_notification", name: "Delivery Notification", subject: "Delivery Update - {{company}}", body: "<h2>Delivery Notification</h2><p>Dear {{contact}},</p><p>We're pleased to inform you that your order is scheduled for delivery on <strong>{{date}}</strong>.</p><p>Please ensure site readiness for unloading. Our team will coordinate logistics details.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "sitevisit_scheduled", name: "Site Visit Scheduled", subject: "Site Visit Scheduled - {{date}}", body: "<h2>Site Visit Confirmation</h2><p>Dear {{contact}},</p><p>A site visit has been scheduled for <strong>{{date}}</strong> at {{company}}.</p><p>Our representative {{salesperson}} will be present. Please ensure site access.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
+  { id: "task_assignment", name: "Task Assignment", subject: "New Task Assigned: {{title}}", body: "<h2>New Task Assigned</h2><p>Hi {{salesperson}},</p><p>A new task has been assigned to you:</p><p><strong>{{title}}</strong><br/>Company: {{company}}<br/>Due: {{date}}<br/>Priority: {{priority}}</p><p>Please complete this task on time.</p>", enabled: true },
+  { id: "lead_assignment", name: "Lead Assignment", subject: "New Lead Assigned: {{company}}", body: "<h2>New Lead Assigned</h2><p>Hi {{salesperson}},</p><p>A new lead has been assigned to you:</p><p><strong>{{company}}</strong><br/>Contact: {{contact}}<br/>Phone: {{phone}}<br/>Source: {{source}}</p><p>Please reach out within 24 hours.</p>", enabled: true },
+  { id: "monthly_report", name: "Monthly Report Summary", subject: "Monthly CRM Report - {{date}}", body: "<h2>Monthly Report Summary</h2><p>Hi Team,</p><p>Here is the CRM summary for {{date}}:</p><p>Total Leads: {{totalLeads}}<br/>New Leads: {{newLeads}}<br/>Quotations Sent: {{quotationsSent}}<br/>Orders Confirmed: {{ordersConfirmed}}<br/>Revenue: {{amount}}</p><p>Keep up the great work!</p>", enabled: true },
+];
+
+// ── Settings tab seed/defaults (Phase 4 R7) ───────────────────────────────────
+/**
+ * Default prefix + next number per auto-numbered module. Read by
+ * ModuleNumberingSettings; the user can override and persist via
+ * `LS_KEYS.moduleNumbering`. Other code (e.g. `getNextQNumber`,
+ * `getNextSONumber`) reads from the persisted store with this as fallback.
+ */
+export const DEFAULT_MODULE_NUMBERING = {
+  lead:          { prefix: "LEA",   nextNum: 12 },
+  opportunity:   { prefix: "POT",   nextNum: 1 },
+  quotation:     { prefix: "TI-Q",  nextNum: 8 },
+  salesOrder:    { prefix: "TI-SO", nextNum: 1 },
+  invoice:       { prefix: "INV",   nextNum: 1 },
+  purchaseOrder: { prefix: "PO",    nextNum: 1 },
+};
+
+// RecurringInvoices seeds empty; users add via the modal.
+export const SEED_RECURRING_INVOICES = [];
+
+// ── Role / permission hierarchy (Phase 4 R7) ──────────────────────────────────
+// Role catalogue used by the (future) richer permissions UI. The active
+// permission store today is `DEFAULT_PERMISSIONS` (above); these constants
+// were defined in the monolith for the v2 permission model and stayed
+// unused — kept here as part of the public surface so the next person who
+// wants to wire role-based access has a single source to extend.
+export const USER_ROLES_HIERARCHY = {
+  ceo:           { label: "CEO",           level: 1, canSeeAll: true },
+  sales_manager: { label: "Sales Manager", level: 2, canSeeAll: true },
+  sales_person:  { label: "Sales Person",  level: 3, canSeeAll: false },
+};
+
+export const DEFAULT_PERMISSIONS_V2 = {
+  admin:   { viewPages: ALL_PAGES, editPages: ALL_PAGES, canExport: true, role: "ceo" },
+  sales:   {
+    viewPages: ["dashboard", "leads", "opportunities", "contacts", "tasks", "calendar", "products", "quotations", "salesorders", "orders", "dispatch", "salesteam", "activity"],
+    editPages: ["leads", "opportunities", "contacts", "tasks", "calendar", "salesorders", "orders", "dispatch"],
+    canExport: false,
+    role: "sales_person",
+  },
+  manager: {
+    viewPages: ["dashboard", "leads", "opportunities", "contacts", "tasks", "calendar", "products", "quotations", "salesorders", "payments", "orders", "dispatch", "reports", "salesteam", "activity", "workflows"],
+    editPages: ["leads", "opportunities", "contacts", "tasks", "calendar", "quotations", "salesorders", "orders", "dispatch", "salesteam"],
+    canExport: true,
+    role: "sales_manager",
+  },
+};

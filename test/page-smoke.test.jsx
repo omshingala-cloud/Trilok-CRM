@@ -26,6 +26,12 @@ import { CalendarPage } from "../src/pages/CalendarPage.jsx";
 import {
   EVENT_TYPES, isSameDay, getDaysInMonth, getWeekDays, expandRecurring,
 } from "../src/utils/calendar.js";
+import { EmailSettingsTab } from "../src/pages/EmailSettingsTab.jsx";
+import { LoginHistoryTab } from "../src/pages/LoginHistoryTab.jsx";
+import { RecurringInvoicesTab } from "../src/pages/RecurringInvoicesTab.jsx";
+import { ModuleNumberingSettings } from "../src/pages/ModuleNumberingSettings.jsx";
+import { DuplicateMergeModal } from "../src/components/shared/DuplicateMergeModal.jsx";
+import { resolveTemplate, simulateSendEmail } from "../src/utils/email-engine.js";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -421,6 +427,152 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
           )}
         </ToastProvider>,
       )).not.toThrow();
+    });
+  });
+
+  // ── R7 — Settings sub-tabs + DuplicateMergeModal + email-engine ──────────
+  describe("email-engine (R7)", () => {
+    it("resolveTemplate: expands single tag in subject and body", () => {
+      const out = resolveTemplate(
+        { subject: "Hi {{contact}}", body: "<p>Hello, {{contact}}</p>" },
+        { contact: "Rajesh" },
+      );
+      expect(out.subject).toBe("Hi Rajesh");
+      expect(out.body).toBe("<p>Hello, Rajesh</p>");
+    });
+
+    it("resolveTemplate: leaves unmatched tags in place", () => {
+      const out = resolveTemplate(
+        { subject: "{{company}} - {{missing}}", body: "" },
+        { company: "Trilok" },
+      );
+      expect(out.subject).toBe("Trilok - {{missing}}");
+    });
+
+    it("resolveTemplate: handles falsy template fields", () => {
+      const out = resolveTemplate({ subject: null, body: undefined }, {});
+      expect(out.subject).toBe("");
+      expect(out.body).toBe("");
+    });
+
+    it("simulateSendEmail: writes an entry to the email log", () => {
+      simulateSendEmail("recipient@example.com", "Subject", "Body", { triggeredBy: "test", templateId: "welcome" });
+      // The log is stored as a JSON string under the audit log key.
+      const stored = lsStore["trilok_email_log"];
+      expect(stored).toBeDefined();
+      const parsed = JSON.parse(stored);
+      expect(parsed[0].to).toBe("recipient@example.com");
+      expect(parsed[0].subject).toBe("Subject");
+      expect(parsed[0].status).toBe("sent_simulated");
+      expect(parsed[0].triggeredBy).toBe("test");
+    });
+  });
+
+  describe("EmailSettingsTab", () => {
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(<EmailSettingsTab />)}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders SMTP heading and the seed templates", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<EmailSettingsTab />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("SMTP Configuration");
+      expect(container.textContent).toContain("Email Templates");
+      // DEFAULT_EMAIL_TEMPLATES contains "Welcome Email"
+      expect(container.textContent).toContain("Welcome Email");
+    });
+  });
+
+  describe("LoginHistoryTab", () => {
+    it("renders without crashing", () => {
+      expect(() => render(withAuth(<LoginHistoryTab />))).not.toThrow();
+    });
+
+    it("renders empty-state copy when no history is stored", () => {
+      const { container } = render(withAuth(<LoginHistoryTab />));
+      expect(container.textContent).toContain("Login History");
+      expect(container.textContent).toContain("No login history yet");
+    });
+
+    it("renders headline tiles", () => {
+      const { container } = render(withAuth(<LoginHistoryTab />));
+      expect(container.textContent).toContain("Total Logins");
+      expect(container.textContent).toContain("Unique Users");
+      expect(container.textContent).toContain("Last Login");
+    });
+  });
+
+  describe("RecurringInvoicesTab", () => {
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(<RecurringInvoicesTab />)}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("shows the heading and empty-state copy", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<RecurringInvoicesTab />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Recurring Invoices");
+      expect(container.textContent).toContain("No recurring invoices configured");
+    });
+  });
+
+  describe("ModuleNumberingSettings", () => {
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(<ModuleNumberingSettings />)}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders all six module rows", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<ModuleNumberingSettings />)}</ToastProvider>,
+      );
+      ["Leads", "Opportunities", "Quotations", "Sales Orders", "Invoices", "Purchase Orders"]
+        .forEach(label => expect(container.textContent).toContain(label));
+    });
+  });
+
+  describe("DuplicateMergeModal", () => {
+    it("renders empty-state when no duplicates exist", () => {
+      const { container } = render(
+        <ToastProvider>
+          <DuplicateMergeModal
+            leads={[{ id: "1", company: "Acme" }, { id: "2", company: "Beta" }]}
+            updateLead={() => {}}
+            removeLead={() => {}}
+            onClose={() => {}}
+          />
+        </ToastProvider>,
+      );
+      expect(container.textContent).toContain("Find & Merge Duplicates");
+      expect(container.textContent).toContain("No duplicate records found");
+    });
+
+    it("groups duplicate leads by company (case-insensitive)", () => {
+      const leads = [
+        { id: "1", company: "Acme",  contact: "Alice", stage: "Inquiry", value: 100000 },
+        { id: "2", company: "acme",  contact: "Bob",   stage: "Follow Up", value: 150000 },
+        { id: "3", company: "Other", contact: "Carol", stage: "Inquiry", value: 50000 },
+      ];
+      const { container } = render(
+        <ToastProvider>
+          <DuplicateMergeModal
+            leads={leads}
+            updateLead={() => {}}
+            removeLead={() => {}}
+            onClose={() => {}}
+          />
+        </ToastProvider>,
+      );
+      // "Acme" + "acme" form a group of 2 (case-insensitive); "Other" is unique.
+      expect(container.textContent).toContain("acme");
+      expect(container.textContent).toContain("(2 records)");
+      expect(container.textContent).not.toContain("Other"); // single-instance leads don't appear as duplicate groups
     });
   });
 });

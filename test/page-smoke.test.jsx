@@ -21,6 +21,11 @@ import { WebformsPage } from "../src/pages/WebformsPage.jsx";
 import { UserManagement } from "../src/pages/UserManagement.jsx";
 import { SpAvatar } from "../src/components/shared/SpAvatar.jsx";
 import { getSalesperson } from "../src/utils/sales-team.js";
+import { WorkflowsPage } from "../src/pages/WorkflowsPage.jsx";
+import { CalendarPage } from "../src/pages/CalendarPage.jsx";
+import {
+  EVENT_TYPES, isSameDay, getDaysInMonth, getWeekDays, expandRecurring,
+} from "../src/utils/calendar.js";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -254,6 +259,168 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       // extracted version uses `onTeamChange?.()`, so omitting the prop
       // should still let the page mount without throwing.
       expect(() => render(withAuth(<UserManagement />))).not.toThrow();
+    });
+  });
+
+  // ── R6 — Calendar helpers + WorkflowsPage + CalendarPage ─────────────────
+  describe("Calendar helpers (R6)", () => {
+    it("isSameDay: returns true for the same calendar date", () => {
+      expect(isSameDay(new Date(2026, 5, 1, 8, 0), new Date(2026, 5, 1, 22, 30))).toBe(true);
+    });
+
+    it("isSameDay: returns false across day boundary", () => {
+      expect(isSameDay(new Date(2026, 5, 1), new Date(2026, 5, 2))).toBe(false);
+    });
+
+    it("getDaysInMonth: returns 42 days starting on a Monday", () => {
+      const days = getDaysInMonth(2026, 0); // January 2026
+      expect(days).toHaveLength(42);
+      // First cell must be a Monday (getDay() === 1) OR be the 1st of the
+      // month if the 1st itself falls on a Monday.
+      expect(days[0].getDay()).toBe(1);
+    });
+
+    it("getWeekDays: returns 7 consecutive days starting on Monday", () => {
+      const days = getWeekDays(new Date(2026, 5, 4)); // a Thursday
+      expect(days).toHaveLength(7);
+      expect(days[0].getDay()).toBe(1); // Monday
+      expect(days[6].getDay()).toBe(0); // Sunday
+      // Days are consecutive
+      for (let i = 1; i < days.length; i++) {
+        expect(days[i].getTime() - days[i - 1].getTime()).toBe(24 * 60 * 60 * 1000);
+      }
+    });
+
+    it("expandRecurring: non-recurring events pass through", () => {
+      const ev = { id: "e1", start: "2026-05-29T10:00:00.000Z", end: "2026-05-29T11:00:00.000Z" };
+      const result = expandRecurring([ev], new Date(2026, 4, 1), new Date(2026, 5, 30));
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe("e1");
+      expect(result[0].isRecurrenceInstance).toBeUndefined();
+    });
+
+    it("expandRecurring: daily recurrence produces instances inside the range", () => {
+      const ev = {
+        id: "rec-1",
+        start: new Date(2026, 5, 1, 10, 0).toISOString(),
+        end:   new Date(2026, 5, 1, 11, 0).toISOString(),
+        recurrence: { freq: "daily", interval: 1, endDate: new Date(2026, 5, 5).toISOString() },
+      };
+      const result = expandRecurring([ev], new Date(2026, 5, 1), new Date(2026, 5, 10));
+      // Should be 5 instances (June 1, 2, 3, 4, 5)
+      expect(result.length).toBeGreaterThanOrEqual(4);
+      expect(result.every(r => r.isRecurrenceInstance)).toBe(true);
+      expect(result.every(r => r.originalId === "rec-1")).toBe(true);
+    });
+
+    it("EVENT_TYPES: contains the six expected event types", () => {
+      expect(Object.keys(EVENT_TYPES).sort()).toEqual(
+        ["call", "custom", "delivery", "followup", "meeting", "sitevisit"],
+      );
+    });
+  });
+
+  describe("WorkflowsPage", () => {
+    it("renders without crashing (auth + toast wrappers)", () => {
+      expect(() => render(
+        <ToastProvider>
+          {withAuth(<WorkflowsPage />)}
+        </ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the heading and headline KPIs", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<WorkflowsPage />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Workflows");
+      expect(container.textContent).toContain("Total Workflows");
+      expect(container.textContent).toContain("Active");
+    });
+
+    it("seeds with DEFAULT_WORKFLOWS when localStorage is empty", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<WorkflowsPage />)}</ToastProvider>,
+      );
+      // DEFAULT_WORKFLOWS contains a row called "Welcome Email on New Lead"
+      expect(container.textContent).toContain("Welcome Email on New Lead");
+    });
+  });
+
+  describe("CalendarPage", () => {
+    it("renders empty calendar without crashing", () => {
+      expect(() => render(
+        <ToastProvider>
+          {withAuth(
+            <CalendarPage
+              calendarEvents={[]}
+              setCalendarEvents={() => {}}
+              leads={[]}
+              salesTeam={[]}
+            />,
+          )}
+        </ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the toolbar heading and view toggles", () => {
+      const { container } = render(
+        <ToastProvider>
+          {withAuth(
+            <CalendarPage
+              calendarEvents={[]}
+              setCalendarEvents={() => {}}
+              leads={[]}
+              salesTeam={[]}
+            />,
+          )}
+        </ToastProvider>,
+      );
+      expect(container.textContent).toContain("Calendar");
+      // View toggles
+      ["Month", "Week", "Day", "Agenda"].forEach(label => {
+        expect(container.textContent).toMatch(new RegExp(label, "i"));
+      });
+    });
+
+    it("renders an event title in month view", () => {
+      const today = new Date();
+      const events = [{
+        id: 1,
+        title: "Standup Test Event",
+        type: "meeting",
+        start: today.toISOString(),
+        end: new Date(today.getTime() + 3600000).toISOString(),
+        assignedTo: "prashant",
+      }];
+      const { container } = render(
+        <ToastProvider>
+          {withAuth(
+            <CalendarPage
+              calendarEvents={events}
+              setCalendarEvents={() => {}}
+              leads={[]}
+              salesTeam={[{ id: "prashant", name: "Prashant", color: "#1a8cff", avatar: "PB" }]}
+            />,
+          )}
+        </ToastProvider>,
+      );
+      expect(container.textContent).toContain("Standup Test Event");
+    });
+
+    it("renders without an onTriggerWorkflow callback (optional prop)", () => {
+      expect(() => render(
+        <ToastProvider>
+          {withAuth(
+            <CalendarPage
+              calendarEvents={[]}
+              setCalendarEvents={() => {}}
+              leads={[]}
+              salesTeam={[]}
+            />,
+          )}
+        </ToastProvider>,
+      )).not.toThrow();
     });
   });
 });

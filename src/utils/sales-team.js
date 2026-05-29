@@ -45,3 +45,24 @@ export const getSalesperson = (salesTeam, id) => {
   if (!salesTeam || salesTeam.length === 0) return null;
   return salesTeam.find(s => s.id === id) || salesTeam[0];
 };
+
+/**
+ * Routes an incoming lead to a salesperson based on the lead's location.
+ * Matches by region name first, then by state name; falls back to
+ * `"prashant"` (the default rep) when nothing matches — same behaviour
+ * as the legacy inline version.
+ *
+ * @param {SalesPerson[]} salesTeam
+ * @param {string} [location] — free-text location (city / area / region)
+ * @param {string} [state] — optional state to widen the match
+ * @returns {string} salesperson id
+ */
+export const assignSalesperson = (salesTeam, location = "", state = "") => {
+  if (!salesTeam || salesTeam.length === 0) return "prashant";
+  const loc = (location + " " + state).toLowerCase();
+  for (const sp of salesTeam) {
+    if ((sp.regions || []).some(r => loc.includes(r))) return sp.id;
+    if ((sp.states  || []).some(s => loc.includes(s))) return sp.id;
+  }
+  return "prashant";
+};

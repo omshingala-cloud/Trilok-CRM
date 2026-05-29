@@ -49,6 +49,13 @@ import { EmailSettingsTab } from './EmailSettingsTab.jsx';
 import { ModuleNumberingSettings } from './ModuleNumberingSettings.jsx';
 import { LoginHistoryTab } from './LoginHistoryTab.jsx';
 import { RecurringInvoicesTab } from './RecurringInvoicesTab.jsx';
+// Phase 4 R9 — AI sub-tabs extracted. SettingsPage now imports them
+// directly instead of going through the round-8 `renderAITab` render
+// prop. The host (AppMain) hands them their data via `aiProps`.
+import { AIAgents } from './AIAgents.jsx';
+import { ElevenLabsPage } from './ElevenLabsPage.jsx';
+import { IndiaMart } from './IndiaMart.jsx';
+import { MetaLeadsPage } from './MetaLeadsPage.jsx';
 
 const TABS = [
   { id: 'company',       label: 'Company Profile',     icon: Building },
@@ -72,7 +79,7 @@ const AI_SUB_TABS = [
   { id: 'meta',       icon: Globe,       label: 'Meta Leads' },
 ];
 
-export const SettingsPage = ({ onTeamChange, renderAITab }) => {
+export const SettingsPage = ({ onTeamChange, aiProps = {} }) => {
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState('company');
   const [aiSubTab, setAiSubTab] = useState('agents');
@@ -463,9 +470,12 @@ export const SettingsPage = ({ onTeamChange, renderAITab }) => {
               );
             })}
           </div>
-          {/* The four AI components still live in the monolith; AppMain maps
-              the sub-tab id to the right component via `renderAITab`. */}
-          {renderAITab?.(aiSubTab)}
+          {/* Each AI sub-tab renders the matching extracted page. AppMain
+              supplies the shared data + mutations through `aiProps`. */}
+          {aiSubTab === 'agents'     && <AIAgents createLead={aiProps.createLead} importedIndiamartIds={aiProps.importedIndiamartIds} setImportedIndiamartIds={aiProps.setImportedIndiamartIds} />}
+          {aiSubTab === 'elevenlabs' && <ElevenLabsPage leads={aiProps.leads} payments={aiProps.payments} salesTeam={aiProps.salesTeam} />}
+          {aiSubTab === 'indiamart'  && <IndiaMart leads={aiProps.leads} createLead={aiProps.createLead} />}
+          {aiSubTab === 'meta'       && <MetaLeadsPage leads={aiProps.leads} createLead={aiProps.createLead} salesTeam={aiProps.salesTeam} />}
         </div>
       )}
     </div>

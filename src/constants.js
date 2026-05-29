@@ -258,3 +258,18 @@ export const DEFAULT_PERMISSIONS_V2 = {
     role: "sales_manager",
   },
 };
+
+// ── Lead Source Config (Phase 4 R9) ───────────────────────────────────────────
+// One entry per channel through which leads enter the CRM. Used by:
+//   - `<SourceBadge>` (the chip rendered on each lead row)
+//   - Lead filters / forms that need the full list of source ids
+//   - Any page that needs to render the icon/label/colour for a source
+export const SOURCES = {
+  indiamart: { label: "IndiaMart",  color: "#ff6b00", bg: "#ff6b0018", icon: "🏪" },
+  meta:      { label: "Meta Ads",   color: "#1877f2", bg: "#1877f218", icon: "📘" },
+  justdial:  { label: "JustDial",   color: "#e8412a", bg: "#e8412a18", icon: "📞" },
+  direct:    { label: "Direct",     color: "#00d97e", bg: "#00d97e18", icon: "🤝" },
+  reference: { label: "Reference",  color: "#9b5de5", bg: "#9b5de518", icon: "👥" },
+  website:   { label: "Website",    color: "#1a8cff", bg: "#1a8cff18", icon: "🌐" },
+  other:     { label: "Other",      color: "#6b8aaa", bg: "#6b8aaa18", icon: "📋" },
+};

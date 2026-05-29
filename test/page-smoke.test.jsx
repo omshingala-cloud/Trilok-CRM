@@ -33,6 +33,18 @@ import { ModuleNumberingSettings } from "../src/pages/ModuleNumberingSettings.js
 import { DuplicateMergeModal } from "../src/components/shared/DuplicateMergeModal.jsx";
 import { resolveTemplate, simulateSendEmail } from "../src/utils/email-engine.js";
 import { SettingsPage } from "../src/pages/SettingsPage.jsx";
+// R9 — AI sub-tabs + SourceBadge + indiamart helpers + assignSalesperson.
+import { SourceBadge } from "../src/components/shared/SourceBadge.jsx";
+import { assignSalesperson } from "../src/utils/sales-team.js";
+import {
+  classifyLeadType, guessProduct, mapIndiaMartToCRM,
+  simulateIndiaMartFetch, MOCK_IM_LEADS,
+} from "../src/utils/indiamart.js";
+import { AIAgents } from "../src/pages/AIAgents.jsx";
+import { ElevenLabsPage } from "../src/pages/ElevenLabsPage.jsx";
+import { IndiaMart } from "../src/pages/IndiaMart.jsx";
+import { MetaLeadsPage } from "../src/pages/MetaLeadsPage.jsx";
+import { IndiaMartPanel } from "../src/components/shared/IndiaMartPanel.jsx";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -631,6 +643,220 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       expect(() => render(
         <ToastProvider>{withAuth(<SettingsPage />)}</ToastProvider>,
       )).not.toThrow();
+    });
+  });
+
+  // ── R9 — AI sub-tabs + SourceBadge + indiamart helpers ───────────────────
+  describe("SourceBadge (R9)", () => {
+    it("renders the known-source label and icon", () => {
+      const { container } = render(<SourceBadge source="indiamart" />);
+      expect(container.textContent).toContain("IndiaMart");
+      expect(container.textContent).toContain("🏪");
+    });
+
+    it("falls back to 'Other' for an unknown source id", () => {
+      const { container } = render(<SourceBadge source="this-source-does-not-exist" />);
+      expect(container.textContent).toContain("Other");
+    });
+
+    it("renders all 7 known sources without throwing", () => {
+      const ids = ["indiamart", "meta", "justdial", "direct", "reference", "website", "other"];
+      ids.forEach(id => expect(() => render(<SourceBadge source={id} />)).not.toThrow());
+    });
+  });
+
+  describe("indiamart helpers (R9)", () => {
+    it("classifyLeadType: hot keywords → 'hot'", () => {
+      expect(classifyLeadType("URGENT requirement", "")).toBe("hot");
+      expect(classifyLeadType("", "Need to confirm order today")).toBe("hot");
+    });
+
+    it("classifyLeadType: cold keywords → 'cold'", () => {
+      expect(classifyLeadType("", "Just checking prices")).toBe("cold");
+      expect(classifyLeadType("Brochure request", "")).toBe("cold");
+    });
+
+    it("classifyLeadType: defaults to 'warm'", () => {
+      expect(classifyLeadType("Quotation request", "Looking for FT flume")).toBe("warm");
+    });
+
+    it("guessProduct: maps drain-related text", () => {
+      expect(guessProduct("", "U shape drain 600x600")).toBe("U Shape Drain (Heavy)");
+      expect(guessProduct("FT flume", "")).toBe("FT Flume");
+      expect(guessProduct("", "earth retaining wall")).toBe("Earth Retaining Wall");
+    });
+
+    it("guessProduct: returns 'Custom Precast Product' when nothing matches", () => {
+      expect(guessProduct("hello", "world")).toBe("Custom Precast Product");
+    });
+
+    it("simulateIndiaMartFetch: returns 3 records with expected shape", () => {
+      const records = simulateIndiaMartFetch();
+      expect(records).toHaveLength(3);
+      records.forEach(r => {
+        expect(r).toHaveProperty("UNIQUE_QUERY_ID");
+        expect(r).toHaveProperty("SENDER_NAME");
+        expect(r).toHaveProperty("SENDER_MOBILE");
+        expect(r).toHaveProperty("QUERY_MESSAGE");
+      });
+    });
+
+    it("mapIndiaMartToCRM: maps an IndiaMart record to a CRM lead", () => {
+      // Custom fixture so the productMap substring matches exactly — using
+      // MOCK_IM_LEADS[0] would only catch "u shape drain" (which the map
+      // doesn't have as a key), so it'd legitimately fall through to the
+      // "Custom Precast Product" default.
+      const im = {
+        UNIQUE_QUERY_ID: "TEST-0001",
+        QUERY_PRODUCT_NAME: "U Shape Drain Heavy",
+        QUERY_MESSAGE: "We need 500 nos urgently.",
+        SENDER_NAME: "Test Contact",
+        SENDER_COMPANY: "Test Co",
+        SENDER_MOBILE: "9876543210",
+        SENDER_EMAIL: "t@example.com",
+        SENDER_CITY: "Surat",
+        SENDER_STATE: "Gujarat",
+        QUERY_TIME: "2026-05-29 10:00:00",
+      };
+      const lead = mapIndiaMartToCRM(im);
+      expect(lead.company).toBe("Test Co");
+      expect(lead.contact).toBe("Test Contact");
+      expect(lead.source).toBe("IndiaMart");
+      expect(lead.indiamartId).toBe("TEST-0001");
+      expect(lead.product).toBe("U Shape Drain (Heavy)");
+      expect(lead.qty).toBe(500); // regex pulled from "500 nos"
+    });
+
+    it("mapIndiaMartToCRM: falls back to 'Custom Precast Product' when no map match", () => {
+      const im = {
+        UNIQUE_QUERY_ID: "TEST-0002",
+        QUERY_PRODUCT_NAME: "Something Odd",
+        QUERY_MESSAGE: "Unrelated text.",
+        SENDER_NAME: "X", SENDER_COMPANY: "Y", SENDER_MOBILE: "1", SENDER_EMAIL: "z@x.com",
+        SENDER_CITY: "City", SENDER_STATE: "State", QUERY_TIME: "2026-05-29",
+      };
+      const lead = mapIndiaMartToCRM(im);
+      expect(lead.product).toBe("Custom Precast Product");
+      expect(lead.qty).toBe(50); // default when regex doesn't match
+    });
+  });
+
+  describe("assignSalesperson (R9 extension)", () => {
+    const team = [
+      { id: "north", name: "North Sales", regions: ["delhi"],    states: ["delhi"] },
+      { id: "west",  name: "West Sales",  regions: ["mumbai"],   states: ["maharashtra"] },
+      { id: "south", name: "South Sales", regions: ["chennai"],  states: ["tamil nadu"] },
+    ];
+
+    it("matches by region", () => {
+      expect(assignSalesperson(team, "delhi")).toBe("north");
+      expect(assignSalesperson(team, "mumbai office")).toBe("west");
+    });
+
+    it("matches by state when no region matches", () => {
+      expect(assignSalesperson(team, "some district", "tamil nadu")).toBe("south");
+    });
+
+    it("falls back to 'prashant' on no match", () => {
+      expect(assignSalesperson(team, "alaska")).toBe("prashant");
+    });
+
+    it("returns 'prashant' on missing/empty team", () => {
+      expect(assignSalesperson([], "delhi")).toBe("prashant");
+      expect(assignSalesperson(null, "delhi")).toBe("prashant");
+    });
+  });
+
+  describe("ElevenLabsPage", () => {
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(<ElevenLabsPage leads={[]} payments={[]} salesTeam={[]} />)}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the AI VOICE heading + config tab fields by default", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<ElevenLabsPage leads={[]} payments={[]} salesTeam={[]} />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("ElevenLabs AI Calling");
+      expect(container.textContent).toContain("ElevenLabs API Setup");
+    });
+  });
+
+  describe("MetaLeadsPage", () => {
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(<MetaLeadsPage leads={[]} createLead={vi.fn()} salesTeam={[]} />)}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("shows the Meta heading + API setup tab", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<MetaLeadsPage leads={[]} createLead={vi.fn()} salesTeam={[]} />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Meta Leads");
+      expect(container.textContent).toContain("Meta Graph API");
+    });
+  });
+
+  describe("IndiaMartPanel (R9)", () => {
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(
+          <IndiaMartPanel onImport={vi.fn()} importedIds={new Set()} />,
+        )}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("shows the IndiaMart Lead Sync header", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <IndiaMartPanel onImport={vi.fn()} importedIds={new Set()} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("IndiaMart Lead Sync");
+      expect(container.textContent).toContain("OFFICIAL API");
+    });
+  });
+
+  describe("AIAgents", () => {
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(
+          <AIAgents createLead={vi.fn()} importedIndiamartIds={new Set()} setImportedIndiamartIds={vi.fn()} />,
+        )}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the IndiaMartPanel and a few of the other-agent rows", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <AIAgents createLead={vi.fn()} importedIndiamartIds={new Set()} setImportedIndiamartIds={vi.fn()} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("AI Agents & API Integrations");
+      expect(container.textContent).toContain("IndiaMart Lead Sync"); // nested panel
+      expect(container.textContent).toContain("Follow-up Reminder Agent");
+    });
+  });
+
+  describe("IndiaMart page", () => {
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(
+          <IndiaMart leads={[]} createLead={vi.fn()} />,
+        )}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("shows the IndiaMart Integration heading + setup tab", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <IndiaMart leads={[]} createLead={vi.fn()} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("IndiaMart Integration");
+      expect(container.textContent).toContain("Pull API");
     });
   });
 });

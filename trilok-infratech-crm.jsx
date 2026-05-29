@@ -31,7 +31,7 @@ const MapPinIcon = MapPin;
 import { ErrorBoundary } from "./src/components/shared/ErrorBoundary.jsx";
 import { lsGet, lsSet } from "./src/utils/storage.js";
 import { fmtINR, fmtFull } from "./src/utils/format.js";
-import { parseCSVLine, downloadCSV } from "./src/utils/csv.js";
+import { parseCSVLine, downloadCSV, exportCSV } from "./src/utils/csv.js";
 import { encryptSecret, decryptSecret, maskSecret, sanitizeHTML } from "./src/utils/security.js";
 import { hashPasswordSync, hashPassword, DEMO_ACCOUNTS, DEFAULT_USERS } from "./src/utils/auth.js";
 import {
@@ -58,7 +58,9 @@ import {
   MAX_LOGIN_ATTEMPTS, LOCKOUT_DURATION_MS, BULK_DELETE_CHUNK, MAX_UPLOAD_SIZE_KB,
   ALLOWED_UPLOAD_TYPES, KNOWN_CLIENTS, ALL_PAGES, DEFAULT_PERMISSIONS,
   DEFAULT_COMPANY_PROFILE, DEFAULT_NOTIFICATION_PREFS, DEFAULT_LEAD_STAGES,
-  LS_KEYS, DEFAULT_TERMS, stageColors
+  LS_KEYS, DEFAULT_TERMS, stageColors,
+  // Phase 4 R4 — moved out of the monolith so extracted pages can import them.
+  SEED_ACTIVITY_LOG, SEED_WEBFORMS, revenueData,
 } from "./src/constants.js";
 // Phase 4a — shared UI primitives extracted from this file.
 import { Card, Btn, Input, Select, Badge, StageDot, leadTypeConfig } from "./src/components/ui/primitives.jsx";
@@ -77,6 +79,16 @@ import { validateFile, ALLOWED_IMAGE_TYPES, ALLOWED_DOC_TYPES, ALLOWED_CSV_TYPES
 import { CommentsPanel } from "./src/components/shared/CommentsPanel.jsx";
 import { CSVImportModal } from "./src/components/shared/CSVImportModal.jsx";
 import { RecycleBinPage } from "./src/pages/RecycleBinPage.jsx";
+// Phase 4 R4 — page components extracted from this file.
+// Payments / Reports / ActivityLog / WebformsPage used to live inline in this
+// monolith; they now live under ./src/pages/ as prop-driven exports.
+// ActivityLog and WebformsPage take a `salesTeam` prop in place of reading the
+// module-scope SALES_TEAM `let` directly — keeps the component testable in
+// isolation and severs an implicit global dependency.
+import { Payments } from "./src/pages/Payments.jsx";
+import { Reports } from "./src/pages/Reports.jsx";
+import { ActivityLog } from "./src/pages/ActivityLog.jsx";
+import { WebformsPage } from "./src/pages/WebformsPage.jsx";
 
 // FontLoader, T, S imported from ./src/theme.js
 // stageColors now lives in ./src/constants.js (Phase 4a extraction).
@@ -554,7 +566,6 @@ const initialDispatches = [];
 
 // Hardcoded chart demo data removed — dashboard now shows real metrics
 // computed from API-synced state (leads, quotations, payments).
-const revenueData = [];
 const pipelineData = [];
 const customerTypeData = [];
 
@@ -563,9 +574,7 @@ const SEED_CONTACTS = [];
 const SEED_ORGANIZATIONS = [];
 const SEED_OPPORTUNITIES = [];
 const SEED_SALES_ORDERS = [];
-const SEED_ACTIVITY_LOG = [];
 const SEED_RECURRING_INVOICES = [];
-const SEED_WEBFORMS = [];
 const SEED_CUSTOM_REPORTS = [];
 
 const SEED_SALES_TARGETS = { prashant: 15000000, mayur: 10000000, rahul: 8000000, deepak: 8000000, kiran: 5000000 };
@@ -924,21 +933,6 @@ const fmt = (n) => {
   const sign = n < 0 ? "-" : "";
   return `${sign}₹${abs.toLocaleString("en-IN")}`;
 };
-/**
- * Exports data as a UTF-8 CSV file download in the browser.
- * @param {string} filename - The filename for the downloaded file (e.g. "report.csv").
- * @param {string[]} headers - Array of column header labels.
- * @param {Array<Array<*>>} rows - 2D array of row data; each cell is coerced to string.
- * @returns {void}
- */
-const exportCSV = (filename, headers, rows) => {
-  const escape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const csv = [headers.map(escape).join(","), ...rows.map(r => r.map(escape).join(","))].join("\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
-};
-// Imported from ./src/utils/csv.js
 
 
 // Card, Btn, Input, Select, Badge, StageDot — Phase 4a extraction.
@@ -2457,163 +2451,6 @@ const Quotations = ({ quotations, createQuotation, updateQuotation, removeQuotat
                 <button onClick={() => setViewQ(null)} style={{ padding: "8px 18px", borderRadius: 6, border: "1px solid #ddd", background: "#f5f5f5", cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>Close</button>
                 <button onClick={() => printDocument(generateQuotationHTML(viewQ))} style={{ padding: "8px 18px", borderRadius: 6, border: "none", background: "#0a4d8c", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}><FileText size={14} /> Print / Save PDF</button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-// ── PAYMENTS ──────────────────────────────────────────────────────────────────
-const Payments = ({ payments }) => {
-  const [searchP, setSearchP] = useState("");
-  const [filterPStatus, setFilterPStatus] = useState("all");
-  const [filterPType, setFilterPType] = useState("all");
-  const [viewP, setViewP] = useState(null);
-  const received = payments.filter(p => p.status === "Received").reduce((s, p) => s + p.amount, 0);
-  const pendingAmt = payments.filter(p => p.status === "Pending").reduce((s, p) => s + p.amount, 0);
-  const statusColor = { Received: T.green, Pending: T.warm, "Awaiting PO": T.cold };
-  const paymentTypes = [...new Set(payments.map(p => p.type))];
-
-  const filteredP = payments.filter(p => {
-    const s = searchP.toLowerCase();
-    return (s === "" || p.company.toLowerCase().includes(s) || p.id.toLowerCase().includes(s)) &&
-      (filterPStatus === "all" || p.status === filterPStatus) &&
-      (filterPType === "all" || p.type === filterPType);
-  });
-
-  return (
-    <div style={{ padding: 24 }}>
-      <div style={{ marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Payment & Invoice Tracker</h2>
-        <button onClick={() => { const rows = filteredP.map(p => [p.id, p.company, p.amount, p.type, p.status, p.date || "—", p.dueDate || "—"]); exportCSV("payments.csv", ["Invoice ID","Company","Amount","Type","Status","Date","Due Date"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
-          <Download size={14} /> Export CSV
-        </button>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 18 }}>
-        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.green}` }}>
-          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Total Received</p>
-          <p style={{ color: T.green, fontSize: 26, fontWeight: 800, margin: "8px 0 0", fontFamily: "Space Mono, monospace" }}>{fmt(received)}</p>
-        </Card>
-        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.warm}` }}>
-          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Pending Collection</p>
-          <p style={{ color: T.warm, fontSize: 26, fontWeight: 800, margin: "8px 0 0", fontFamily: "Space Mono, monospace" }}>{fmt(pendingAmt)}</p>
-        </Card>
-        <Card style={{ padding: "20px 24px", borderLeft: `3px solid ${T.accent}` }}>
-          <p style={{ color: T.muted, fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Total Invoiced</p>
-          <p style={{ color: T.accent, fontSize: 26, fontWeight: 800, margin: "8px 0 0", fontFamily: "Space Mono, monospace" }}>{fmt(received + pendingAmt)}</p>
-        </Card>
-      </div>
-      <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", flex: 1, minWidth: 200 }}>
-          <Search size={14} color={T.muted} />
-          <input value={searchP} onChange={e => setSearchP(e.target.value)} placeholder="Search invoice ID, company..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
-        </div>
-        <select value={filterPStatus} onChange={e => setFilterPStatus(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-          <option value="all">All Status</option>
-          {Object.keys(statusColor).map(s => <option key={s}>{s}</option>)}
-        </select>
-        <select value={filterPType} onChange={e => setFilterPType(e.target.value)} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-          <option value="all">All Types</option>
-          {paymentTypes.map(t => <option key={t}>{t}</option>)}
-        </select>
-      </div>
-      <Card>
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr style={{ borderBottom: `1px solid ${T.border}` }}>
-              {["Invoice ID", "Company", "Type", "Amount", "Status", "Received On", "Due Date", ""].map(h => (
-                <th key={h} style={{ padding: "12px 14px", color: T.muted, fontSize: 10, fontWeight: 700, textAlign: "left", textTransform: "uppercase", letterSpacing: "0.8px" }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredP.map((p, i) => (
-              <tr key={p.id} style={{ borderBottom: `1px solid ${T.border}`, background: i % 2 === 0 ? "transparent" : "#ffffff03" }}>
-                <td style={{ padding: "11px 14px", color: T.accent, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{p.id}</td>
-                <td style={{ padding: "11px 14px", color: T.text, fontSize: 13, fontWeight: 700 }}>{p.company}</td>
-                <td style={{ padding: "11px 14px", color: T.muted, fontSize: 12 }}>{p.type}</td>
-                <td style={{ padding: "11px 14px", color: T.text, fontSize: 13, fontWeight: 800, fontFamily: "Space Mono, monospace" }}>{fmt(p.amount)}</td>
-                <td style={{ padding: "11px 14px" }}>
-                  <span style={{ color: statusColor[p.status], background: `${statusColor[p.status]}18`, padding: "3px 10px", borderRadius: 20, fontSize: 10, fontWeight: 700 }}>{p.status}</span>
-                </td>
-                <td style={{ padding: "11px 14px", color: T.muted, fontSize: 12 }}>{p.date || "—"}</td>
-                <td style={{ padding: "11px 14px", color: p.dueDate && new Date(p.dueDate) < new Date() && p.status !== "Received" ? T.hot : T.muted, fontSize: 12 }}>{p.dueDate}</td>
-                <td style={{ padding: "11px 10px" }}>
-                  <div style={{ display: "flex", gap: 4 }}>
-                    <button onClick={() => setViewP(p)} aria-label="View Invoice" title="View Invoice" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Eye size={13} /></button>
-                    <button onClick={() => printDocument(generateInvoiceHTML(p))} aria-label="Print / Save as PDF" title="Print / Save as PDF" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.muted }}><FileText size={13} /></button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {filteredP.length === 0 && <tr><td colSpan={8} style={{ padding: 32, textAlign: "center", color: T.muted }}>No payments found.</td></tr>}
-          </tbody>
-        </table>
-      </Card>
-
-      {viewP && (
-        <div role="dialog" aria-label="View invoice" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }}>
-          <div style={{ background: "#fff", borderRadius: 12, width: 720, maxHeight: "90vh", overflow: "auto", padding: 36, color: "#222" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "3px solid #1a6fb5", paddingBottom: 14, marginBottom: 20 }}>
-              <div>
-                <h2 style={{ color: "#1a6fb5", fontSize: 22, margin: "0 0 2px" }}>TRILOK INFRATECH</h2>
-                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>Mfg. of U Shape Drain, Cable Trench, Box Culvert & All Precast Products</p>
-                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>Survey No. 18, Nh-8, Kamrej, Surat, Gujarat - 394150</p>
-                <p style={{ fontSize: 11, color: "#555", margin: 0 }}>+91 97265 81000 | sales@trilokinfratech.com</p>
-              </div>
-              <div style={{ textAlign: "right" }}>
-                <h3 style={{ color: "#1a6fb5", fontSize: 16, margin: "0 0 6px" }}>TAX INVOICE</h3>
-                <p style={{ fontSize: 12, margin: 0 }}><strong>Invoice No:</strong> {viewP.id}</p>
-                <p style={{ fontSize: 12, margin: 0 }}><strong>Date:</strong> {viewP.date || "—"}</p>
-                <p style={{ fontSize: 12, margin: 0 }}><strong>Due Date:</strong> {viewP.dueDate || "—"}</p>
-                <p style={{ fontSize: 12, margin: "6px 0 0" }}>
-                  <span style={{ padding: "3px 12px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: viewP.status === "Received" ? "#d4edda" : viewP.status === "Pending" ? "#fff3cd" : "#cce5ff", color: viewP.status === "Received" ? "#155724" : viewP.status === "Pending" ? "#856404" : "#004085" }}>{viewP.status}</span>
-                </p>
-              </div>
-            </div>
-            <div style={{ marginBottom: 16 }}>
-              <p style={{ fontSize: 13, color: "#1a6fb5", fontWeight: 700, borderBottom: "1px solid #ddd", paddingBottom: 4, marginBottom: 6 }}>Bill To</p>
-              <p style={{ fontWeight: 700, fontSize: 14 }}>{viewP.company}</p>
-            </div>
-            <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
-              <thead>
-                <tr style={{ background: "#1a6fb5" }}>
-                  {["Sr.", "Description", "Amount (₹)"].map(h => (
-                    <th key={h} style={{ padding: "8px 10px", color: "#fff", fontSize: 11, textAlign: "left" }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr style={{ borderBottom: "1px solid #e0e0e0" }}>
-                  <td style={{ padding: "8px 10px", fontSize: 12 }}>1</td>
-                  <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600 }}>{viewP.type} — {viewP.company}</td>
-                  <td style={{ padding: "8px 10px", fontSize: 12, fontWeight: 700 }}>{fmtINR(viewP.amount)}</td>
-                </tr>
-              </tbody>
-            </table>
-            <div style={{ textAlign: "right", marginBottom: 14 }}>
-              <p style={{ fontSize: 12 }}>Subtotal: <strong>{fmtINR(viewP.amount)}</strong></p>
-              <p style={{ fontSize: 12 }}>GST (18%): <strong>{fmtINR(viewP.amount * 0.18)}</strong></p>
-              <p style={{ fontSize: 14, fontWeight: 700, color: "#1a6fb5", borderTop: "2px solid #1a6fb5", display: "inline-block", paddingTop: 4 }}>Grand Total: {fmtINR(viewP.amount * 1.18)}</p>
-            </div>
-            <div style={{ background: "#f5f8fc", padding: "10px 14px", borderRadius: 4, fontSize: 12, marginBottom: 18 }}>
-              <strong>Amount in Words:</strong> {numberToWords(viewP.amount * 1.18)}
-            </div>
-            <div style={{ borderTop: "2px solid #1a6fb5", paddingTop: 12, marginBottom: 18, display: "flex", justifyContent: "space-between", fontSize: 11, color: "#555" }}>
-              <div>
-                <p><strong>Bank Details:</strong></p>
-                <p>Bank: State Bank of India</p>
-                <p>A/C: XXXXXXXXXXXX | IFSC: SBIN0XXXXXX</p>
-              </div>
-              <div style={{ textAlign: "right", paddingTop: 40 }}>
-                <p style={{ borderTop: "1px solid #333", display: "inline-block", paddingTop: 4, fontWeight: 700, color: "#222" }}>Authorized Signatory</p>
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 16 }}>
-              <button onClick={() => setViewP(null)} style={{ padding: "8px 18px", borderRadius: 6, border: "1px solid #ddd", background: "#f5f5f5", cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>Close</button>
-              <button onClick={() => printDocument(generateInvoiceHTML(viewP))} style={{ padding: "8px 18px", borderRadius: 6, border: "none", background: "#1a6fb5", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}><FileText size={14} /> Print / Save PDF</button>
             </div>
           </div>
         </div>
@@ -5258,112 +5095,6 @@ const AIAgents = ({ createLead, importedIndiamartIds, setImportedIndiamartIds })
   );
 };
 
-// ── REPORTS ───────────────────────────────────────────────────────────────────
-const Reports = ({ leads, payments }) => {
-  const byType = [
-    { name: "Hot", value: leads.filter(l => l.type === "hot").length, color: T.hot },
-    { name: "Warm", value: leads.filter(l => l.type === "warm").length, color: T.warm },
-    { name: "Cold", value: leads.filter(l => l.type === "cold").length, color: T.cold },
-  ];
-  const byProduct = Object.keys(PRODUCTS).map(p => ({
-    name: p.split(" ").slice(0, 2).join(" "),
-    value: leads.filter(l => leadHasProduct(l, p)).reduce((s, l) => s + l.value, 0),
-  })).filter(p => p.value > 0);
-  const topLeads = [...leads].sort((a, b) => b.value - a.value).slice(0, 6);
-
-  return (
-    <div style={{ padding: 24 }}>
-      <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: "0 0 22px" }}>Reports & Analytics</h2>
-      <div style={{ ...S.grid2g14, marginBottom: 14 }}>
-        <Card style={{ padding: 18 }}>
-          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Monthly Revenue (₹)</p>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={revenueData}>
-              <CartesianGrid strokeDasharray="3 3" stroke={T.border} />
-              <XAxis dataKey="month" stroke={T.muted} tick={{ fontSize: 11, fill: T.muted }} />
-              <YAxis stroke={T.muted} tick={{ fontSize: 10, fill: T.muted }} tickFormatter={v => v >= 10000000 ? `${(v / 10000000).toFixed(0)}Cr` : v >= 100000 ? `${(v / 100000).toFixed(0)}L` : `${(v / 1000).toFixed(0)}K`} />
-              <Tooltip contentStyle={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text }} formatter={v => [fmt(v)]} />
-              <Legend />
-              <Bar dataKey="received" name="Received" fill={T.green} radius={[4, 4, 0, 0]} />
-              <Bar dataKey="pending" name="Pending" fill={T.accent} radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-
-        <Card style={{ padding: 18 }}>
-          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Revenue by Product Line (₹)</p>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={byProduct}>
-              <CartesianGrid strokeDasharray="3 3" stroke={T.border} />
-              <XAxis dataKey="name" stroke={T.muted} tick={{ fontSize: 10, fill: T.muted }} />
-              <YAxis stroke={T.muted} tick={{ fontSize: 10, fill: T.muted }} tickFormatter={v => v >= 10000000 ? `${(v / 10000000).toFixed(0)}Cr` : v >= 100000 ? `${(v / 100000).toFixed(0)}L` : `${(v / 1000).toFixed(0)}K`} />
-              <Tooltip contentStyle={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text }} formatter={v => [fmt(v), "Pipeline"]} />
-              <Bar dataKey="value" radius={[4, 4, 0, 0]} fill={T.purple} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-      </div>
-
-      <div style={S.grid2g14}>
-        <Card style={{ padding: 18 }}>
-          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Top Deals by Value</p>
-          {topLeads.map((l, i) => (
-            <div key={l.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: i < topLeads.length - 1 ? `1px solid ${T.border}` : "none" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ color: T.muted, fontWeight: 800, fontSize: 15, width: 24 }}>#{i + 1}</span>
-                <div>
-                  <p style={{ color: T.text, fontSize: 13, fontWeight: 700, margin: 0 }}>{l.company}</p>
-                  <p style={{ color: T.cyan, fontSize: 11, margin: "2px 0 0", fontFamily: "Space Mono, monospace" }}>{formatProductsSummary(l)}</p>
-                </div>
-              </div>
-              <div style={{ textAlign: "right" }}>
-                <p style={{ color: T.accent, fontSize: 13, fontWeight: 800, fontFamily: "Space Mono, monospace", margin: 0 }}>{fmt(l.value)}</p>
-                <Badge type={l.type} />
-              </div>
-            </div>
-          ))}
-        </Card>
-
-        <Card style={{ padding: 18 }}>
-          <p style={{ color: T.text, fontWeight: 700, margin: "0 0 14px", fontSize: 14 }}>Lead Temperature Split</p>
-          <ResponsiveContainer width="100%" height={180}>
-            <PieChart>
-              <Pie data={byType} cx="50%" cy="50%" outerRadius={75} dataKey="value" label={({ name, value }) => `${name} (${value})`}>
-                {byType.map((d, i) => <Cell key={i} fill={d.color} />)}
-              </Pie>
-              <Tooltip contentStyle={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text }} />
-            </PieChart>
-          </ResponsiveContainer>
-          <div style={{ display: "flex", justifyContent: "center", gap: 20, marginTop: 8 }}>
-            {byType.map(d => (
-              <div key={d.name} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ width: 10, height: 10, borderRadius: "50%", background: d.color, display: "inline-block" }} />
-                <span style={{ color: d.color, fontSize: 13, fontWeight: 700 }}>{d.value}</span>
-                <span style={{ color: T.muted, fontSize: 12 }}>{d.name}</span>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ marginTop: 20, padding: 14, background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
-            <p style={{ color: T.text, fontSize: 12, fontWeight: 700, margin: "0 0 10px" }}>📊 Key Metrics</p>
-            {[
-              { label: "Total Pipeline Value", val: fmt(leads.reduce((s, l) => s + l.value, 0)) },
-              { label: "Avg Deal Size", val: fmt(Math.round(leads.reduce((s, l) => s + l.value, 0) / leads.length)) },
-              { label: "Hot Lead Conversion", val: `${leads.filter(l => l.type === "hot" && ["Order Confirmed", "Production", "Delivery", "Payment Collected"].includes(l.stage)).length}/${leads.filter(l => l.type === "hot").length} hot leads` },
-              { label: "Active States", val: "Gujarat, Maharashtra, Delhi, MP" },
-            ].map(m => (
-              <div key={m.label} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: `1px solid ${T.border}` }}>
-                <span style={{ color: T.muted, fontSize: 12 }}>{m.label}</span>
-                <span style={{ color: T.text, fontSize: 12, fontWeight: 700 }}>{m.val}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-    </div>
-  );
-};
-
 // ── INDIAMART INTEGRATION ─────────────────────────────────────────────────────
 const INDIAMART_API_URL = "https://mapi.indiamart.com/wservce/crm/crmListing/v2/";
 
@@ -5996,119 +5727,6 @@ const LoginPage = ({ onLogin }) => {
           </div>
         </div>
       </Card>
-    </div>
-  );
-};
-
-// ── ACTIVITY LOG ─────────────────────────────────────────────────────────────
-const ActivityLog = () => {
-  const { canExport } = useAuth();
-  const [logs, setLogs] = useState(() => lsGet(LS_KEYS.auditLog, SEED_ACTIVITY_LOG));
-  const [filterUser, setFilterUser] = useState("all");
-  const [filterAction, setFilterAction] = useState("all");
-  const [filterEntity, setFilterEntity] = useState("all");
-  const [pageNum, setPageNum] = useState(0);
-  const perPage = 25;
-
-  // Refresh logs when page is viewed
-  useEffect(() => { setLogs(lsGet(LS_KEYS.auditLog, SEED_ACTIVITY_LOG)); }, []);
-
-  const actionColors = { create: T.green, update: T.accent, delete: T.hot, import: T.cyan, login: T.yellow, logout: T.muted, mark_done: T.green, mark_pending: T.warm };
-  const entityIcons = { lead: TrendingUp, task: CheckSquare, dispatch: Truck, session: Lock, user: Users };
-
-  const filtered = logs.filter(l =>
-    (filterUser === "all" || l.username === filterUser) &&
-    (filterAction === "all" || l.action === filterAction) &&
-    (filterEntity === "all" || l.entity === filterEntity)
-  );
-  const paged = filtered.slice(pageNum * perPage, (pageNum + 1) * perPage);
-  const totalPages = Math.ceil(filtered.length / perPage);
-  const uniqueUsers = [...new Set(logs.map(l => l.username))];
-  const uniqueActions = [...new Set(logs.map(l => l.action))];
-  const uniqueEntities = [...new Set(logs.map(l => l.entity))];
-
-  const exportActivityLog = () => {
-    const headers = ["Timestamp", "User", "Action", "Entity", "Entity ID", "Details"];
-    const rows = filtered.map(l => [l.timestamp, l.user, l.action, l.entity, l.entityId, JSON.stringify(l.details)]);
-    const escape = (v) => { const s = String(v ?? ""); return s.includes(",") || s.includes('"') || s.includes("\n") ? `"${s.replace(/"/g, '""')}"` : s; };
-    const csv = [headers.map(escape).join(","), ...rows.map(r => r.map(escape).join(","))].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = "Activity_Log.csv"; a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const fmtTime = (ts) => {
-    const d = new Date(ts);
-    return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) + " " + d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-  };
-
-  const detailStr = (d) => {
-    if (!d || typeof d !== "object") return "";
-    if (d.changes) return Object.entries(d.changes).map(([k, v]) => `${k}: ${v.old} → ${v.new}`).join(", ");
-    return Object.entries(d).filter(([k]) => k !== "note").map(([k, v]) => `${k}: ${v}`).join(", ");
-  };
-
-  return (
-    <div style={{ padding: 24 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-        <div>
-          <h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Activity Log</h2>
-          <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{filtered.length} entries · Tracks all edits, creates, and deletes</p>
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <Btn variant="ghost" onClick={() => setLogs(lsGet(LS_KEYS.auditLog, SEED_ACTIVITY_LOG))}><RefreshCw size={14} /> Refresh</Btn>
-          {canExport() && <Btn variant="ghost" onClick={exportActivityLog}><Download size={14} /> Export CSV</Btn>}
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
-        <select value={filterUser} onChange={e => { setFilterUser(e.target.value); setPageNum(0); }} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-          <option value="all">All Users</option>
-          {uniqueUsers.map(u => <option key={u} value={u}>{u}</option>)}
-        </select>
-        <select value={filterAction} onChange={e => { setFilterAction(e.target.value); setPageNum(0); }} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-          <option value="all">All Actions</option>
-          {uniqueActions.map(a => <option key={a} value={a}>{a}</option>)}
-        </select>
-        <select value={filterEntity} onChange={e => { setFilterEntity(e.target.value); setPageNum(0); }} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-          <option value="all">All Entities</option>
-          {uniqueEntities.map(e => <option key={e} value={e}>{e}</option>)}
-        </select>
-      </div>
-
-      {/* Log Entries */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        {paged.map(entry => {
-          const EIcon = entityIcons[entry.entity] || Activity;
-          const col = actionColors[entry.action] || T.muted;
-          return (
-            <Card key={entry.id} style={{ padding: "12px 16px" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "140px 130px 90px 80px 1fr", alignItems: "center", gap: 10 }}>
-                <span style={{ color: T.muted, fontSize: 11, fontFamily: "Space Mono, monospace" }}>{fmtTime(entry.timestamp)}</span>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  {entry.username !== "system" && entry.username !== "admin" && SALES_TEAM.find(s => s.id === entry.username) ? <SpAvatar spId={entry.username} size={20} /> : <Shield size={14} color={T.accent} />}
-                  <span style={{ color: T.text, fontSize: 12, fontWeight: 600 }}>{entry.user}</span>
-                </div>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 20, background: `${col}18`, color: col, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>{entry.action}</span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: T.muted, fontSize: 11 }}><EIcon size={12} /> {entry.entity}</span>
-                <span style={{ color: T.muted, fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{detailStr(entry.details)}</span>
-              </div>
-            </Card>
-          );
-        })}
-        {paged.length === 0 && <div style={{ textAlign: "center", padding: 48, color: T.muted }}>No activity logged yet. Actions will appear here as users make changes.</div>}
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 16 }}>
-          <Btn variant="ghost" onClick={() => setPageNum(Math.max(0, pageNum - 1))} style={{ padding: "6px 14px", fontSize: 12 }}>← Prev</Btn>
-          <span style={{ color: T.muted, fontSize: 12, lineHeight: "36px" }}>Page {pageNum + 1} of {totalPages}</span>
-          <Btn variant="ghost" onClick={() => setPageNum(Math.min(totalPages - 1, pageNum + 1))} style={{ padding: "6px 14px", fontSize: 12 }}>Next →</Btn>
-        </div>
-      )}
     </div>
   );
 };
@@ -7503,122 +7121,6 @@ const SettingsPage = ({ aiProps }) => {
 
 
 
-// ── WEBFORMS ────────────────────────────────────────────────────────────────
-const WebformsPage = () => {
-  const [forms, setForms] = useState(() => lsGet(LS_KEYS.webforms, SEED_WEBFORMS));
-  const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({});
-  const [preview, setPreview] = useState(null);
-  const toast = useToast();
-  const fields = ["company", "contact", "phone", "email", "location", "product", "qty", "notes", "customerType", "source"];
-  const openNew = () => { setForm({ name: "", fields: ["company", "contact", "phone", "email"], assignTo: "prashant", stage: "Inquiry", redirect: "", active: true }); setShowModal(true); };
-  const saveForm = () => {
-    if (!form.name) return;
-    const id = form.id || `wf_${Date.now()}`;
-    const entry = { ...form, id, updatedAt: new Date().toISOString() };
-    const next = form.id ? forms.map(f => f.id === form.id ? entry : f) : [...forms, entry];
-    setForms(next); lsSet(LS_KEYS.webforms, next); setShowModal(false);
-    toast?.showToast("Webform saved", "success");
-  };
-  const remove = (id) => { const next = forms.filter(f => f.id !== id); setForms(next); lsSet(LS_KEYS.webforms, next); };
-  const generateHTML = (wf) => {
-    const fieldLabels = { company: "Company Name", contact: "Contact Person", phone: "Phone", email: "Email", location: "Location", product: "Product Interest", qty: "Quantity", notes: "Notes / Requirements", customerType: "Customer Type", source: "How did you hear about us?" };
-    const inputFields = wf.fields.map(f => `<div style="margin-bottom:14px"><label style="display:block;font-weight:600;margin-bottom:4px;color:#333">${fieldLabels[f] || f}</label><input name="${f}" ${f === "email" ? 'type="email"' : f === "phone" ? 'type="tel"' : 'type="text"'} required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px" /></div>`).join("\n");
-    return `<!DOCTYPE html>
-<html><head><title>${wf.name} - Trilok Infratech</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>*{box-sizing:border-box;margin:0}body{font-family:Arial,sans-serif;background:#f5f7fa;padding:20px}
-.form-wrap{max-width:500px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.1);padding:32px}
-h2{color:#1a6fb5;margin-bottom:4px}p.sub{color:#666;margin-bottom:20px;font-size:14px}
-button[type=submit]{width:100%;padding:12px;background:#1a6fb5;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer}
-button[type=submit]:hover{background:#155d96}</style></head>
-<body><div class="form-wrap">
-<h2>TRILOK INFRATECH</h2><p class="sub">${wf.name}</p>
-<form action="${wf.redirect || '#'}" method="POST">
-<input type="hidden" name="_assignTo" value="${wf.assignTo}" />
-<input type="hidden" name="_stage" value="${wf.stage}" />
-${inputFields}
-<button type="submit">Submit Inquiry</button>
-</form></div></body></html>`;
-  };
-  const thS = { ...S.th, whiteSpace: undefined };
-  const tdS = S.td;
-  return (
-    <div style={{ padding: 24 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-        <div><h2 style={{ color: T.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Web Forms</h2><p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>Embeddable HTML forms that auto-create leads</p></div>
-        <button onClick={openNew} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accent, border: "none", borderRadius: 8, padding: "10px 18px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}><Plus size={16} /> New Form</button>
-      </div>
-      <Card style={{ overflow: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead><tr><th style={thS}>Form Name</th><th style={thS}>Fields</th><th style={thS}>Assign To</th><th style={thS}>Status</th><th style={thS}>Actions</th></tr></thead>
-          <tbody>
-            {forms.map(wf => (
-              <tr key={wf.id}>
-                <td style={tdS}><span style={{ fontWeight: 600 }}>{wf.name}</span></td>
-                <td style={tdS}>{wf.fields?.length || 0} fields</td>
-                <td style={tdS}>{wf.assignTo}</td>
-                <td style={tdS}><span style={{ background: wf.active ? `${T.green}20` : `${T.muted}20`, color: wf.active ? T.green : T.muted, padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 600 }}>{wf.active ? "Active" : "Inactive"}</span></td>
-                <td style={tdS}>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <button onClick={() => { setForm(wf); setShowModal(true); }} aria-label="Edit" title="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
-                    <button onClick={() => setPreview(wf)} aria-label="Preview / Get Code" title="Preview / Get Code" style={{ background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.green }}><Code size={13} /></button>
-                    <button onClick={() => remove(wf.id)} aria-label="Delete" title="Delete" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {forms.length === 0 && <tr><td colSpan={5} style={{ padding: 32, textAlign: "center", color: T.muted }}>No webforms yet. Create one to embed on your website.</td></tr>}
-          </tbody>
-        </table>
-      </Card>
-      {/* Create/Edit Modal */}
-      {showModal && (
-        <div role="dialog" aria-label="Edit web form" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setShowModal(false)}>
-          <Card style={{ width: 540, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Web Form</h3><button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
-            <div style={{ marginBottom: 14 }}><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Form Name *</label><Input value={form.name || ""} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Website Inquiry Form" /></div>
-            <div style={{ marginBottom: 14 }}>
-              <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 6 }}>Fields (check to include)</label>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                {fields.map(f => (
-                  <label key={f} style={{ display: "flex", alignItems: "center", gap: 6, color: T.text, fontSize: 12, cursor: "pointer" }}>
-                    <input type="checkbox" checked={form.fields?.includes(f)} onChange={e => { const next = e.target.checked ? [...(form.fields || []), f] : (form.fields || []).filter(x => x !== f); setForm({ ...form, fields: next }); }} style={{ width: 14, height: 14 }} />{f}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div style={{ ...S.grid2, marginBottom: 14 }}>
-              <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Assign To</label><Select value={form.assignTo || "prashant"} onChange={e => setForm({ ...form, assignTo: e.target.value })}>{SALES_TEAM.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
-              <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Initial Stage</label><Select value={form.stage || "Inquiry"} onChange={e => setForm({ ...form, stage: e.target.value })}>{Object.keys(stageColors).map(s => <option key={s}>{s}</option>)}</Select></div>
-            </div>
-            <div style={{ marginBottom: 14 }}><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Redirect URL (after submit)</label><Input value={form.redirect || ""} onChange={e => setForm({ ...form, redirect: e.target.value })} placeholder="https://yoursite.com/thankyou" /></div>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, color: T.text, fontSize: 12, marginBottom: 16, cursor: "pointer" }}><input type="checkbox" checked={form.active !== false} onChange={e => setForm({ ...form, active: e.target.checked })} style={{ width: 14, height: 14 }} />Active</label>
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-              <button onClick={() => setShowModal(false)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Cancel</button>
-              <Btn onClick={saveForm}>Save Form</Btn>
-            </div>
-          </Card>
-        </div>
-      )}
-      {/* Preview / Code Modal */}
-      {preview && (
-        <div role="dialog" aria-label="Web form embed code" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setPreview(null)}>
-          <Card style={{ width: 700, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Embed Code: {preview.name}</h3><button onClick={() => setPreview(null)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
-            <p style={{ color: T.muted, fontSize: 12, marginBottom: 8 }}>Copy the HTML below and paste it into your website:</p>
-            <textarea readOnly value={generateHTML(preview)} style={{ width: "100%", height: 300, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12, color: T.text, fontSize: 11, fontFamily: "Space Mono, monospace", resize: "vertical", outline: "none" }} onClick={e => e.target.select()} />
-            <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-              <button onClick={() => { navigator.clipboard?.writeText(generateHTML(preview)); toast?.showToast("HTML copied to clipboard", "success"); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accent, border: "none", borderRadius: 8, padding: "10px 18px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}><Copy size={14} /> Copy HTML</button>
-              <button onClick={() => printDocument(generateHTML(preview))} style={{ display: "flex", alignItems: "center", gap: 6, background: `${T.green}15`, border: `1px solid ${T.green}30`, borderRadius: 8, padding: "10px 18px", cursor: "pointer", color: T.green, fontSize: 13, fontWeight: 600 }}><Eye size={14} /> Preview</button>
-            </div>
-          </Card>
-        </div>
-      )}
-    </div>
-  );
-};
-
 
 // ── USER ROLES HIERARCHY ────────────────────────────────────────────────────
 const USER_ROLES_HIERARCHY = { ceo: { label: "CEO", level: 1, canSeeAll: true }, sales_manager: { label: "Sales Manager", level: 2, canSeeAll: true }, sales_person: { label: "Sales Person", level: 3, canSeeAll: false } };
@@ -8425,10 +7927,10 @@ function AppMain() {
         {page === "dispatch" && <DispatchTracking leads={visibleLeads} dispatches={dispatches} createDispatch={createDispatch} removeDispatch={removeDispatch} />}
         {page === "reports" && <Reports leads={visibleLeads} payments={initialPayments} />}
         {page === "salesteam" && <SalesTeamPage leads={leads} />}
-        {page === "activity" && <ActivityLog />}
+        {page === "activity" && <ActivityLog salesTeam={SALES_TEAM} />}
         {page === "workflows" && <WorkflowsPage />}
         {page === "reportbuilder" && <ReportBuilderPage leads={visibleLeads} payments={initialPayments} />}
-        {page === "webforms" && <WebformsPage />}
+        {page === "webforms" && <WebformsPage salesTeam={SALES_TEAM} />}
         {page === "recyclebin" && <RecycleBinPage onRestore={(item) => {
           if (item.module === "Leads" && item.data) void createLead(item.data);
           if (item.module === "Quotations" && item.data) { const q = lsGet(LS_KEYS.quotations, []); lsSet(LS_KEYS.quotations, [...q, item.data]); }

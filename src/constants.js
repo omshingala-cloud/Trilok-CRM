@@ -103,3 +103,19 @@ export const DEFAULT_TERMS = {
     "Cancellation after production start will attract 25% cancellation charges.",
   ],
 };
+
+// ── Seed arrays for localStorage-backed entities ──────────────────────────────
+// These pages start empty and accumulate data as users interact. Kept as
+// exported constants so extracted page components can use the same default
+// without each defining their own empty literal. When real seed data exists,
+// it lives in `src/data/*` and gets imported here instead.
+export const SEED_ACTIVITY_LOG = [];
+export const SEED_WEBFORMS = [];
+
+// ── Empty chart-data placeholders ─────────────────────────────────────────────
+// The Dashboard and Reports pages render charts even before the aggregation
+// pipeline is wired up. These empty arrays keep the chart components mounted
+// (Recharts renders an empty grid rather than throwing) without any of the
+// pages needing to define their own placeholder literal. Replaced with real
+// derived data when the analytics pipeline lands.
+export const revenueData = [];

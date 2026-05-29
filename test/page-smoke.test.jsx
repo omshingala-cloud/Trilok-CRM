@@ -18,6 +18,9 @@ import { Payments } from "../src/pages/Payments.jsx";
 import { Reports } from "../src/pages/Reports.jsx";
 import { ActivityLog } from "../src/pages/ActivityLog.jsx";
 import { WebformsPage } from "../src/pages/WebformsPage.jsx";
+import { UserManagement } from "../src/pages/UserManagement.jsx";
+import { SpAvatar } from "../src/components/shared/SpAvatar.jsx";
+import { getSalesperson } from "../src/utils/sales-team.js";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -161,6 +164,96 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
 
     it("renders without a ToastProvider (page uses optional chaining)", () => {
       expect(() => render(<WebformsPage salesTeam={[]} />)).not.toThrow();
+    });
+  });
+
+  // ── R5 — SpAvatar component + UserManagement page ────────────────────────
+  describe("SpAvatar (R5 extracted)", () => {
+    const team = [
+      { id: "prashant", name: "Prashant", color: "#1a8cff", avatar: "PB" },
+      { id: "mayur",    name: "Mayur",    color: "#00d97e", avatar: "MB" },
+    ];
+
+    it("renders the matching salesperson's initials", () => {
+      const { container } = render(<SpAvatar salesTeam={team} spId="mayur" />);
+      expect(container.textContent).toContain("MB");
+    });
+
+    it("falls back to the first teammate when id is unknown", () => {
+      // Same behaviour as the legacy inline implementation: unknown ids
+      // render as the default salesperson rather than blanking out.
+      const { container } = render(<SpAvatar salesTeam={team} spId="ghost" />);
+      expect(container.textContent).toContain("PB");
+    });
+
+    it("renders null when the team is empty (no possible lookup)", () => {
+      const { container } = render(<SpAvatar salesTeam={[]} spId="prashant" />);
+      // jsdom wraps the render in a div; an empty render leaves no text.
+      expect(container.textContent).toBe("");
+    });
+
+    it("respects the size prop", () => {
+      const { container } = render(<SpAvatar salesTeam={team} spId="prashant" size={48} />);
+      const div = container.querySelector("div");
+      expect(div?.style.width).toBe("48px");
+      expect(div?.style.height).toBe("48px");
+    });
+  });
+
+  describe("getSalesperson helper (R5)", () => {
+    const team = [
+      { id: "a", name: "A" },
+      { id: "b", name: "B" },
+    ];
+
+    it("returns the matching salesperson", () => {
+      expect(getSalesperson(team, "b")).toEqual({ id: "b", name: "B" });
+    });
+
+    it("falls back to the first when id is unknown", () => {
+      expect(getSalesperson(team, "ghost")).toEqual({ id: "a", name: "A" });
+    });
+
+    it("returns null on an empty team", () => {
+      expect(getSalesperson([], "a")).toBeNull();
+    });
+
+    it("returns null on a missing team", () => {
+      expect(getSalesperson(null, "a")).toBeNull();
+      expect(getSalesperson(undefined, "a")).toBeNull();
+    });
+  });
+
+  describe("UserManagement", () => {
+    it("renders the access-denied panel for non-admin users", () => {
+      const salesAuth = { ...mockAuth, currentUser: { username: "rahul", role: "sales" } };
+      const { container } = render(
+        <AuthContext.Provider value={salesAuth}>
+          <UserManagement />
+        </AuthContext.Provider>,
+      );
+      expect(container.textContent).toContain("Access denied");
+      expect(container.textContent).toContain("Admin only");
+    });
+
+    it("renders the full admin console heading", () => {
+      const { container } = render(withAuth(<UserManagement />));
+      expect(container.textContent).toContain("User Management");
+      expect(container.textContent).toContain("Manage users, permissions");
+    });
+
+    it("renders the page-permissions matrix headers", () => {
+      const { container } = render(withAuth(<UserManagement />));
+      expect(container.textContent).toContain("PAGE");
+      expect(container.textContent).toContain("VIEW");
+      expect(container.textContent).toContain("EDIT");
+    });
+
+    it("renders without an onTeamChange callback (optional prop)", () => {
+      // The legacy version unconditionally reassigned SALES_TEAM. The
+      // extracted version uses `onTeamChange?.()`, so omitting the prop
+      // should still let the page mount without throwing.
+      expect(() => render(withAuth(<UserManagement />))).not.toThrow();
     });
   });
 });

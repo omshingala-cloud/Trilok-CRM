@@ -68,6 +68,14 @@ import {
   // WorkflowsPage can render the same defaults; `executeWorkflows`
   // (still in this file) reads the same constants.
   WORKFLOW_TRIGGERS, DEFAULT_WORKFLOWS,
+  // Phase 4 R7 — settings-tab constants promoted alongside the
+  // EmailSettingsTab / RecurringInvoicesTab / ModuleNumberingSettings
+  // extractions. USER_ROLES_HIERARCHY and DEFAULT_PERMISSIONS_V2 are
+  // promoted too even though no extracted page uses them yet — they
+  // belonged with the rest of the role/permission catalogue.
+  DEFAULT_SMTP_CONFIG, DEFAULT_EMAIL_TEMPLATES,
+  DEFAULT_MODULE_NUMBERING, SEED_RECURRING_INVOICES,
+  USER_ROLES_HIERARCHY, DEFAULT_PERMISSIONS_V2,
 } from "./src/constants.js";
 // Phase 4a — shared UI primitives extracted from this file.
 import { Card, Btn, Input, Select, Badge, StageDot, leadTypeConfig } from "./src/components/ui/primitives.jsx";
@@ -113,6 +121,16 @@ import { UserManagement } from "./src/pages/UserManagement.jsx";
 // `executeWorkflows` runtime.
 import { WorkflowsPage } from "./src/pages/WorkflowsPage.jsx";
 import { CalendarPage } from "./src/pages/CalendarPage.jsx";
+// Phase 4 R7 — Settings sub-tabs + DuplicateMergeModal extracted. All are
+// self-contained (no new props beyond the existing inline call signatures).
+// `EmailSettingsTab` shares `resolveTemplate` + `simulateSendEmail` with the
+// in-file `executeWorkflows` runtime through src/utils/email-engine.js.
+import { EmailSettingsTab } from "./src/pages/EmailSettingsTab.jsx";
+import { LoginHistoryTab } from "./src/pages/LoginHistoryTab.jsx";
+import { RecurringInvoicesTab } from "./src/pages/RecurringInvoicesTab.jsx";
+import { ModuleNumberingSettings } from "./src/pages/ModuleNumberingSettings.jsx";
+import { DuplicateMergeModal } from "./src/components/shared/DuplicateMergeModal.jsx";
+import { resolveTemplate, simulateSendEmail } from "./src/utils/email-engine.js";
 
 // FontLoader, T, S imported from ./src/theme.js
 // stageColors now lives in ./src/constants.js (Phase 4a extraction).
@@ -598,7 +616,6 @@ const SEED_CONTACTS = [];
 const SEED_ORGANIZATIONS = [];
 const SEED_OPPORTUNITIES = [];
 const SEED_SALES_ORDERS = [];
-const SEED_RECURRING_INVOICES = [];
 const SEED_CUSTOM_REPORTS = [];
 
 let SALES_TEAM = [...DEFAULT_SALES_TEAM];
@@ -611,35 +628,8 @@ let SALES_TEAM = [...DEFAULT_SALES_TEAM];
 // Imported from ./src/utils/storage.js
 
 // ── EMAIL TEMPLATES ──────────────────────────────────────────────────────────
-const DEFAULT_EMAIL_TEMPLATES = [
-  { id: "welcome", name: "Welcome Email", subject: "Welcome to Trilok Infratech, {{contact}}!", body: "<h2>Welcome, {{contact}}!</h2><p>Thank you for your interest in Trilok Infratech. We specialize in manufacturing U Shape Drain, Cable Trench, Box Culvert & all customized precast products.</p><p>Your dedicated salesperson <strong>{{salesperson}}</strong> will be in touch shortly.</p><p>Best regards,<br/>Trilok Infratech Team</p>", enabled: true },
-  { id: "followup_reminder", name: "Follow-up Reminder", subject: "Reminder: Follow-up with {{company}}", body: "<h2>Follow-up Reminder</h2><p>Hi {{salesperson}},</p><p>This is a reminder to follow up with <strong>{{company}}</strong> ({{contact}}).</p><p>Phone: {{phone}}<br/>Email: {{email}}</p><p>Please reach out at your earliest convenience.</p>", enabled: true },
-  { id: "quotation_sent", name: "Quotation Sent", subject: "Quotation {{quotationNo}} from Trilok Infratech", body: "<h2>Quotation {{quotationNo}}</h2><p>Dear {{contact}},</p><p>Please find the quotation for your requirement. Total amount: <strong>{{amount}}</strong>.</p><p>This quotation is valid for 30 days from the date of issue.</p><p>For any queries, contact {{salesperson}} at {{phone}}.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
-  { id: "quotation_accepted", name: "Quotation Accepted", subject: "Quotation {{quotationNo}} Accepted - Next Steps", body: "<h2>Quotation Accepted!</h2><p>Dear {{contact}},</p><p>We're pleased to confirm that quotation <strong>{{quotationNo}}</strong> for <strong>{{amount}}</strong> has been accepted.</p><p>Our team will prepare the Sales Order shortly. Please arrange 50% advance payment to begin production.</p><p>Thank you for choosing Trilok Infratech!</p>", enabled: true },
-  { id: "salesorder_created", name: "Sales Order Confirmation", subject: "Sales Order {{soNumber}} Confirmed - Trilok Infratech", body: "<h2>Sales Order Confirmation</h2><p>Dear {{contact}},</p><p>Your Sales Order <strong>{{soNumber}}</strong> has been confirmed for <strong>{{amount}}</strong>.</p><p>Expected delivery as per agreed schedule. We will keep you updated on production progress.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
-  { id: "invoice_generated", name: "Invoice Generated", subject: "Invoice from Trilok Infratech - {{amount}}", body: "<h2>Invoice Generated</h2><p>Dear {{contact}},</p><p>An invoice for <strong>{{amount}}</strong> has been generated for {{company}}.</p><p>Please arrange payment as per the agreed terms.</p><p>Bank Details: Trilok Infratech, HDFC Bank, Surat</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
-  { id: "payment_received", name: "Payment Receipt", subject: "Payment Received - Thank You, {{company}}", body: "<h2>Payment Received</h2><p>Dear {{contact}},</p><p>We have received your payment of <strong>{{amount}}</strong>. Thank you!</p><p>Reference: {{date}}</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
-  { id: "payment_reminder", name: "Payment Reminder", subject: "Payment Reminder - {{company}}", body: "<h2>Payment Reminder</h2><p>Dear {{contact}},</p><p>This is a friendly reminder that a payment of <strong>{{amount}}</strong> is pending for {{company}}.</p><p>Please arrange payment at the earliest. For any queries, contact {{salesperson}}.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
-  { id: "delivery_notification", name: "Delivery Notification", subject: "Delivery Update - {{company}}", body: "<h2>Delivery Notification</h2><p>Dear {{contact}},</p><p>We're pleased to inform you that your order is scheduled for delivery on <strong>{{date}}</strong>.</p><p>Please ensure site readiness for unloading. Our team will coordinate logistics details.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
-  { id: "sitevisit_scheduled", name: "Site Visit Scheduled", subject: "Site Visit Scheduled - {{date}}", body: "<h2>Site Visit Confirmation</h2><p>Dear {{contact}},</p><p>A site visit has been scheduled for <strong>{{date}}</strong> at {{company}}.</p><p>Our representative {{salesperson}} will be present. Please ensure site access.</p><p>Best regards,<br/>Trilok Infratech</p>", enabled: true },
-  { id: "task_assignment", name: "Task Assignment", subject: "New Task Assigned: {{title}}", body: "<h2>New Task Assigned</h2><p>Hi {{salesperson}},</p><p>A new task has been assigned to you:</p><p><strong>{{title}}</strong><br/>Company: {{company}}<br/>Due: {{date}}<br/>Priority: {{priority}}</p><p>Please complete this task on time.</p>", enabled: true },
-  { id: "lead_assignment", name: "Lead Assignment", subject: "New Lead Assigned: {{company}}", body: "<h2>New Lead Assigned</h2><p>Hi {{salesperson}},</p><p>A new lead has been assigned to you:</p><p><strong>{{company}}</strong><br/>Contact: {{contact}}<br/>Phone: {{phone}}<br/>Source: {{source}}</p><p>Please reach out within 24 hours.</p>", enabled: true },
-  { id: "monthly_report", name: "Monthly Report Summary", subject: "Monthly CRM Report - {{date}}", body: "<h2>Monthly Report Summary</h2><p>Hi Team,</p><p>Here is the CRM summary for {{date}}:</p><p>Total Leads: {{totalLeads}}<br/>New Leads: {{newLeads}}<br/>Quotations Sent: {{quotationsSent}}<br/>Orders Confirmed: {{ordersConfirmed}}<br/>Revenue: {{amount}}</p><p>Keep up the great work!</p>", enabled: true },
-];
 
-const DEFAULT_SMTP_CONFIG = { host: "smtp.gmail.com", port: 587, username: "", password: "", fromName: "Trilok Infratech", fromEmail: "sales@trilokinfratech.com", encryption: "tls" };
 
-const resolveTemplate = (template, data) => {
-  const resolve = (str) => (str || "").replace(/\{\{(\w+)\}\}/g, (_, key) => data[key] ?? `{{${key}}}`);
-  return { subject: resolve(template.subject), body: resolve(template.body) };
-};
-
-const simulateSendEmail = (to, subject, body, meta = {}) => {
-  const logs = lsGet(LS_KEYS.emailLog, []);
-  const entry = { id: Date.now(), to, subject, status: "sent_simulated", triggeredBy: meta.triggeredBy || "manual", templateId: meta.templateId || "", workflowId: meta.workflowId || null, recordType: meta.recordType || "", recordId: meta.recordId || "", timestamp: new Date().toISOString() };
-  lsSet(LS_KEYS.emailLog, [entry, ...logs].slice(0, 200));
-  return entry;
-};
 
 // ── WORKFLOW ENGINE ──────────────────────────────────────────────────────────
 const executeWorkflows = (trigger, data = {}, toastFn = null) => {
@@ -5706,162 +5696,6 @@ const LoginPage = ({ onLogin }) => {
 
 // ── SETTINGS PAGE ────────────────────────────────────────────────────────────
 // ── EMAIL SETTINGS TAB ────────────────────────────────────────────────────────
-const EmailSettingsTab = () => {
-  const toast = useToast();
-  const [smtp, setSmtp] = useState(() => lsGet(LS_KEYS.smtpConfig, DEFAULT_SMTP_CONFIG));
-  const [templates, setTemplates] = useState(() => lsGet(LS_KEYS.emailTemplates, DEFAULT_EMAIL_TEMPLATES));
-  const [expandedTpl, setExpandedTpl] = useState(null);
-  const [editTpl, setEditTpl] = useState({});
-  const [previewTpl, setPreviewTpl] = useState(null);
-  const [showLog, setShowLog] = useState(false);
-  const emailLog = lsGet(LS_KEYS.emailLog, []);
-  const MERGE_TAGS = ["company", "contact", "amount", "date", "salesperson", "phone", "email", "quotationNo", "soNumber", "title", "priority", "source"];
-  const sampleData = { company: "NHAI - NH48 Project", contact: "Rajesh Kumar", amount: "₹34,00,000", date: "2026-03-22", salesperson: "Prashant Bhai", phone: "+91 98765 00001", email: "rajesh@nhai.gov.in", quotationNo: "TI-Q-2026-001", soNumber: "TI-SO-2026-001", title: "Follow-up call", priority: "High", source: "IndiaMart" };
-
-  const saveSmtp = () => { lsSet(LS_KEYS.smtpConfig, smtp); toast?.showToast("SMTP configuration saved", "success"); };
-  const testConnection = () => { toast?.showToast("Testing connection...", "info"); setTimeout(() => toast?.showToast("Connection successful (simulated)", "success"), 1200); };
-
-  const openEdit = (tpl) => { setExpandedTpl(tpl.id === expandedTpl ? null : tpl.id); setEditTpl({ ...tpl }); };
-  const saveTpl = () => {
-    const updated = templates.map(t => t.id === editTpl.id ? { ...editTpl, lastEdited: new Date().toISOString() } : t);
-    setTemplates(updated); lsSet(LS_KEYS.emailTemplates, updated);
-    toast?.showToast("Template saved", "success"); setExpandedTpl(null);
-  };
-  const toggleTpl = (id) => {
-    const updated = templates.map(t => t.id === id ? { ...t, enabled: !t.enabled } : t);
-    setTemplates(updated); lsSet(LS_KEYS.emailTemplates, updated);
-  };
-  const sendTest = () => {
-    const tpl = templates.find(t => t.id === editTpl.id);
-    if (!tpl) return;
-    const resolved = resolveTemplate(editTpl, sampleData);
-    simulateSendEmail("test@example.com", resolved.subject, resolved.body, { triggeredBy: "manual", templateId: tpl.id });
-    toast?.showToast("Test email sent (simulated) to test@example.com", "success");
-  };
-
-  const smtpField = (label, key, type = "text") => (
-    <div>
-      <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>{label}</label>
-      <input type={type} value={smtp[key] || ""} onChange={e => setSmtp({ ...smtp, [key]: type === "number" ? Number(e.target.value) : e.target.value })} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, outline: "none", fontFamily: "inherit" }} />
-    </div>
-  );
-
-  return (
-    <div>
-      {/* SMTP Configuration */}
-      <Card style={{ padding: 20, marginBottom: 20 }}>
-        <h3 style={{ color: T.text, fontSize: 15, fontWeight: 700, margin: "0 0 14px" }}>SMTP Configuration</h3>
-        <div style={{ ...S.grid3, marginBottom: 14 }}>
-          {smtpField("SMTP Host", "host")}
-          {smtpField("Port", "port", "number")}
-          <div>
-            <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Encryption</label>
-            <select value={smtp.encryption} onChange={e => setSmtp({ ...smtp, encryption: e.target.value })} style={{ width: "100%", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-              <option value="tls">TLS</option><option value="ssl">SSL</option><option value="none">None</option>
-            </select>
-          </div>
-        </div>
-        <div style={{ ...S.grid2, marginBottom: 14 }}>
-          {smtpField("Username / Email", "username")}
-          {smtpField("Password", "password", "password")}
-        </div>
-        <div style={{ ...S.grid2, marginBottom: 14 }}>
-          {smtpField("From Name", "fromName")}
-          {smtpField("From Email", "fromEmail")}
-        </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          <Btn onClick={saveSmtp}>Save SMTP Config</Btn>
-          <Btn variant="ghost" onClick={testConnection}>Test Connection</Btn>
-        </div>
-      </Card>
-
-      {/* Email Templates */}
-      <Card style={{ padding: 20, marginBottom: 20 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-          <h3 style={{ color: T.text, fontSize: 15, fontWeight: 700, margin: 0 }}>Email Templates ({templates.length})</h3>
-          <button onClick={() => setShowLog(!showLog)} style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "6px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
-            {showLog ? "Templates" : `Email Log (${emailLog.length})`}
-          </button>
-        </div>
-
-        {showLog ? (
-          <div>
-            {emailLog.length === 0 ? <p style={{ color: T.muted, fontSize: 13, textAlign: "center", padding: 20 }}>No emails sent yet.</p> : (
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead><tr>
-                  {["Time", "Template", "To", "Subject", "Status", "Triggered By"].map(h => <th key={h} style={{ padding: "8px 10px", textAlign: "left", fontSize: 10, fontWeight: 700, color: T.muted, textTransform: "uppercase", borderBottom: `1px solid ${T.border}` }}>{h}</th>)}
-                </tr></thead>
-                <tbody>{emailLog.slice(0, 50).map(log => (
-                  <tr key={log.id}>
-                    <td style={{ padding: "6px 10px", fontSize: 11, color: T.muted, borderBottom: `1px solid ${T.border}08` }}>{new Date(log.timestamp).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
-                    <td style={{ padding: "6px 10px", fontSize: 12, color: T.text, borderBottom: `1px solid ${T.border}08` }}>{log.templateId || "—"}</td>
-                    <td style={{ padding: "6px 10px", fontSize: 12, color: T.text, borderBottom: `1px solid ${T.border}08` }}>{log.to}</td>
-                    <td style={{ padding: "6px 10px", fontSize: 12, color: T.text, borderBottom: `1px solid ${T.border}08`, maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{log.subject}</td>
-                    <td style={{ padding: "6px 10px", borderBottom: `1px solid ${T.border}08` }}><span style={{ background: `${T.green}20`, color: T.green, padding: "2px 8px", borderRadius: 10, fontSize: 10, fontWeight: 600 }}>{log.status}</span></td>
-                    <td style={{ padding: "6px 10px", fontSize: 11, color: T.muted, borderBottom: `1px solid ${T.border}08` }}>{log.triggeredBy}</td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            )}
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {templates.map(tpl => (
-              <div key={tpl.id}>
-                <div onClick={() => openEdit(tpl)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: expandedTpl === tpl.id ? `${T.accent}08` : T.surface, border: `1px solid ${expandedTpl === tpl.id ? T.accent + "30" : T.border}`, borderRadius: 8, cursor: "pointer" }}>
-                  <MailOpen size={14} color={tpl.enabled ? T.accent : T.muted} />
-                  <div style={{ flex: 1 }}>
-                    <span style={{ color: T.text, fontSize: 13, fontWeight: 600 }}>{tpl.name}</span>
-                    <span style={{ color: T.muted, fontSize: 11, marginLeft: 10 }}>{tpl.subject.substring(0, 50)}{tpl.subject.length > 50 ? "..." : ""}</span>
-                  </div>
-                  <button onClick={e => { e.stopPropagation(); toggleTpl(tpl.id); }} style={{ background: tpl.enabled ? `${T.green}20` : `${T.hot}20`, border: "none", borderRadius: 12, padding: "3px 10px", cursor: "pointer", color: tpl.enabled ? T.green : T.hot, fontSize: 10, fontWeight: 700 }}>{tpl.enabled ? "ON" : "OFF"}</button>
-                  <ChevronRight size={14} color={T.muted} style={{ transform: expandedTpl === tpl.id ? "rotate(90deg)" : "none", transition: "0.2s" }} />
-                </div>
-                {expandedTpl === tpl.id && (
-                  <div style={{ padding: 16, marginTop: 4, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8 }}>
-                    <div style={{ marginBottom: 10 }}>
-                      <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Subject</label>
-                      <input value={editTpl.subject || ""} onChange={e => setEditTpl({ ...editTpl, subject: e.target.value })} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 13, outline: "none", fontFamily: "inherit" }} />
-                    </div>
-                    <div style={{ marginBottom: 8 }}>
-                      <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Merge Tags</label>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                        {MERGE_TAGS.map(tag => <button key={tag} onClick={() => setEditTpl({ ...editTpl, body: (editTpl.body || "") + `{{${tag}}}` })} style={{ background: T.accentDim, border: `1px solid ${T.accent}20`, borderRadius: 4, padding: "2px 8px", cursor: "pointer", color: T.accent, fontSize: 10, fontFamily: "monospace" }}>{`{{${tag}}}`}</button>)}
-                      </div>
-                    </div>
-                    <div style={{ marginBottom: 10 }}>
-                      <label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Body (HTML)</label>
-                      <textarea value={editTpl.body || ""} onChange={e => setEditTpl({ ...editTpl, body: e.target.value })} rows={10} style={{ width: "100%", background: T.card, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", color: T.text, fontSize: 12, outline: "none", fontFamily: "monospace", resize: "vertical" }} />
-                    </div>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <Btn onClick={saveTpl}>Save Template</Btn>
-                      <Btn variant="ghost" onClick={() => setPreviewTpl(editTpl)}>Preview</Btn>
-                      <Btn variant="ghost" onClick={sendTest}>Send Test</Btn>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      {/* Preview Modal */}
-      {previewTpl && (
-        <div role="dialog" aria-label="Email template preview" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setPreviewTpl(null)}>
-          <Card style={{ width: 700, maxHeight: "85vh", overflow: "auto", padding: 0 }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: `1px solid ${T.border}` }}>
-              <div><p style={{ color: T.text, fontSize: 14, fontWeight: 700, margin: 0 }}>Email Preview</p><p style={{ color: T.muted, fontSize: 12, margin: "2px 0 0" }}>Subject: {resolveTemplate(previewTpl, sampleData).subject}</p></div>
-              <button onClick={() => setPreviewTpl(null)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button>
-            </div>
-            <div style={{ padding: 20, background: "#fff", color: "#222", fontSize: 14, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: sanitizeHTML(resolveTemplate(previewTpl, sampleData).body) }} />
-          </Card>
-        </div>
-      )}
-    </div>
-  );
-};
-
 const SettingsPage = ({ aiProps }) => {
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("company");
@@ -6288,114 +6122,7 @@ const SettingsPage = ({ aiProps }) => {
 
 
 // ── USER ROLES HIERARCHY ────────────────────────────────────────────────────
-const USER_ROLES_HIERARCHY = { ceo: { label: "CEO", level: 1, canSeeAll: true }, sales_manager: { label: "Sales Manager", level: 2, canSeeAll: true }, sales_person: { label: "Sales Person", level: 3, canSeeAll: false } };
-
-const DEFAULT_PERMISSIONS_V2 = {
-  admin: { viewPages: ALL_PAGES, editPages: ALL_PAGES, canExport: true, role: "ceo" },
-  sales: { viewPages: ["dashboard","leads","opportunities","contacts","tasks","calendar","products","quotations","salesorders","orders","dispatch","salesteam","activity"], editPages: ["leads","opportunities","contacts","tasks","calendar","salesorders","orders","dispatch"], canExport: false, role: "sales_person" },
-  manager: { viewPages: ["dashboard","leads","opportunities","contacts","tasks","calendar","products","quotations","salesorders","payments","orders","dispatch","reports","salesteam","activity","workflows"], editPages: ["leads","opportunities","contacts","tasks","calendar","quotations","salesorders","orders","dispatch","salesteam"], canExport: true, role: "sales_manager" },
-};
-
-// ── DUPLICATE MERGE ─────────────────────────────────────────────────────────
-const DuplicateMergeModal = ({ leads, updateLead, removeLead, onClose }) => {
-  const toast = useToast();
-  const groups = useMemo(() => {
-    const map = {};
-    leads.forEach(l => {
-      const key = l.company.toLowerCase().trim();
-      if (!map[key]) map[key] = [];
-      map[key].push(l);
-    });
-    return Object.entries(map).filter(([, v]) => v.length > 1);
-  }, [leads]);
-  const [selected, setSelected] = useState(null);
-  const [primary, setPrimary] = useState(null);
-  const merge = () => {
-    if (!selected || !primary) return;
-    const group = selected[1];
-    const master = group.find(l => l.id === primary);
-    const others = group.filter(l => l.id !== primary);
-    // Merge: take highest value, combine notes, keep master's data
-    const merged = { ...master, value: Math.max(master.value, ...others.map(o => o.value || 0)), notes: [master.notes, ...others.map(o => o.notes)].filter(Boolean).join(" | ") };
-    // Move others to recycle bin
-    const bin = lsGet(LS_KEYS.recycleBin, []);
-    others.forEach(o => bin.unshift({ module: "Leads", label: `${o.company} (merged)`, data: o, deletedAt: new Date().toISOString(), deletedBy: "merge" }));
-    lsSet(LS_KEYS.recycleBin, bin);
-    // Merge = update primary + delete every "other" duplicate. Each call
-    // is optimistic; the cache reflects both effects before the network
-    // round-trips finish.
-    void updateLead(merged);
-    others.forEach(o => { void removeLead(o.id); });
-    toast?.showToast(`Merged ${others.length + 1} records into one`, "success");
-    setSelected(null); setPrimary(null);
-  };
-  return (
-    <div role="dialog" aria-label="Merge duplicate leads" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={onClose}>
-      <Card style={{ width: 680, maxHeight: "85vh", overflow: "auto", padding: 28 }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Find & Merge Duplicates</h3><button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
-        {groups.length === 0 ? <p style={{ color: T.muted, fontSize: 13, textAlign: "center", padding: 24 }}>No duplicate records found.</p> : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {groups.map((g, i) => (
-              <div key={i} style={{ background: T.surface, border: `1px solid ${selected === g ? T.accent : T.border}`, borderRadius: 10, padding: 14, cursor: "pointer" }} onClick={() => { setSelected(g); setPrimary(g[1][0].id); }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                  <span style={{ color: T.text, fontWeight: 700, fontSize: 13 }}>{g[0]} <span style={{ color: T.warm, fontSize: 11 }}>({g[1].length} records)</span></span>
-                  {selected === g && <span style={{ color: T.accent, fontSize: 11, fontWeight: 600 }}>Selected for merge</span>}
-                </div>
-                {selected === g && g[1].map(l => (
-                  <label key={l.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", cursor: "pointer", borderTop: `1px solid ${T.border}08` }}>
-                    <input type="radio" name="primary" checked={primary === l.id} onChange={() => setPrimary(l.id)} style={{ width: 14, height: 14 }} />
-                    <span style={{ color: T.text, fontSize: 12 }}><strong>#{l.id}</strong> · {l.contact} · {l.stage} · {fmtFull(l.value)}</span>
-                    {primary === l.id && <span style={{ color: T.green, fontSize: 10, fontWeight: 700, background: `${T.green}15`, padding: "1px 6px", borderRadius: 8 }}>PRIMARY</span>}
-                  </label>
-                ))}
-              </div>
-            ))}
-            {selected && <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 8 }}>
-              <button onClick={() => { setSelected(null); setPrimary(null); }} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Cancel</button>
-              <button onClick={merge} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}>Merge into Primary</button>
-            </div>}
-          </div>
-        )}
-      </Card>
-    </div>
-  );
-};
-
 // ── MODULE NUMBERING CONFIG ─────────────────────────────────────────────────
-const DEFAULT_MODULE_NUMBERING = { lead: { prefix: "LEA", nextNum: 12 }, opportunity: { prefix: "POT", nextNum: 1 }, quotation: { prefix: "TI-Q", nextNum: 8 }, salesOrder: { prefix: "TI-SO", nextNum: 1 }, invoice: { prefix: "INV", nextNum: 1 }, purchaseOrder: { prefix: "PO", nextNum: 1 } };
-
-const ModuleNumberingSettings = () => {
-  const [config, setConfig] = useState(() => lsGet(LS_KEYS.moduleNumbering, DEFAULT_MODULE_NUMBERING));
-  const [saved, setSaved] = useState(false);
-  const toast = useToast();
-  const update = (mod, field, val) => setConfig(prev => ({ ...prev, [mod]: { ...prev[mod], [field]: field === "nextNum" ? Number(val) || 0 : val } }));
-  const save = () => { lsSet(LS_KEYS.moduleNumbering, config); setSaved(true); toast?.showToast("Numbering config saved", "success"); setTimeout(() => setSaved(false), FEEDBACK_MSG_DURATION_MS); };
-  const modules = [{ key: "lead", label: "Leads" }, { key: "opportunity", label: "Opportunities" }, { key: "quotation", label: "Quotations" }, { key: "salesOrder", label: "Sales Orders" }, { key: "invoice", label: "Invoices" }, { key: "purchaseOrder", label: "Purchase Orders" }];
-  return (
-    <Card style={{ padding: 24 }}>
-      <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: "0 0 6px" }}>Module Auto-Numbering</h3>
-      <p style={{ color: T.muted, fontSize: 12, margin: "0 0 16px" }}>Configure prefix and next number for each module. Example: TI-Q-2026-008</p>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 16 }}>
-        <span style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>Module</span>
-        <span style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>Prefix</span>
-        <span style={{ color: T.muted, fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>Next Number</span>
-        {modules.map(m => {
-          const c = config[m.key] || { prefix: "", nextNum: 1 };
-          return [
-            <span key={m.key + "l"} style={{ color: T.text, fontSize: 13, fontWeight: 600, padding: "8px 0" }}>{m.label}</span>,
-            <input key={m.key + "p"} value={c.prefix} onChange={e => update(m.key, "prefix", e.target.value)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", color: T.text, fontSize: 12, fontFamily: "Space Mono, monospace", outline: "none" }} />,
-            <input key={m.key + "n"} type="number" value={c.nextNum} onChange={e => update(m.key, "nextNum", e.target.value)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "6px 10px", color: T.text, fontSize: 12, fontFamily: "Space Mono, monospace", outline: "none" }} />,
-          ];
-        })}
-      </div>
-      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-        <button onClick={save} style={{ background: T.accent, border: "none", borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 700 }}>Save Numbering</button>
-        <button onClick={() => setConfig(DEFAULT_MODULE_NUMBERING)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Reset Defaults</button>
-        {saved && <span style={{ color: T.green, fontSize: 12, fontWeight: 600 }}>Saved!</span>}
-      </div>
-    </Card>
-  );
-};
 
 // ── PICKLIST DEPENDENCY (Category > Product) ────────────────────────────────
 const PRODUCT_CATEGORIES = {};
@@ -6428,114 +6155,6 @@ const DependentProductPicker = memo(({ value, onChange, category, onCategoryChan
 });
 
 // ── LOGIN HISTORY ───────────────────────────────────────────────────────────
-const LoginHistoryTab = () => {
-  const [history] = useState(() => lsGet(LS_KEYS.loginHistory, []));
-  const [search, setSearch] = useState("");
-  const filtered = history.filter(h => !search || h.username?.toLowerCase().includes(search.toLowerCase()) || h.displayName?.toLowerCase().includes(search.toLowerCase()));
-  const thS = { ...S.th, whiteSpace: undefined };
-  const tdS = S.td;
-  return (
-    <div>
-      <Card style={{ padding: 24, marginBottom: 16 }}>
-        <h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: "0 0 6px" }}>Login History</h3>
-        <p style={{ color: T.muted, fontSize: 12, margin: "0 0 14px" }}>Track all user logins with timestamps. Last 200 entries.</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 14 }}>
-          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12 }}><p style={{ color: T.muted, fontSize: 10, margin: 0, textTransform: "uppercase" }}>Total Logins</p><p style={{ color: T.accent, fontSize: 20, fontWeight: 800, margin: "4px 0 0" }}>{history.length}</p></div>
-          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12 }}><p style={{ color: T.muted, fontSize: 10, margin: 0, textTransform: "uppercase" }}>Unique Users</p><p style={{ color: T.green, fontSize: 20, fontWeight: 800, margin: "4px 0 0" }}>{new Set(history.map(h => h.username)).size}</p></div>
-          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 12 }}><p style={{ color: T.muted, fontSize: 10, margin: 0, textTransform: "uppercase" }}>Last Login</p><p style={{ color: T.text, fontSize: 13, fontWeight: 600, margin: "4px 0 0" }}>{history.length > 0 ? new Date(history[0].loginAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}</p></div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "8px 12px", marginBottom: 14 }}>
-          <Search size={14} color={T.muted} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by username..." style={{ background: "transparent", border: "none", outline: "none", color: T.text, fontSize: 13, width: "100%", fontFamily: "inherit" }} />
-        </div>
-        <div style={{ overflow: "auto", maxHeight: 400 }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead><tr><th style={thS}>User</th><th style={thS}>Role</th><th style={thS}>Login Time</th><th style={thS}>Browser</th></tr></thead>
-            <tbody>
-              {filtered.slice(0, 50).map((h, i) => (
-                <tr key={i}>
-                  <td style={tdS}><span style={{ fontWeight: 600 }}>{h.displayName || h.username}</span><br/><span style={{ color: T.muted, fontSize: 10 }}>@{h.username}</span></td>
-                  <td style={tdS}><span style={{ background: `${T.accent}20`, color: T.accent, padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 600 }}>{h.role}</span></td>
-                  <td style={tdS}>{new Date(h.loginAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</td>
-                  <td style={{ ...tdS, fontSize: 10, color: T.muted, maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.userAgent || "—"}</td>
-                </tr>
-              ))}
-              {filtered.length === 0 && <tr><td colSpan={4} style={{ padding: 24, textAlign: "center", color: T.muted }}>No login history yet.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-    </div>
-  );
-};
-
-// ── RECURRING INVOICES ──────────────────────────────────────────────────────
-const RecurringInvoicesTab = () => {
-  const [invoices, setInvoices] = useState(() => lsGet(LS_KEYS.recurringInvoices, SEED_RECURRING_INVOICES));
-  const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({});
-  const toast = useToast();
-  const openNew = () => { setForm({ company: "", amount: 0, frequency: "monthly", nextDate: new Date().toISOString().slice(0, 10), description: "", active: true }); setShowModal(true); };
-  const save = () => {
-    if (!form.company) return;
-    const entry = { ...form, id: form.id || `ri_${Date.now()}`, updatedAt: new Date().toISOString() };
-    const next = form.id ? invoices.map(i => i.id === form.id ? entry : i) : [...invoices, entry];
-    setInvoices(next); lsSet(LS_KEYS.recurringInvoices, next); setShowModal(false);
-    toast?.showToast("Recurring invoice saved", "success");
-  };
-  const remove = (id) => { const next = invoices.filter(i => i.id !== id); setInvoices(next); lsSet(LS_KEYS.recurringInvoices, next); };
-  const toggle = (id) => { const next = invoices.map(i => i.id === id ? { ...i, active: !i.active } : i); setInvoices(next); lsSet(LS_KEYS.recurringInvoices, next); };
-  const freqLabel = { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
-  const thS = { ...S.th, whiteSpace: undefined };
-  const tdS = S.td;
-  return (
-    <Card style={{ padding: 24 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <div><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>Recurring Invoices</h3><p style={{ color: T.muted, fontSize: 12, margin: "4px 0 0" }}>Auto-generate invoices on a recurring schedule</p></div>
-        <button onClick={openNew} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accent, border: "none", borderRadius: 8, padding: "8px 16px", cursor: "pointer", color: "#fff", fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}><Plus size={14} /> New Schedule</button>
-      </div>
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
-        <thead><tr><th style={thS}>Company</th><th style={thS}>Amount</th><th style={thS}>Frequency</th><th style={thS}>Next Date</th><th style={thS}>Status</th><th style={thS}>Actions</th></tr></thead>
-        <tbody>
-          {invoices.map(inv => (
-            <tr key={inv.id}>
-              <td style={tdS}><span style={{ fontWeight: 600 }}>{inv.company}</span>{inv.description && <br/>}{inv.description && <span style={{ color: T.muted, fontSize: 11 }}>{inv.description}</span>}</td>
-              <td style={{ ...tdS, fontFamily: "Space Mono, monospace", fontWeight: 600 }}>{fmtFull(inv.amount)}</td>
-              <td style={tdS}>{freqLabel[inv.frequency] || inv.frequency}</td>
-              <td style={tdS}>{inv.nextDate}</td>
-              <td style={tdS}><button onClick={() => toggle(inv.id)} style={{ background: inv.active ? `${T.green}20` : `${T.muted}20`, color: inv.active ? T.green : T.muted, border: "none", borderRadius: 12, padding: "2px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>{inv.active ? "Active" : "Paused"}</button></td>
-              <td style={tdS}>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <button onClick={() => { setForm(inv); setShowModal(true); }} aria-label="Edit" style={{ background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.accent }}><Edit3 size={13} /></button>
-                  <button onClick={() => remove(inv.id)} aria-label="Delete" style={{ background: `${T.hot}15`, border: `1px solid ${T.hot}30`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", color: T.hot }}><Trash size={13} /></button>
-                </div>
-              </td>
-            </tr>
-          ))}
-          {invoices.length === 0 && <tr><td colSpan={6} style={{ padding: 24, textAlign: "center", color: T.muted }}>No recurring invoices configured.</td></tr>}
-        </tbody>
-      </table>
-      {showModal && (
-        <div role="dialog" aria-label="Edit recurring invoice" style={{ position: "fixed", inset: 0, background: "#00000099", display: "flex", alignItems: "center", justifyContent: "center", zIndex: MODAL_Z_INDEX, padding: 20 }} onClick={() => setShowModal(false)}>
-          <Card style={{ width: 480, padding: 28 }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}><h3 style={{ color: T.text, fontSize: 16, fontWeight: 800, margin: 0 }}>{form.id ? "Edit" : "New"} Recurring Invoice</h3><button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={18} /></button></div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <Input label="Company *" value={form.company || ""} onChange={e => setForm({ ...form, company: e.target.value })} />
-              <Input label="Amount (₹)" type="number" value={form.amount || ""} onChange={e => setForm({ ...form, amount: Number(e.target.value) })} />
-              <div><label style={{ color: T.muted, fontSize: 11, display: "block", marginBottom: 4 }}>Frequency</label><Select value={form.frequency || "monthly"} onChange={e => setForm({ ...form, frequency: e.target.value })}><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></Select></div>
-              <Input label="Next Invoice Date" type="date" value={form.nextDate || ""} onChange={e => setForm({ ...form, nextDate: e.target.value })} />
-              <Input label="Description" value={form.description || ""} onChange={e => setForm({ ...form, description: e.target.value })} />
-            </div>
-            <div style={{ display: "flex", gap: 10, marginTop: 20, justifyContent: "flex-end" }}>
-              <button onClick={() => setShowModal(false)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 20px", cursor: "pointer", color: T.muted, fontSize: 13, fontWeight: 600 }}>Cancel</button>
-              <Btn onClick={save}>Save</Btn>
-            </div>
-          </Card>
-        </div>
-      )}
-    </Card>
-  );
-};
-
 // ── REPORT BUILDER ──────────────────────────────────────────────────────────
 const ReportBuilderPage = ({ leads, payments }) => {
   const [reports, setReports] = useState(() => lsGet(LS_KEYS.customReports, SEED_CUSTOM_REPORTS));

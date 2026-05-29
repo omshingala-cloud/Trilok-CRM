@@ -32,6 +32,7 @@ import { RecurringInvoicesTab } from "../src/pages/RecurringInvoicesTab.jsx";
 import { ModuleNumberingSettings } from "../src/pages/ModuleNumberingSettings.jsx";
 import { DuplicateMergeModal } from "../src/components/shared/DuplicateMergeModal.jsx";
 import { resolveTemplate, simulateSendEmail } from "../src/utils/email-engine.js";
+import { SettingsPage } from "../src/pages/SettingsPage.jsx";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -573,6 +574,63 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       expect(container.textContent).toContain("acme");
       expect(container.textContent).toContain("(2 records)");
       expect(container.textContent).not.toContain("Other"); // single-instance leads don't appear as duplicate groups
+    });
+  });
+
+  // ── R8 — SettingsPage container ─────────────────────────────────────────
+  describe("SettingsPage (R8)", () => {
+    it("renders access-denied for non-admin users", () => {
+      const salesAuth = { ...mockAuth, currentUser: { username: "rahul", role: "sales" } };
+      const { container } = render(
+        <AuthContext.Provider value={salesAuth}>
+          <ToastProvider>
+            <SettingsPage onTeamChange={() => {}} renderAITab={() => null} />
+          </ToastProvider>
+        </AuthContext.Provider>,
+      );
+      expect(container.textContent).toContain("Access denied");
+    });
+
+    it("renders heading and all 12 top-level tab labels for admin", () => {
+      const { container } = render(
+        <ToastProvider>
+          {withAuth(<SettingsPage onTeamChange={() => {}} renderAITab={() => null} />)}
+        </ToastProvider>,
+      );
+      expect(container.textContent).toContain("Settings");
+      ["Company Profile", "Appearance", "Lead Pipeline", "Notifications",
+        "User Management", "Terms & Conditions", "Email",
+        "Roles & Hierarchy", "Auto-Numbering", "Login History",
+        "Recurring Invoices", "AI",
+      ].forEach(label => expect(container.textContent).toContain(label));
+    });
+
+    it("renders the Company tab content by default", () => {
+      const { container } = render(
+        <ToastProvider>
+          {withAuth(<SettingsPage onTeamChange={() => {}} renderAITab={() => null} />)}
+        </ToastProvider>,
+      );
+      expect(container.textContent).toContain("Company Information");
+      // The default Company Name input gets seeded from DEFAULT_COMPANY_PROFILE.
+      expect(container.textContent).toContain("Company Logo");
+    });
+
+    it("does not invoke renderAITab on initial render (AI tab not active)", () => {
+      const renderAITab = vi.fn(() => null);
+      render(
+        <ToastProvider>
+          {withAuth(<SettingsPage onTeamChange={() => {}} renderAITab={renderAITab} />)}
+        </ToastProvider>,
+      );
+      // Default tab is "company", so the AI render prop should not fire.
+      expect(renderAITab).not.toHaveBeenCalled();
+    });
+
+    it("renders without optional callbacks", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(<SettingsPage />)}</ToastProvider>,
+      )).not.toThrow();
     });
   });
 });

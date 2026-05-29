@@ -138,3 +138,43 @@ export const DEFAULT_SALES_TEAM = [
  * for `LS_KEYS.salesTargets`; UserManagement edits write back to localStorage.
  */
 export const SEED_SALES_TARGETS = { prashant: 15000000, mayur: 10000000, rahul: 8000000, deepak: 8000000, kiran: 5000000 };
+
+// ── Workflow engine config ────────────────────────────────────────────────────
+// Trigger labels rendered in the WorkflowsPage filter + table. The monolith's
+// `executeWorkflows()` runtime keys off these same names — keep them in sync
+// when a new trigger is added.
+export const WORKFLOW_TRIGGERS = {
+  lead_created: "New Lead Created", lead_stage_changed: "Lead Stage Changed", lead_assigned: "Lead Assigned",
+  followup_overdue: "Follow-up Overdue", quotation_created: "Quotation Created", quotation_accepted: "Quotation Accepted",
+  salesorder_created: "Sales Order Created", invoice_generated: "Invoice Generated", payment_received: "Payment Received",
+  payment_overdue: "Payment Overdue", delivery_scheduled: "Delivery Scheduled", sitevisit_scheduled: "Site Visit Scheduled",
+  task_created: "Task Created", task_overdue: "Task Overdue", contact_created: "Contact Created",
+  opportunity_won: "Opportunity Won", opportunity_lost: "Opportunity Lost", monthly_report: "Monthly Report", data_import: "Data Import",
+};
+
+/**
+ * Seed list of workflows shown when the user hasn't customised the
+ * `LS_KEYS.workflows` store. `executeWorkflows` reads from that store, falling
+ * back to this list when nothing is persisted yet.
+ */
+export const DEFAULT_WORKFLOWS = [
+  { id: 1, name: "Welcome Email on New Lead", trigger: "lead_created", condition: null, actions: [{ type: "send_email", templateId: "welcome" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 2, name: "Stage Update Notification", trigger: "lead_stage_changed", condition: null, actions: [{ type: "send_email", templateId: "followup_reminder" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 3, name: "Lead Assignment Email", trigger: "lead_assigned", condition: null, actions: [{ type: "send_email", templateId: "lead_assignment" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 4, name: "Follow-up Overdue Reminder", trigger: "followup_overdue", condition: null, actions: [{ type: "send_email", templateId: "followup_reminder" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 5, name: "Send Quotation Email", trigger: "quotation_created", condition: null, actions: [{ type: "send_email", templateId: "quotation_sent" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 6, name: "Quotation Accepted Confirmation", trigger: "quotation_accepted", condition: null, actions: [{ type: "send_email", templateId: "quotation_accepted" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 7, name: "Sales Order Confirmation", trigger: "salesorder_created", condition: null, actions: [{ type: "send_email", templateId: "salesorder_created" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 8, name: "Invoice Email", trigger: "invoice_generated", condition: null, actions: [{ type: "send_email", templateId: "invoice_generated" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 9, name: "Payment Receipt Email", trigger: "payment_received", condition: null, actions: [{ type: "send_email", templateId: "payment_received" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 10, name: "Payment Overdue Reminder", trigger: "payment_overdue", condition: null, actions: [{ type: "send_email", templateId: "payment_reminder" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 11, name: "Delivery Notification", trigger: "delivery_scheduled", condition: null, actions: [{ type: "send_email", templateId: "delivery_notification" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 12, name: "Site Visit Calendar Invite", trigger: "sitevisit_scheduled", condition: null, actions: [{ type: "send_email", templateId: "sitevisit_scheduled" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 13, name: "Task Assignment Notification", trigger: "task_created", condition: null, actions: [{ type: "send_email", templateId: "task_assignment" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 14, name: "Task Overdue Escalation", trigger: "task_overdue", condition: null, actions: [{ type: "notify", config: { message: "Task overdue - escalating to manager" } }], enabled: true, runCount: 0, lastRun: null },
+  { id: 15, name: "Auto-link Contact to Org", trigger: "contact_created", condition: null, actions: [{ type: "notify", config: { message: "New contact created and linked" } }], enabled: true, runCount: 0, lastRun: null },
+  { id: 16, name: "Opportunity Won Celebration", trigger: "opportunity_won", condition: null, actions: [{ type: "notify", config: { message: "Opportunity won!" } }, { type: "send_email", templateId: "payment_received" }], enabled: true, runCount: 0, lastRun: null },
+  { id: 17, name: "Opportunity Lost Feedback", trigger: "opportunity_lost", condition: null, actions: [{ type: "notify", config: { message: "Opportunity lost - review feedback" } }], enabled: true, runCount: 0, lastRun: null },
+  { id: 18, name: "Monthly Report Auto-send", trigger: "monthly_report", condition: null, actions: [{ type: "send_email", templateId: "monthly_report" }], enabled: false, runCount: 0, lastRun: null },
+  { id: 19, name: "Auto-classify Imported Leads", trigger: "data_import", condition: null, actions: [{ type: "notify", config: { message: "Leads imported and auto-classified" } }], enabled: true, runCount: 0, lastRun: null },
+];

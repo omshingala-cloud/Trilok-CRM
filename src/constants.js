@@ -119,3 +119,22 @@ export const SEED_WEBFORMS = [];
 // pages needing to define their own placeholder literal. Replaced with real
 // derived data when the analytics pipeline lands.
 export const revenueData = [];
+
+// ── Sales Team & Territory Config ─────────────────────────────────────────────
+// Canonical default sales team, used as the seed value when no team is
+// persisted in localStorage. UserManagement also reads this when initialising
+// the team list before a user has saved any changes. The monolith mirrors
+// this into the runtime `SALES_TEAM` `let` on boot and after edits.
+export const DEFAULT_SALES_TEAM = [
+  { id: "prashant", name: "Prashant Bhai", phone: "+91 98765 00001", email: "prashant@trilokinfratech.com", avatar: "PB", color: "#1a8cff", regions: ["surat", "south gujarat", "valsad", "navsari", "bharuch", "ankleshwar", "hazira", "olpad"], states: ["gujarat"] },
+  { id: "mayur",    name: "Mayur Bhai",    phone: "+91 98765 00002", email: "mayur@trilokinfratech.com",    avatar: "MB", color: "#00d97e", regions: ["delhi", "new delhi", "gurugram", "gurgaon", "noida", "faridabad", "ghaziabad", "chandigarh", "jaipur", "jodhpur", "lucknow", "agra", "kanpur", "meerut"], states: ["delhi", "haryana", "rajasthan", "uttar pradesh", "up", "punjab", "himachal pradesh", "uttarakhand"] },
+  { id: "rahul",    name: "Rahul Bhai",    phone: "+91 98765 00003", email: "rahul@trilokinfratech.com",    avatar: "RB", color: "#9b5de5", regions: ["mumbai", "pune", "nashik", "nagpur", "navi mumbai", "thane", "aurangabad", "kolhapur"], states: ["maharashtra", "goa"] },
+  { id: "deepak",   name: "Deepak Bhai",   phone: "+91 98765 00004", email: "deepak@trilokinfratech.com",   avatar: "DB", color: "#ff8c00", regions: ["bhopal", "indore", "jabalpur", "raipur", "bilaspur", "hyderabad", "secunderabad", "vijayawada", "visakhapatnam"], states: ["madhya pradesh", "mp", "chhattisgarh", "andhra pradesh", "telangana"] },
+  { id: "kiran",    name: "Kiran Bhai",    phone: "+91 98765 00005", email: "kiran@trilokinfratech.com",    avatar: "KB", color: "#ff4d4d", regions: ["bengaluru", "bangalore", "chennai", "coimbatore", "madurai", "kochi", "thiruvananthapuram", "mysuru"], states: ["karnataka", "tamil nadu", "kerala"] },
+];
+
+/**
+ * Default monthly sales target per salesperson (₹). Used as the seed value
+ * for `LS_KEYS.salesTargets`; UserManagement edits write back to localStorage.
+ */
+export const SEED_SALES_TARGETS = { prashant: 15000000, mayur: 10000000, rahul: 8000000, deepak: 8000000, kiran: 5000000 };

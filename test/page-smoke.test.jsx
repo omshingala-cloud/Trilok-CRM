@@ -52,6 +52,9 @@ import { ContactsPage } from "../src/pages/ContactsPage.jsx";
 // R11 — Opportunities, Organizations.
 import { Opportunities } from "../src/pages/Opportunities.jsx";
 import { Organizations } from "../src/pages/Organizations.jsx";
+// R12 — ProductCatalog, ReportBuilderPage.
+import { ProductCatalog } from "../src/pages/ProductCatalog.jsx";
+import { ReportBuilderPage } from "../src/pages/ReportBuilderPage.jsx";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -1031,6 +1034,70 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       expect(container.textContent).toContain("Acme");
       // Two leads on Acme rolled into one org row
       expect(container.textContent).toContain("2 orders");
+    });
+  });
+
+  // ── R12 — ProductCatalog + ReportBuilderPage ─────────────────────────────
+  describe("ProductCatalog (R12)", () => {
+    const productList = [
+      { id: "PRO1", name: "FT Drain 600x600",          category: "FT Flume",   unit: "RMTR" },
+      { id: "PRO2", name: "Box Culvert 1200x1200",     category: "Box Culvert", unit: "NOS" },
+    ];
+
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ProductCatalog quotations={[]} leads={[]} productList={productList} salesTeam={[]} onProductListChange={vi.fn()} />,
+      )).not.toThrow();
+    });
+
+    it("renders the heading and product count", () => {
+      const { container } = render(
+        <ProductCatalog quotations={[]} leads={[]} productList={productList} salesTeam={[]} onProductListChange={vi.fn()} />,
+      );
+      expect(container.textContent).toContain("Product Catalog");
+      expect(container.textContent).toContain("2 products");
+    });
+
+    it("renders each product row", () => {
+      const { container } = render(
+        <ProductCatalog quotations={[]} leads={[]} productList={productList} salesTeam={[]} onProductListChange={vi.fn()} />,
+      );
+      expect(container.textContent).toContain("FT Drain 600x600");
+      expect(container.textContent).toContain("Box Culvert 1200x1200");
+    });
+
+    it("renders empty-state copy when productList is empty", () => {
+      const { container } = render(
+        <ProductCatalog quotations={[]} leads={[]} productList={[]} salesTeam={[]} onProductListChange={vi.fn()} />,
+      );
+      expect(container.textContent).toContain("No products found");
+    });
+  });
+
+  describe("ReportBuilderPage (R12)", () => {
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(<ReportBuilderPage leads={[]} payments={[]} />)}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the heading and empty-state copy", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<ReportBuilderPage leads={[]} payments={[]} />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Report Builder");
+      expect(container.textContent).toContain("No custom reports yet");
+    });
+
+    it("renders a seeded report card from localStorage", () => {
+      lsStore["trilok_custom_reports"] = JSON.stringify([
+        { id: "rpt_1", name: "Leads by Stage", source: "leads", groupBy: "stage", metric: "count", chartType: "bar", createdAt: "2026-05-01" },
+      ]);
+      const { container } = render(
+        <ToastProvider>{withAuth(<ReportBuilderPage leads={[]} payments={[]} />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Leads by Stage");
+      expect(container.textContent).toContain("Source: Leads");
     });
   });
 });

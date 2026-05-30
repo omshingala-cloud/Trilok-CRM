@@ -58,6 +58,8 @@ import { ReportBuilderPage } from "../src/pages/ReportBuilderPage.jsx";
 // R13 — SalesOrdersPage, Orders.
 import { SalesOrdersPage } from "../src/pages/SalesOrdersPage.jsx";
 import { Orders } from "../src/pages/Orders.jsx";
+// R14 — Quotations.
+import { Quotations } from "../src/pages/Quotations.jsx";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -1230,6 +1232,77 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
         )}</ToastProvider>,
       );
       expect(container.textContent).toContain("SO202");
+    });
+  });
+
+  describe("Quotations (R14)", () => {
+    const salesTeam = [
+      { id: "prashant", name: "Prashant Sharma", phone: "+91 99999 11111", email: "prashant@trilok.com" },
+      { id: "ramesh",   name: "Ramesh Kumar",    phone: "+91 99999 22222", email: "ramesh@trilok.com" },
+    ];
+    const productList = [
+      { id: "PRO1", name: "U Shape Drain 600", category: "Drain", unit: "RMTR" },
+    ];
+    const noopMutations = { createQuotation: vi.fn(), updateQuotation: vi.fn(), removeQuotation: vi.fn() };
+
+    it("renders empty-state without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(
+          <Quotations quotations={[]} {...noopMutations} leads={[]} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the heading + empty-state copy", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Quotations quotations={[]} {...noopMutations} leads={[]} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Quotation Tracker");
+      expect(container.textContent).toContain("No quotations found");
+    });
+
+    it("renders the KPI cards", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Quotations quotations={[]} {...noopMutations} leads={[]} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Total Quoted");
+      expect(container.textContent).toContain("Accepted");
+      expect(container.textContent).toContain("Awaiting Decision");
+      expect(container.textContent).toContain("Conversion");
+    });
+
+    it("renders a seeded quotation row + computes conversion %", () => {
+      const quotations = [
+        {
+          id: "TI-Q-2026-001", company: "Acme Builders", contact: "Mr. Patel",
+          items: [{ product: "U Shape Drain 600", unit: "RMTR", qty: 10, rate: 1200 }],
+          subtotal: 12000, gstPercent: 18, gstAmount: 2160, grandTotal: 14160,
+          status: "Accepted", date: "2026-05-15", validTill: "2026-06-15",
+          assignedTo: "prashant",
+        },
+        {
+          id: "TI-Q-2026-002", company: "Beta Constructs", contact: "Ms. Sharma",
+          items: [{ product: "U Shape Drain 600", unit: "RMTR", qty: 5, rate: 1200 }],
+          subtotal: 6000, gstPercent: 18, gstAmount: 1080, grandTotal: 7080,
+          status: "Pending", date: "2026-05-20", validTill: "2026-06-20",
+          assignedTo: "ramesh",
+        },
+      ];
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Quotations quotations={quotations} {...noopMutations} leads={[]} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("TI-Q-2026-001");
+      expect(container.textContent).toContain("TI-Q-2026-002");
+      expect(container.textContent).toContain("Acme Builders");
+      expect(container.textContent).toContain("Beta Constructs");
+      // Conversion = accepted / total quoted = 14160 / (14160+7080) = ~67%
+      expect(container.textContent).toContain("67%");
     });
   });
 });

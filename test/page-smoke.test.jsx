@@ -60,6 +60,8 @@ import { SalesOrdersPage } from "../src/pages/SalesOrdersPage.jsx";
 import { Orders } from "../src/pages/Orders.jsx";
 // R14 — Quotations.
 import { Quotations } from "../src/pages/Quotations.jsx";
+// R15 — Leads (the last major content page).
+import { Leads } from "../src/pages/Leads.jsx";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -1303,6 +1305,76 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       expect(container.textContent).toContain("Beta Constructs");
       // Conversion = accepted / total quoted = 14160 / (14160+7080) = ~67%
       expect(container.textContent).toContain("67%");
+    });
+  });
+
+  describe("Leads (R15)", () => {
+    const salesTeam = [
+      { id: "prashant", name: "Prashant Sharma" },
+      { id: "ramesh",   name: "Ramesh Kumar" },
+    ];
+    const productList = [
+      { id: "PRO1", name: "U Shape Drain 600", category: "Drainage", unit: "RMTR" },
+      { id: "PRO2", name: "Box Culvert 1200",  category: "Box Culvert", unit: "NOS" },
+    ];
+    const noopMutations = { createLead: vi.fn(), updateLead: vi.fn(), removeLead: vi.fn() };
+
+    it("renders empty-state without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(
+          <Leads leads={[]} {...noopMutations} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the heading + empty-state copy", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Leads leads={[]} {...noopMutations} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Leads & Deals");
+      expect(container.textContent).toContain("No leads found");
+    });
+
+    it("renders pipeline summary with seeded leads", () => {
+      const leads = [
+        { id: "L1", company: "Acme Builders", contact: "Mr. Patel",  phone: "+91 99999 11111", email: "patel@acme.in",  location: "Surat",  stage: "Inquiry",   type: "hot",  value: 100000, source: "direct",   assignedTo: "prashant", createdDate: "2026-05-01", lastContact: "2026-05-15" },
+        { id: "L2", company: "Beta Civil",    contact: "Ms. Sharma", phone: "+91 99999 22222", email: "sharma@beta.in", location: "Mumbai", stage: "Follow Up", type: "warm", value: 50000,  source: "indiamart", assignedTo: "ramesh",   createdDate: "2026-05-05", lastContact: "2026-05-18" },
+      ];
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Leads leads={leads} {...noopMutations} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Acme Builders");
+      expect(container.textContent).toContain("Beta Civil");
+      expect(container.textContent).toContain("2 total");
+      expect(container.textContent).toContain("1 🔥 hot");
+    });
+
+    it("flags duplicate leads by company name", () => {
+      const leads = [
+        { id: "L1", company: "Acme Builders", contact: "Mr. Patel",  phone: "+91 99999 11111", email: "patel@acme.in",  location: "Surat", stage: "Inquiry",   type: "hot",  value: 100000, source: "direct", assignedTo: "prashant" },
+        { id: "L2", company: "Acme Builders", contact: "Mr. Other",  phone: "+91 99999 33333", email: "other@acme.in",  location: "Pune",  stage: "Follow Up", type: "warm", value: 50000,  source: "direct", assignedTo: "ramesh" },
+      ];
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Leads leads={leads} {...noopMutations} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("1 Duplicates");
+      expect(container.textContent).toContain("DUPLICATE");
+    });
+
+    it("renders the duplicate-merge + CSV import buttons", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Leads leads={[]} {...noopMutations} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Merge Duplicates");
+      expect(container.textContent).toContain("Import CSV");
     });
   });
 });

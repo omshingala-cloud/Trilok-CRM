@@ -121,6 +121,8 @@ export const SEED_ORGANIZATIONS = [];
 // read by the Leads page (still inline in the monolith) when seeding a
 // new opportunity from a converted lead.
 export const SEED_OPPORTUNITIES = [];
+// Phase 4 R12 — empty seed used by ReportBuilderPage.
+export const SEED_CUSTOM_REPORTS = [];
 export const OPP_STAGES = [
   { name: "Qualification",          prob: 10,  color: "#3b9eff" },
   { name: "Needs Analysis",         prob: 20,  color: "#17a2b8" },

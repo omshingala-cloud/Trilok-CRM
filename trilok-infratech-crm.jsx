@@ -143,6 +143,14 @@ import { RecurringInvoicesTab } from "./src/pages/RecurringInvoicesTab.jsx";
 import { ModuleNumberingSettings } from "./src/pages/ModuleNumberingSettings.jsx";
 import { DuplicateMergeModal } from "./src/components/shared/DuplicateMergeModal.jsx";
 import { resolveTemplate, simulateSendEmail } from "./src/utils/email-engine.js";
+// Phase 4 R16 — workflow engine + audit trail promoted out of the
+// monolith. executeWorkflows fires user-defined workflows on entity
+// lifecycle triggers; addAuditEntry appends to the immutable audit
+// log that the ActivityLog page renders. Both helpers were purely
+// utility-shaped already (no React, no JSX) — they just lived in the
+// monolith because that's where they got written.
+import { executeWorkflows } from "./src/utils/workflow-engine.js";
+import { addAuditEntry } from "./src/utils/audit.js";
 // Phase 4 R8 — SettingsPage extracted. Round 9 swapped the legacy
 // `renderAITab` callback for direct AI-page imports inside SettingsPage,
 // so AppMain now just hands it the `aiProps` bag once.
@@ -264,37 +272,6 @@ let SALES_TEAM = [...DEFAULT_SALES_TEAM];
 
 
 
-// ── WORKFLOW ENGINE ──────────────────────────────────────────────────────────
-const executeWorkflows = (trigger, data = {}, toastFn = null) => {
-  const workflows = lsGet(LS_KEYS.workflows, DEFAULT_WORKFLOWS);
-  const templates = lsGet(LS_KEYS.emailTemplates, DEFAULT_EMAIL_TEMPLATES);
-  const matched = workflows.filter(w => w.enabled && w.trigger === trigger);
-  if (matched.length === 0) return;
-  const logEntries = lsGet(LS_KEYS.workflowLog, []);
-  const updated = [...workflows];
-  matched.forEach(wf => {
-    const actionResults = [];
-    wf.actions.forEach(action => {
-      if (action.type === "send_email") {
-        const tpl = templates.find(t => t.id === action.templateId);
-        if (tpl && tpl.enabled) {
-          const resolved = resolveTemplate(tpl, data);
-          const to = data.email || data.contactEmail || "client@example.com";
-          simulateSendEmail(to, resolved.subject, resolved.body, { triggeredBy: "workflow", templateId: tpl.id, workflowId: wf.id, recordType: data.recordType || "", recordId: data.recordId || "" });
-          actionResults.push({ type: "send_email", status: "success", detail: `Email "${tpl.name}" sent to ${to}` });
-        } else { actionResults.push({ type: "send_email", status: "skipped", detail: "Template disabled or not found" }); }
-      } else if (action.type === "notify") {
-        if (toastFn) toastFn(action.config?.message || "Workflow notification", "info");
-        actionResults.push({ type: "notify", status: "success", detail: action.config?.message || "" });
-      } else { actionResults.push({ type: action.type, status: "success", detail: "Action executed" }); }
-    });
-    logEntries.unshift({ id: Date.now() + Math.random(), workflowId: wf.id, workflowName: wf.name, trigger, triggerData: { company: data.company, contact: data.contact }, actions: actionResults, timestamp: new Date().toISOString(), status: actionResults.every(a => a.status === "success") ? "success" : "partial" });
-    const idx = updated.findIndex(w => w.id === wf.id);
-    if (idx >= 0) { updated[idx] = { ...updated[idx], runCount: (updated[idx].runCount || 0) + 1, lastRun: new Date().toISOString() }; }
-  });
-  lsSet(LS_KEYS.workflows, updated);
-  lsSet(LS_KEYS.workflowLog, logEntries.slice(0, 500));
-};
 
 const getSalesTeam = () => lsGet(LS_KEYS.salesTeam, DEFAULT_SALES_TEAM);
 SALES_TEAM = getSalesTeam();
@@ -485,19 +462,6 @@ const initAuth = () => {
 // Now in ./src/contexts/ToastContext.jsx. ToastProvider owns its own
 // state (the toast queue) so it moved alongside the context.
 
-const addAuditEntry = (user, action, entity, entityId, details = {}) => {
-  const log = lsGet(LS_KEYS.auditLog, SEED_ACTIVITY_LOG);
-  log.unshift({ id: Date.now() + Math.random(), timestamp: new Date().toISOString(), user: user?.displayName || "System", username: user?.username || "system", action, entity, entityId, details });
-  if (log.length > 1000) log.length = 1000;
-  lsSet(LS_KEYS.auditLog, log);
-};
-
-const fmt = (n) => {
-  if (!n && n !== 0) return "₹0";
-  const abs = Math.abs(n);
-  const sign = n < 0 ? "-" : "";
-  return `${sign}₹${abs.toLocaleString("en-IN")}`;
-};
 
 
 // Card, Btn, Input, Select, Badge, StageDot — Phase 4a extraction.
@@ -758,7 +722,7 @@ function AppMain() {
     const notifs = [];
     const today = new Date();
     tasks.filter(t => !t.done && new Date(t.dueDate) < today).forEach(t => notifs.push({ id: `task-${t.id}`, type: "overdue", icon: "⏰", title: "Overdue Follow-up", detail: `${t.company} — ${t.task}`, time: t.dueDate, color: T.hot }));
-    initialPayments.filter(p => p.status === "Pending" && p.dueDate).forEach(p => { const due = new Date(p.dueDate); const daysLeft = Math.ceil((due - today) / 86400000); if (daysLeft <= 7 && daysLeft >= 0) notifs.push({ id: `pay-${p.id}`, type: "payment", icon: "💰", title: "Payment Due Soon", detail: `${p.company} — ${fmt(p.amount)} in ${daysLeft} days`, time: p.dueDate, color: T.warm }); });
+    initialPayments.filter(p => p.status === "Pending" && p.dueDate).forEach(p => { const due = new Date(p.dueDate); const daysLeft = Math.ceil((due - today) / 86400000); if (daysLeft <= 7 && daysLeft >= 0) notifs.push({ id: `pay-${p.id}`, type: "payment", icon: "💰", title: "Payment Due Soon", detail: `${p.company} — ${fmtINR(p.amount)} in ${daysLeft} days`, time: p.dueDate, color: T.warm }); });
     return notifs.filter(n => !dismissedNotifs.includes(n.id));
   }, [tasks, dismissedNotifs]);
   const dismissNotif = useCallback((id) => { const updated = [...dismissedNotifs, id]; setDismissedNotifs(updated); lsSet("trilok_dismissed_notifs", updated); }, [dismissedNotifs]);

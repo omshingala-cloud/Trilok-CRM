@@ -62,6 +62,9 @@ import { Orders } from "../src/pages/Orders.jsx";
 import { Quotations } from "../src/pages/Quotations.jsx";
 // R15 — Leads (the last major content page).
 import { Leads } from "../src/pages/Leads.jsx";
+// R16 — workflow engine + audit helpers.
+import { executeWorkflows } from "../src/utils/workflow-engine.js";
+import { addAuditEntry } from "../src/utils/audit.js";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -1375,6 +1378,94 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       );
       expect(container.textContent).toContain("Merge Duplicates");
       expect(container.textContent).toContain("Import CSV");
+    });
+  });
+
+  describe("addAuditEntry (R16)", () => {
+    it("appends an entry to localStorage with the canonical shape", () => {
+      const user = { displayName: "Admin", username: "admin" };
+      addAuditEntry(user, "create", "lead", "L1", { company: "Acme Builders" });
+      const stored = JSON.parse(lsStore["trilok_audit_log"]);
+      expect(stored).toHaveLength(1);
+      expect(stored[0]).toMatchObject({
+        user: "Admin",
+        username: "admin",
+        action: "create",
+        entity: "lead",
+        entityId: "L1",
+        details: { company: "Acme Builders" },
+      });
+      expect(stored[0].id).toBeDefined();
+      expect(stored[0].timestamp).toBeDefined();
+    });
+
+    it("falls back to System / system when user is null", () => {
+      addAuditEntry(null, "boot", "system", "init");
+      const stored = JSON.parse(lsStore["trilok_audit_log"]);
+      expect(stored[0].user).toBe("System");
+      expect(stored[0].username).toBe("system");
+    });
+
+    it("prepends new entries (most-recent first)", () => {
+      addAuditEntry({ username: "u1", displayName: "U1" }, "create", "lead", "L1");
+      addAuditEntry({ username: "u2", displayName: "U2" }, "update", "lead", "L1");
+      const stored = JSON.parse(lsStore["trilok_audit_log"]);
+      expect(stored[0].action).toBe("update");
+      expect(stored[1].action).toBe("create");
+    });
+
+    it("caps the log at 1000 entries (FIFO)", () => {
+      // Pre-seed 1001 entries; addAuditEntry should trim to 1000.
+      const seed = Array.from({ length: 1001 }, (_, i) => ({ id: i, action: "fill", entity: "x", entityId: String(i) }));
+      lsStore["trilok_audit_log"] = JSON.stringify(seed);
+      addAuditEntry({ username: "admin", displayName: "Admin" }, "create", "lead", "NEW");
+      const stored = JSON.parse(lsStore["trilok_audit_log"]);
+      expect(stored).toHaveLength(1000);
+      expect(stored[0].entityId).toBe("NEW");
+    });
+  });
+
+  describe("executeWorkflows (R16)", () => {
+    it("no-ops when no workflows are enabled for the trigger", () => {
+      lsStore["trilok_workflows"] = JSON.stringify([]);
+      expect(() => executeWorkflows("lead.created", { company: "Acme" })).not.toThrow();
+      // No log entries written when no workflow matched.
+      expect(lsStore["trilok_workflow_log"]).toBeUndefined();
+    });
+
+    it("fires a matching workflow and appends a log entry", () => {
+      const wf = { id: "wf1", name: "Lead Welcome", enabled: true, trigger: "lead.created", actions: [{ type: "notify", config: { message: "New lead!" } }], runCount: 0 };
+      lsStore["trilok_workflows"] = JSON.stringify([wf]);
+      const toast = vi.fn();
+      executeWorkflows("lead.created", { company: "Acme", contact: "Mr. Patel" }, toast);
+      expect(toast).toHaveBeenCalledWith("New lead!", "info");
+      const log = JSON.parse(lsStore["trilok_workflow_log"]);
+      expect(log).toHaveLength(1);
+      expect(log[0]).toMatchObject({
+        workflowId: "wf1",
+        workflowName: "Lead Welcome",
+        trigger: "lead.created",
+        triggerData: { company: "Acme", contact: "Mr. Patel" },
+        status: "success",
+      });
+    });
+
+    it("increments runCount on the matched workflow", () => {
+      const wf = { id: "wf1", name: "Lead Welcome", enabled: true, trigger: "lead.created", actions: [{ type: "notify", config: { message: "x" } }], runCount: 4 };
+      lsStore["trilok_workflows"] = JSON.stringify([wf]);
+      executeWorkflows("lead.created", { company: "Acme" }, vi.fn());
+      const updated = JSON.parse(lsStore["trilok_workflows"]);
+      expect(updated[0].runCount).toBe(5);
+      expect(updated[0].lastRun).toBeDefined();
+    });
+
+    it("skips disabled workflows even when the trigger matches", () => {
+      const wf = { id: "wf1", name: "Off", enabled: false, trigger: "lead.created", actions: [{ type: "notify" }], runCount: 0 };
+      lsStore["trilok_workflows"] = JSON.stringify([wf]);
+      const toast = vi.fn();
+      executeWorkflows("lead.created", { company: "Acme" }, toast);
+      expect(toast).not.toHaveBeenCalled();
+      expect(lsStore["trilok_workflow_log"]).toBeUndefined();
     });
   });
 });

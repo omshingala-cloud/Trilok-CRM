@@ -116,6 +116,25 @@ export const SEED_WEBFORMS = [];
 // literal. Same arrays the legacy monolith used inline.
 export const SEED_CONTACTS = [];
 export const SEED_ORGANIZATIONS = [];
+// Phase 4 R11 — Opportunities seed + the OPP_STAGES catalogue both
+// promoted alongside the Opportunities extraction. OPP_STAGES is also
+// read by the Leads page (still inline in the monolith) when seeding a
+// new opportunity from a converted lead.
+export const SEED_OPPORTUNITIES = [];
+export const OPP_STAGES = [
+  { name: "Qualification",          prob: 10,  color: "#3b9eff" },
+  { name: "Needs Analysis",         prob: 20,  color: "#17a2b8" },
+  { name: "Value Proposition",      prob: 30,  color: "#6f42c1" },
+  { name: "Proposal / Quotation",   prob: 40,  color: "#ff8c00" },
+  { name: "Negotiation",            prob: 60,  color: "#ff6b35" },
+  { name: "Decision Makers",        prob: 70,  color: "#e83e8c" },
+  { name: "Perception Analysis",    prob: 75,  color: "#fd7e14" },
+  { name: "Proposal / Price Quote", prob: 80,  color: "#20c997" },
+  { name: "Negotiation / Review",   prob: 90,  color: "#00d97e" },
+  { name: "Closed Won",             prob: 100, color: "#10e09a" },
+  { name: "Closed Lost",            prob: 0,   color: "#ff4757" },
+];
+export const OPP_STAGE_MAP = Object.fromEntries(OPP_STAGES.map(s => [s.name, s]));
 
 // ── Empty chart-data placeholders ─────────────────────────────────────────────
 // The Dashboard and Reports pages render charts even before the aggregation

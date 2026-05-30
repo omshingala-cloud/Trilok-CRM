@@ -158,6 +158,12 @@ export const SO_STATUSES = [
 export const SO_STATUS_COLOR = Object.fromEntries(SO_STATUSES.map(s => [s.name, s.color]));
 export const ORDER_STAGES = ["Purchase Order", "Order Confirmed", "Production", "Delivery", "Payment Collected"];
 
+// Phase 4 R14 — Quotations seed promoted alongside the Quotations
+// extraction. The same array is read by AppMain's `useEntityQuery`
+// fallback (when the backend hasn't returned yet) and by the page's
+// in-memory state hydration.
+export const SEED_QUOTATIONS = [];
+
 // ── Empty chart-data placeholders ─────────────────────────────────────────────
 // The Dashboard and Reports pages render charts even before the aggregation
 // pipeline is wired up. These empty arrays keep the chart components mounted

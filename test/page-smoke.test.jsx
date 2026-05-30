@@ -55,6 +55,9 @@ import { Organizations } from "../src/pages/Organizations.jsx";
 // R12 — ProductCatalog, ReportBuilderPage.
 import { ProductCatalog } from "../src/pages/ProductCatalog.jsx";
 import { ReportBuilderPage } from "../src/pages/ReportBuilderPage.jsx";
+// R13 — SalesOrdersPage, Orders.
+import { SalesOrdersPage } from "../src/pages/SalesOrdersPage.jsx";
+import { Orders } from "../src/pages/Orders.jsx";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -1098,6 +1101,135 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       );
       expect(container.textContent).toContain("Leads by Stage");
       expect(container.textContent).toContain("Source: Leads");
+    });
+  });
+
+  describe("SalesOrdersPage (R13)", () => {
+    const salesTeam = [
+      { id: "prashant", name: "Prashant Sharma" },
+      { id: "ramesh",   name: "Ramesh Kumar" },
+    ];
+    const productList = [
+      { id: "PRO1", name: "U Shape Drain 600", category: "Drain",       unit: "RMTR" },
+      { id: "PRO2", name: "Box Culvert 1200",  category: "Box Culvert", unit: "NOS" },
+    ];
+
+    it("renders empty-state without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(
+          <SalesOrdersPage leads={[]} quotations={[]} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the heading + empty-state copy", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <SalesOrdersPage leads={[]} quotations={[]} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Sales Orders");
+      expect(container.textContent).toContain("No sales orders yet");
+    });
+
+    it("renders the KPI cards", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <SalesOrdersPage leads={[]} quotations={[]} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("TOTAL ORDERS");
+      expect(container.textContent).toContain("ORDER VALUE");
+      expect(container.textContent).toContain("AMOUNT RECEIVED");
+      expect(container.textContent).toContain("PENDING");
+    });
+
+    it("renders a seeded sales order row", () => {
+      lsStore["trilok_sales_orders"] = JSON.stringify([
+        {
+          id: "so_1", soNumber: "SO101", company: "Acme Builders", contact: "Mr. Patel",
+          items: [{ product: "U Shape Drain 600", qty: 10, rate: 1200 }],
+          subtotal: 12000, discount: 0, gstPercent: 18, gstAmount: 2160,
+          grandTotal: 14160, paidAmount: 5000, status: "Approved",
+          assignedTo: "prashant", poNumber: "PO/2026/045",
+          createdDate: "2026-05-15", updatedDate: "2026-05-15",
+        },
+      ]);
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <SalesOrdersPage leads={[]} quotations={[]} salesTeam={salesTeam} productList={productList} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("SO101");
+      expect(container.textContent).toContain("Acme Builders");
+      expect(container.textContent).toContain("PO/2026/045");
+      expect(container.textContent).toContain("Prashant Sharma");
+    });
+  });
+
+  describe("Orders (R13)", () => {
+    it("renders empty-state without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(
+          <Orders leads={[]} payments={[]} salesOrders={[]} />,
+        )}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the heading + empty-state copy", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Orders leads={[]} payments={[]} salesOrders={[]} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Orders");
+      expect(container.textContent).toContain("No orders found");
+    });
+
+    it("renders the summary cards", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Orders leads={[]} payments={[]} salesOrders={[]} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Total Orders");
+      expect(container.textContent).toContain("Total Order Value");
+      expect(container.textContent).toContain("Advance Received");
+      expect(container.textContent).toContain("Pending Amount");
+    });
+
+    it("filters leads down to the canonical ORDER_STAGES", () => {
+      const leads = [
+        { id: "L1", company: "Acme Builders",   contact: "Mr. Patel",  stage: "Purchase Order",   value: 50000 },
+        { id: "L2", company: "Beta Constructs", contact: "Ms. Sharma", stage: "Order Confirmed",  value: 75000 },
+        // The next two should be filtered out — neither stage is in ORDER_STAGES.
+        { id: "L3", company: "Cosmic Civil",    contact: "Mr. Khan",   stage: "Qualification",    value: 25000 },
+        { id: "L4", company: "Delta Roads",     contact: "Mr. Singh",  stage: "Closed Lost",      value: 0 },
+      ];
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Orders leads={leads} payments={[]} salesOrders={[]} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Acme Builders");
+      expect(container.textContent).toContain("Beta Constructs");
+      expect(container.textContent).not.toContain("Cosmic Civil");
+      expect(container.textContent).not.toContain("Delta Roads");
+    });
+
+    it("shows the linked SO number in the table row", () => {
+      const leads = [
+        { id: "L1", company: "Acme Builders", contact: "Mr. Patel", stage: "Production", value: 100000 },
+      ];
+      const salesOrders = [
+        { id: "so_1", soNumber: "SO202", company: "Acme Builders", status: "Approved", grandTotal: 100000, poNumber: "PO/2026/099" },
+      ];
+      const { container } = render(
+        <ToastProvider>{withAuth(
+          <Orders leads={leads} payments={[]} salesOrders={salesOrders} />,
+        )}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("SO202");
     });
   });
 });

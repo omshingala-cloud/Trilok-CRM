@@ -138,6 +138,26 @@ export const OPP_STAGES = [
 ];
 export const OPP_STAGE_MAP = Object.fromEntries(OPP_STAGES.map(s => [s.name, s]));
 
+// Phase 4 R13 — Sales-order + Order constants promoted alongside the
+// SalesOrdersPage / Orders extraction. SO_STATUSES is rendered in both
+// the SalesOrdersPage status filter and the modal status picker;
+// SO_STATUS_COLOR is the derived name→colour map used in the table.
+// ORDER_STAGES is the canonical 5-stage list the Orders page uses to
+// filter leads down to confirmed orders.
+export const SEED_SALES_ORDERS = [];
+export const SO_STATUSES = [
+  { name: "Created", color: "#3b9eff" },
+  { name: "Approved", color: "#17a2b8" },
+  { name: "In Production", color: "#9b5de5" },
+  { name: "Ready to Dispatch", color: "#ff8c00" },
+  { name: "Dispatched", color: "#00c8e0" },
+  { name: "Delivered", color: "#00d97e" },
+  { name: "Invoiced", color: "#10e09a" },
+  { name: "Cancelled", color: "#ff4757" },
+];
+export const SO_STATUS_COLOR = Object.fromEntries(SO_STATUSES.map(s => [s.name, s.color]));
+export const ORDER_STAGES = ["Purchase Order", "Order Confirmed", "Production", "Delivery", "Payment Collected"];
+
 // ── Empty chart-data placeholders ─────────────────────────────────────────────
 // The Dashboard and Reports pages render charts even before the aggregation
 // pipeline is wired up. These empty arrays keep the chart components mounted

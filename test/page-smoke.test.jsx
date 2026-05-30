@@ -49,6 +49,9 @@ import { IndiaMartPanel } from "../src/components/shared/IndiaMartPanel.jsx";
 import { SalesTeamPage } from "../src/pages/SalesTeamPage.jsx";
 import { LoginPage } from "../src/pages/LoginPage.jsx";
 import { ContactsPage } from "../src/pages/ContactsPage.jsx";
+// R11 — Opportunities, Organizations.
+import { Opportunities } from "../src/pages/Opportunities.jsx";
+import { Organizations } from "../src/pages/Organizations.jsx";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -951,6 +954,83 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       );
       expect(container.textContent).toContain("Jane Doe");
       expect(container.textContent).toContain("Manager");
+    });
+  });
+
+  // ── R11 — Opportunities + Organizations ───────────────────────────────────
+  describe("Opportunities (R11)", () => {
+    const team = [
+      { id: "prashant", name: "Prashant", color: "#1a8cff", avatar: "PB" },
+      { id: "rahul",    name: "Rahul",    color: "#9b5de5", avatar: "RB" },
+    ];
+
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(<Opportunities leads={[]} salesTeam={team} />)}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the heading and the 4 KPI tiles", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<Opportunities leads={[]} salesTeam={team} />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Opportunities");
+      ["TOTAL PIPELINE", "WEIGHTED REVENUE", "WIN RATE", "AVG DEAL SIZE"]
+        .forEach(label => expect(container.textContent).toContain(label));
+    });
+
+    it("shows empty-state copy when no opportunities are stored", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<Opportunities leads={[]} salesTeam={team} />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("No opportunities yet");
+    });
+
+    it("renders a seeded opportunity row", () => {
+      lsStore["trilok_opportunities"] = JSON.stringify([{
+        id: "opp_1", name: "NHAI Box Culvert", company: "NHAI", contact: "Mr. Verma",
+        amount: 5000000, stage: "Qualification", probability: 10, weightedAmount: 500000,
+        assignedTo: "prashant", expectedClose: "2026-06-30", source: "direct",
+        createdDate: "2026-05-01", updatedDate: "2026-05-01",
+      }]);
+      const { container } = render(
+        <ToastProvider>{withAuth(<Opportunities leads={[]} salesTeam={team} />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("NHAI Box Culvert");
+      expect(container.textContent).toContain("Qualification");
+    });
+  });
+
+  describe("Organizations (R11)", () => {
+    const team = [
+      { id: "prashant", name: "Prashant", color: "#1a8cff", avatar: "PB", regions: ["surat"], states: ["gujarat"] },
+    ];
+
+    it("renders without crashing", () => {
+      expect(() => render(
+        <Organizations leads={[]} quotations={[]} payments={[]} salesTeam={team} />,
+      )).not.toThrow();
+    });
+
+    it("renders empty-state copy when there are no confirmed-stage leads", () => {
+      const { container } = render(
+        <Organizations leads={[]} quotations={[]} payments={[]} salesTeam={team} />,
+      );
+      expect(container.textContent).toContain("Organizations");
+      expect(container.textContent).toContain("No organizations found");
+    });
+
+    it("groups leads into an organization row by company name", () => {
+      const leads = [
+        { id: "L1", company: "Acme", contact: "Alice", phone: "+91 11", email: "a@x", customerType: "Government / Municipality", location: "Surat", assignedTo: "prashant", value: 100000, stage: "Order Confirmed", products: [{ product: "FT Flume", qty: 1 }] },
+        { id: "L2", company: "Acme", contact: "Alice", phone: "+91 11", email: "a@x", customerType: "Government / Municipality", location: "Surat", assignedTo: "prashant", value: 200000, stage: "Payment Collected", products: [{ product: "FT Flume", qty: 2 }] },
+      ];
+      const { container } = render(
+        <Organizations leads={leads} quotations={[]} payments={[]} salesTeam={team} />,
+      );
+      expect(container.textContent).toContain("Acme");
+      // Two leads on Acme rolled into one org row
+      expect(container.textContent).toContain("2 orders");
     });
   });
 });

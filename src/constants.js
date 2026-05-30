@@ -111,6 +111,11 @@ export const DEFAULT_TERMS = {
 // it lives in `src/data/*` and gets imported here instead.
 export const SEED_ACTIVITY_LOG = [];
 export const SEED_WEBFORMS = [];
+// Phase 4 R10 — moved here so ContactsPage / Organizations / RecycleBin
+// can read the same default without each file re-declaring an empty
+// literal. Same arrays the legacy monolith used inline.
+export const SEED_CONTACTS = [];
+export const SEED_ORGANIZATIONS = [];
 
 // ── Empty chart-data placeholders ─────────────────────────────────────────────
 // The Dashboard and Reports pages render charts even before the aggregation

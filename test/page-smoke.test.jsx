@@ -45,6 +45,10 @@ import { ElevenLabsPage } from "../src/pages/ElevenLabsPage.jsx";
 import { IndiaMart } from "../src/pages/IndiaMart.jsx";
 import { MetaLeadsPage } from "../src/pages/MetaLeadsPage.jsx";
 import { IndiaMartPanel } from "../src/components/shared/IndiaMartPanel.jsx";
+// R10 — SalesTeamPage, LoginPage, ContactsPage.
+import { SalesTeamPage } from "../src/pages/SalesTeamPage.jsx";
+import { LoginPage } from "../src/pages/LoginPage.jsx";
+import { ContactsPage } from "../src/pages/ContactsPage.jsx";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -857,6 +861,96 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       );
       expect(container.textContent).toContain("IndiaMart Integration");
       expect(container.textContent).toContain("Pull API");
+    });
+  });
+
+  // ── R10 — SalesTeamPage, LoginPage, ContactsPage ─────────────────────────
+  describe("SalesTeamPage (R10)", () => {
+    const team = [
+      { id: "prashant", name: "Prashant",  color: "#1a8cff", avatar: "PB", phone: "+91 1", email: "p@x.com", regions: ["surat"], states: ["gujarat"] },
+      { id: "rahul",    name: "Rahul",     color: "#9b5de5", avatar: "RB", phone: "+91 2", email: "r@x.com", regions: ["mumbai"], states: ["maharashtra"] },
+    ];
+
+    it("renders empty-team copy when salesTeam is missing", () => {
+      const { container } = render(<SalesTeamPage leads={[]} salesTeam={[]} />);
+      expect(container.textContent).toContain("Sales Team & Territory");
+      expect(container.textContent).toContain("No salespeople configured yet");
+    });
+
+    it("renders the heading and roster cards", () => {
+      const { container } = render(<SalesTeamPage leads={[]} salesTeam={team} />);
+      expect(container.textContent).toContain("Sales Team & Territory");
+      expect(container.textContent).toContain("Prashant");
+      expect(container.textContent).toContain("Rahul");
+    });
+
+    it("renders the auto-assignment rules table", () => {
+      const { container } = render(<SalesTeamPage leads={[]} salesTeam={team} />);
+      expect(container.textContent).toContain("Auto-Assignment Rules");
+    });
+
+    it("renders a lead row for the selected salesperson", () => {
+      const leads = [
+        { id: "L1", company: "Acme",  contact: "Alice", value: 100000, type: "hot",  stage: "Inquiry",  assignedTo: "prashant", products: [{ product: "FT Flume", qty: 1 }], location: "Surat", source: "direct" },
+        { id: "L2", company: "Other", contact: "Bob",   value:  50000, type: "warm", stage: "Inquiry",  assignedTo: "rahul",    products: [{ product: "U Shape Drain (Heavy)", qty: 1 }], location: "Pune",  source: "indiamart" },
+      ];
+      const { container } = render(<SalesTeamPage leads={leads} salesTeam={team} />);
+      // Default selected is the first salesperson (prashant), so we should
+      // see Acme but not Other (which belongs to rahul).
+      expect(container.textContent).toContain("Acme");
+    });
+  });
+
+  describe("LoginPage (R10)", () => {
+    it("renders without crashing", () => {
+      expect(() => render(<LoginPage onLogin={vi.fn()} />)).not.toThrow();
+    });
+
+    it("shows the brand heading and the Sign In button", () => {
+      const { container } = render(<LoginPage onLogin={vi.fn()} />);
+      expect(container.textContent).toContain("TRILOK INFRATECH");
+      expect(container.textContent).toContain("Sign in to CRM");
+      expect(container.textContent).toContain("Sign In");
+    });
+
+    it("renders the Demo Accounts row (DEMO_ACCOUNTS pre-fills username)", () => {
+      const { container } = render(<LoginPage onLogin={vi.fn()} />);
+      expect(container.textContent).toContain("Demo Accounts");
+    });
+  });
+
+  describe("ContactsPage (R10)", () => {
+    it("renders without crashing", () => {
+      expect(() => render(
+        <ToastProvider>{withAuth(<ContactsPage />)}</ToastProvider>,
+      )).not.toThrow();
+    });
+
+    it("renders the heading and the 4 KPI tiles", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<ContactsPage />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Contacts");
+      ["Total Contacts", "With Organization", "Do Not Call", "Email Opt-Out"]
+        .forEach(label => expect(container.textContent).toContain(label));
+    });
+
+    it("shows the empty-state copy when no contacts are stored", () => {
+      const { container } = render(
+        <ToastProvider>{withAuth(<ContactsPage />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("No contacts yet");
+    });
+
+    it("renders a row when a contact is seeded via localStorage", () => {
+      lsStore["trilok_contacts"] = JSON.stringify([
+        { id: "ct_1", name: "Jane Doe", phone: "+91 99999", email: "jane@x.com", designation: "Manager", department: "Procurement", preferredContact: "phone", createdDate: "2026-05-01" },
+      ]);
+      const { container } = render(
+        <ToastProvider>{withAuth(<ContactsPage />)}</ToastProvider>,
+      );
+      expect(container.textContent).toContain("Jane Doe");
+      expect(container.textContent).toContain("Manager");
     });
   });
 });

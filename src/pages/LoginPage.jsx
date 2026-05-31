@@ -24,7 +24,7 @@ import {
   LS_KEYS, MAX_LOGIN_ATTEMPTS, LOCKOUT_DURATION_MS, DEFAULT_COMPANY_PROFILE,
 } from '../constants.js';
 import { lsGet, lsSet } from '../utils/storage.js';
-import { hashPasswordSync, DEMO_ACCOUNTS, DEFAULT_USERS } from '../utils/auth.ts';
+import { hashPasswordSync, DEFAULT_USERS } from '../utils/auth.ts';
 import { apiLogin } from '../utils/api.js';
 import { Card, Btn, Input } from '../components/ui/primitives.jsx';
 
@@ -166,16 +166,6 @@ export const LoginPage = ({ onLogin }) => {
           <Btn onClick={handleLogin} disabled={isAuthenticating} style={{ width: '100%', justifyContent: 'center', marginTop: 4, opacity: isAuthenticating ? 0.6 : 1, cursor: isAuthenticating ? 'not-allowed' : 'pointer' }}>
             <Lock size={14} /> {isAuthenticating ? 'Signing in...' : 'Sign In'}
           </Btn>
-        </div>
-        <div style={{ marginTop: 20, padding: '14px 16px', background: T.surface, borderRadius: 8, border: `1px solid ${T.border}` }}>
-          <p style={{ color: T.muted, fontSize: 11, margin: '0 0 8px', fontWeight: 600 }}>Demo Accounts:</p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
-            {DEMO_ACCOUNTS.map(name => (
-              <p key={name} style={{ color: T.accent, fontSize: 10, margin: 0, cursor: 'pointer', fontWeight: 600 }} onClick={() => setUsername(name)}>
-                {name}
-              </p>
-            ))}
-          </div>
         </div>
       </Card>
     </div>

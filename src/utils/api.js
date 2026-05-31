@@ -109,11 +109,29 @@ const request = async (path, { method = 'GET', body, signal } = {}) => {
     if (!res.ok) {
       // Auto-clear token on 401 so the app falls back to the login screen.
       if (res.status === 401) clearToken();
+      // Flatten the backend Zod `flatten()` error tree into a readable
+      // suffix so toasts surface WHICH field is wrong, not just
+      // "Invalid request body". The errorHandler middleware only
+      // includes `details` on 4xx responses, never 5xx.
+      const baseMessage = data?.error || data?.message || `Request failed (${res.status})`;
+      const fieldErrors = data?.details?.fieldErrors;
+      let suffix = '';
+      if (fieldErrors && typeof fieldErrors === 'object') {
+        const parts = Object.entries(fieldErrors)
+          .filter(([, msgs]) => Array.isArray(msgs) && msgs.length > 0)
+          .map(([field, msgs]) => `${field}: ${msgs.join(', ')}`);
+        if (parts.length > 0) suffix = ` — ${parts.join('; ')}`;
+      }
+      // Some routes return top-level form errors (non-field) too.
+      const formErrors = data?.details?.formErrors;
+      if (Array.isArray(formErrors) && formErrors.length > 0) {
+        suffix += ` (${formErrors.join('; ')})`;
+      }
       return {
         ok: false,
         status: res.status,
         data: null,
-        error: data?.error || data?.message || `Request failed (${res.status})`,
+        error: `${baseMessage}${suffix}`,
       };
     }
 

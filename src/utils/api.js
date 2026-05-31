@@ -274,6 +274,23 @@ const pick = (obj, keys) => {
   return out;
 };
 
+/**
+ * Trim every string-valued property of an object (shallow). Defends against
+ * a class of "Invalid request body — email: Invalid email address" failures
+ * caused by users (or copy-paste) leaving trailing whitespace in form inputs.
+ * The backend Zod schemas validate emails strictly (`z.string().email()`),
+ * so an email like "user@x.com " is rejected before the server ever sees the
+ * real value.
+ */
+const trimStrings = (obj) => {
+  const out = {};
+  for (const k in obj) {
+    const v = obj[k];
+    out[k] = typeof v === 'string' ? v.trim() : v;
+  }
+  return out;
+};
+
 // Backend Lead model columns (now includes id — see header above).
 const LEAD_FIELDS = [
   'id',
@@ -282,21 +299,21 @@ const LEAD_FIELDS = [
   'source', 'assignedTo', 'createdDate', 'quotationSentDate',
 ];
 const sanitizeLead = (lead) => {
-  const out = pick(lead, LEAD_FIELDS);
+  const out = trimStrings(pick(lead, LEAD_FIELDS));
   // `value` must be numeric; some flows store strings.
   if (out.value !== undefined) out.value = Number(out.value) || 0;
   // Reshape products[] to match the LeadProduct schema (product + qty only).
   if (Array.isArray(lead?.products)) {
     out.products = lead.products
       .filter(p => p && p.product)
-      .map(p => ({ product: String(p.product), qty: Number(p.qty) || 0 }));
+      .map(p => ({ product: String(p.product).trim(), qty: Number(p.qty) || 0 }));
   }
   return out;
 };
 
 // Backend Task model columns.
 const TASK_FIELDS = ['id', 'title', 'dueDate', 'priority', 'done', 'company', 'description'];
-const sanitizeTask = (task) => pick(task, TASK_FIELDS);
+const sanitizeTask = (task) => trimStrings(pick(task, TASK_FIELDS));
 
 // Backend Dispatch model columns. `leadId` is now a UUID string (was Int
 // before Phase 3); the Number(...) coercion would corrupt it now, so it's
@@ -306,7 +323,7 @@ const DISPATCH_FIELDS = [
   'driverName', 'driverPhone', 'challanNo', 'notes',
 ];
 const sanitizeDispatch = (d) => {
-  const out = pick(d, DISPATCH_FIELDS);
+  const out = trimStrings(pick(d, DISPATCH_FIELDS));
   if (out.qty !== undefined) out.qty = Number(out.qty) || 0;
   return out;
 };
@@ -321,7 +338,7 @@ const QUOTATION_FIELDS = [
 ];
 const QUOTATION_ITEM_FIELDS = ['product', 'unit', 'size', 'qty', 'rate', 'amount'];
 const sanitizeQuotation = (q) => {
-  const out = pick(q, QUOTATION_FIELDS);
+  const out = trimStrings(pick(q, QUOTATION_FIELDS));
   // Ensure numeric fields are numbers.
   if (out.subtotal !== undefined) out.subtotal = Number(out.subtotal) || 0;
   if (out.gstPercent !== undefined) out.gstPercent = Number(out.gstPercent) || 18;
@@ -332,7 +349,7 @@ const sanitizeQuotation = (q) => {
     out.items = q.items
       .filter(it => it && it.product)
       .map(it => {
-        const item = pick(it, QUOTATION_ITEM_FIELDS);
+        const item = trimStrings(pick(it, QUOTATION_ITEM_FIELDS));
         item.qty = Number(item.qty) || 0;
         item.rate = Number(item.rate) || 0;
         item.amount = Number(item.amount) || (item.qty * item.rate);
@@ -345,7 +362,7 @@ const sanitizeQuotation = (q) => {
 // Payment uses a string id (like quotations).
 const PAYMENT_FIELDS = ['id', 'company', 'amount', 'type', 'status', 'date', 'dueDate'];
 const sanitizePayment = (p) => {
-  const out = pick(p, PAYMENT_FIELDS);
+  const out = trimStrings(pick(p, PAYMENT_FIELDS));
   if (out.amount !== undefined) out.amount = Number(out.amount) || 0;
   return out;
 };

@@ -39,7 +39,19 @@ export function errorHandler(
     );
   }
 
-  res.status(status).json({ success: false, error: publicMessage });
+  // Include validation `details` for 4xx errors (Zod field-error trees,
+  // route-level "invalid id" payloads, etc.) so the client can show the
+  // user which field is wrong instead of a generic "Invalid request body."
+  // Held back from 5xx responses because those details may reveal Prisma
+  // internals or other implementation hints attackers could enumerate.
+  const body: { success: false; error: string; details?: unknown } = {
+    success: false,
+    error: publicMessage,
+  };
+  if (status >= 400 && status < 500 && err.details !== undefined) {
+    body.details = err.details;
+  }
+  res.status(status).json(body);
 }
 
 /**

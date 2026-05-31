@@ -249,33 +249,63 @@ export const Leads = ({
 
   const fc = (k, v) => setConvertForm(p => ({ ...p, [k]: v }));
 
-  const save = () => {
-    if (!canEdit("leads")) return;
+  const save = async () => {
+    if (!canEdit("leads")) {
+      toast?.showToast("You don't have permission to save leads", "error");
+      return;
+    }
+    // Hard requirement — company is the only NOT NULL field on the backend
+    // Lead schema. Catching it here gives the user a clear error instead of
+    // a silent 400 from Zod that the previous fire-and-forget save() hid.
+    if (!form.company?.trim()) {
+      toast?.showToast("Company is required", "error");
+      return;
+    }
+    // Email — backend accepts a valid email OR an empty string. A garbage
+    // value like "foo" trips Zod and the POST silently rolls back. Catch
+    // it here so the user knows what's wrong.
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      toast?.showToast("Email looks invalid — leave blank or use a real address", "error");
+      return;
+    }
+
     const assignedTo = form.assignedTo || assignSalesperson(salesTeam, form.location || "");
     const products = form.products || [];
     const primary = products[0] || { product: "", qty: 0 };
     const normalized = { ...form, assignedTo, products, product: primary.product, qty: getTotalQty({ products }) };
-    if (selected) {
-      const changes = {};
-      Object.keys(form).forEach(k => { if (form[k] !== selected[k]) changes[k] = { old: selected[k], new: form[k] }; });
-      const updated = { ...normalized };
-      if (form.stage === "Quotation Sent" && selected.stage !== "Quotation Sent" && !form.quotationSentDate) {
-        updated.quotationSentDate = new Date().toISOString().slice(0, 10);
+
+    try {
+      if (selected) {
+        const changes = {};
+        Object.keys(form).forEach(k => { if (form[k] !== selected[k]) changes[k] = { old: selected[k], new: form[k] }; });
+        const updated = { ...normalized };
+        if (form.stage === "Quotation Sent" && selected.stage !== "Quotation Sent" && !form.quotationSentDate) {
+          updated.quotationSentDate = new Date().toISOString().slice(0, 10);
+        }
+        await updateLead({ ...selected, ...updated });
+        auditLog(currentUser, "update", "lead", selected.id, { company: selected.company, changes });
+        toast?.showToast(`Lead "${selected.company}" updated`, "success");
+      } else {
+        // Phase 3 — UUID id (was Date.now() that overflowed Postgres INT4).
+        // The client-generated UUID is now the canonical id end-to-end;
+        // backend honours it, no temp-id reconciliation needed.
+        const newId = crypto.randomUUID();
+        const today = new Date().toISOString().slice(0, 10);
+        const newLead = { ...normalized, id: newId, lastContact: today, createdDate: today };
+        if (form.stage === "Quotation Sent") newLead.quotationSentDate = today;
+        await createLead(newLead);
+        auditLog(currentUser, "create", "lead", newId, { company: form.company, product: primary.product });
+        toast?.showToast(`Lead "${form.company}" created`, "success");
       }
-      void updateLead({ ...selected, ...updated });
-      auditLog(currentUser, "update", "lead", selected.id, { company: selected.company, changes });
-    } else {
-      // Phase 3 — UUID id (was Date.now() that overflowed Postgres INT4).
-      // The client-generated UUID is now the canonical id end-to-end;
-      // backend honours it, no temp-id reconciliation needed.
-      const newId = crypto.randomUUID();
-      const today = new Date().toISOString().slice(0, 10);
-      const newLead = { ...normalized, id: newId, lastContact: today, createdDate: today };
-      if (form.stage === "Quotation Sent") newLead.quotationSentDate = today;
-      void createLead(newLead);
-      auditLog(currentUser, "create", "lead", newId, { company: form.company, product: primary.product });
+      setShowModal(false);
+    } catch (err) {
+      // The fire-and-forget save() used to swallow this entirely — a 400
+      // from the backend would silently roll back the optimistic insert
+      // and the user would never know why "leads aren't saving."
+      const message = err?.message || "Failed to save lead";
+      toast?.showToast(message, "error");
+      // Modal stays open so the user can correct + retry.
     }
-    setShowModal(false);
   };
   const del = (id) => {
     if (!canEdit("leads")) return;

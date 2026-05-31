@@ -65,6 +65,8 @@ import { Leads } from "../src/pages/Leads.jsx";
 // R16 — workflow engine + audit helpers.
 import { executeWorkflows } from "../src/utils/workflow-engine.js";
 import { addAuditEntry } from "../src/utils/audit.js";
+// R17 — auth bootstrap (the monolith is gone; the file's gone too).
+import { initAuth } from "../src/utils/init-auth.js";
 
 // ── Global mocks ────────────────────────────────────────────────────────────
 // jsdom doesn't ship ResizeObserver, which Recharts needs for the
@@ -1466,6 +1468,71 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       executeWorkflows("lead.created", { company: "Acme" }, toast);
       expect(toast).not.toHaveBeenCalled();
       expect(lsStore["trilok_workflow_log"]).toBeUndefined();
+    });
+  });
+
+  describe("initAuth (R17)", () => {
+    it("seeds users + permissions + auditLog when localStorage is empty", () => {
+      // Sanity: store is empty before the call.
+      expect(lsStore["trilok_users"]).toBeUndefined();
+      expect(lsStore["trilok_permissions"]).toBeUndefined();
+      expect(lsStore["trilok_audit_log"]).toBeUndefined();
+
+      initAuth();
+
+      const users = JSON.parse(lsStore["trilok_users"]);
+      const perms = JSON.parse(lsStore["trilok_permissions"]);
+      const audit = JSON.parse(lsStore["trilok_audit_log"]);
+      expect(Array.isArray(users)).toBe(true);
+      expect(users.length).toBeGreaterThan(0);
+      expect(perms.admin).toBeDefined();
+      expect(audit).toEqual([]);
+    });
+
+    it("is idempotent — calling twice doesn't duplicate seeds", () => {
+      initAuth();
+      const firstUsers = lsStore["trilok_users"];
+      const firstPerms = lsStore["trilok_permissions"];
+      initAuth();
+      // Same shape; idempotent calls don't reseed already-present keys.
+      expect(JSON.parse(lsStore["trilok_users"]).length).toBe(JSON.parse(firstUsers).length);
+      expect(lsStore["trilok_permissions"]).toBe(firstPerms);
+    });
+
+    it("seeds opportunities + sales-orders + soCounter on first run", () => {
+      initAuth();
+      const opps = JSON.parse(lsStore["trilok_opportunities"]);
+      expect(Array.isArray(opps)).toBe(true);
+      expect(opps.length).toBe(10);
+      expect(opps[0]).toMatchObject({ id: "opp_1", stage: "Negotiation" });
+      const so = JSON.parse(lsStore["trilok_sales_orders"]);
+      expect(so).toEqual([]);
+      expect(JSON.parse(lsStore["trilok_so_counter"])).toBe(100);
+    });
+
+    it("migrates 'usermanagement' page id to 'settings' in saved permissions", () => {
+      lsStore["trilok_permissions"] = JSON.stringify({
+        admin: { viewPages: ["dashboard", "usermanagement"], editPages: ["usermanagement"], canExport: true },
+      });
+      initAuth();
+      const perms = JSON.parse(lsStore["trilok_permissions"]);
+      expect(perms.admin.viewPages).toContain("settings");
+      expect(perms.admin.viewPages).not.toContain("usermanagement");
+      expect(perms.admin.editPages).toContain("settings");
+      expect(perms.admin.editPages).not.toContain("usermanagement");
+    });
+
+    it("renames legacy lead stages in the trilok_leads cache", () => {
+      lsStore["trilok_leads"] = JSON.stringify([
+        { id: "L1", company: "Acme", stage: "Inquiry / Lead" },
+        { id: "L2", company: "Beta", stage: "Site Visit" },
+        { id: "L3", company: "Gamma", stage: "Negotiation" },
+      ]);
+      initAuth();
+      const leads = JSON.parse(lsStore["trilok_leads"]);
+      expect(leads[0].stage).toBe("Inquiry");
+      expect(leads[1].stage).toBe("Planning Site Visit");
+      expect(leads[2].stage).toBe("Under Discussion");
     });
   });
 });

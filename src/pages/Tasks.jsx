@@ -53,11 +53,38 @@ export const Tasks = ({ tasks, createTask, updateTask, removeTask }) => {
   const done = applyFilters(allDone);
 
   // Mutations go through React Query (see useEntityQuery). Each call is
-  // optimistic — the cache updates immediately, the backend round-trip
-  // runs in the background, and onError rolls back if the request fails.
-  const markDone = (t) => { void updateTask({ ...t, done: true }); auditLog(currentUser, 'mark_done', 'task', t.id, { title: t.title, company: t.company }); };
-  const markPending = (t) => { void updateTask({ ...t, done: false }); auditLog(currentUser, 'mark_pending', 'task', t.id, { title: t.title }); };
-  const delTask = (t) => { auditLog(currentUser, 'delete', 'task', t.id, { title: t.title }); void removeTask(t.id); };
+  // optimistic — the cache updates immediately and the backend round-trip
+  // runs in the background. We await the mutation so a backend rejection
+  // surfaces as a toast instead of silently rolling back the cache
+  // (matches the save-flow audit from PR #28).
+  const markDone = async (t) => {
+    if (!editable) { toast?.showToast('You do not have permission to edit tasks', 'error'); return; }
+    try {
+      await updateTask({ ...t, done: true });
+      auditLog(currentUser, 'mark_done', 'task', t.id, { title: t.title, company: t.company });
+    } catch (err) {
+      toast?.showToast(err?.message || 'Failed to mark task as done', 'error');
+    }
+  };
+  const markPending = async (t) => {
+    if (!editable) { toast?.showToast('You do not have permission to edit tasks', 'error'); return; }
+    try {
+      await updateTask({ ...t, done: false });
+      auditLog(currentUser, 'mark_pending', 'task', t.id, { title: t.title });
+    } catch (err) {
+      toast?.showToast(err?.message || 'Failed to mark task as pending', 'error');
+    }
+  };
+  const delTask = async (t) => {
+    if (!editable) { toast?.showToast('You do not have permission to delete tasks', 'error'); return; }
+    try {
+      await removeTask(t.id);
+      auditLog(currentUser, 'delete', 'task', t.id, { title: t.title });
+      toast?.showToast('Task deleted', 'success');
+    } catch (err) {
+      toast?.showToast(err?.message || 'Failed to delete task', 'error');
+    }
+  };
 
   const openAddTask = () => { setEditingTask(null); setForm({ priority: 'medium' }); setShowModal(true); };
   const openEditTask = (t) => { setEditingTask(t); setForm({ title: t.title, company: t.company, dueDate: t.dueDate, priority: t.priority }); setShowModal(true); };

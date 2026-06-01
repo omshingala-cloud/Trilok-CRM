@@ -113,23 +113,34 @@ export const IndiaMart = ({ /* leads — unused; preserved for parity */ createL
     imQueryId: im.UNIQUE_QUERY_ID,
   });
 
-  const importSelected = () => {
+  const importSelected = async () => {
+    if (!createLead) return;
     const toImport = staged.filter(l => selected.has(l.UNIQUE_QUERY_ID));
     const converted = toImport.map(convertLead);
-    // Bulk insert: fire N optimistic creates in parallel (see useEntityQuery).
-    converted.forEach(l => { void createLead?.(l); });
-    setImported(prev => [...prev, ...toImport.map(l => l.UNIQUE_QUERY_ID)]);
-    setStaged(prev => prev.filter(l => !selected.has(l.UNIQUE_QUERY_ID)));
+    const results = await Promise.allSettled(converted.map(l => createLead(l)));
+    const okIds = toImport
+      .filter((_, i) => results[i].status === 'fulfilled')
+      .map(l => l.UNIQUE_QUERY_ID);
+    const failed = results.length - okIds.length;
+    setImported(prev => [...prev, ...okIds]);
+    setStaged(prev => prev.filter(l => !okIds.includes(l.UNIQUE_QUERY_ID)));
     setSelected(new Set());
-    addLog(`✅ Imported ${converted.length} leads into CRM`, 'success');
+    if (failed === 0) addLog(`✅ Imported ${okIds.length} leads into CRM`, 'success');
+    else addLog(`⚠️ Imported ${okIds.length} of ${results.length}; ${failed} failed`, okIds.length > 0 ? 'info' : 'error');
   };
 
-  const importAll = () => {
+  const importAll = async () => {
+    if (!createLead) return;
     const converted = staged.map(convertLead);
-    converted.forEach(l => { void createLead?.(l); });
-    setImported(prev => [...prev, ...staged.map(l => l.UNIQUE_QUERY_ID)]);
-    addLog(`✅ Auto-imported all ${converted.length} IndiaMart leads`, 'success');
-    setStaged([]);
+    const results = await Promise.allSettled(converted.map(l => createLead(l)));
+    const okIds = staged
+      .filter((_, i) => results[i].status === 'fulfilled')
+      .map(l => l.UNIQUE_QUERY_ID);
+    const failed = results.length - okIds.length;
+    setImported(prev => [...prev, ...okIds]);
+    setStaged(prev => prev.filter(l => !okIds.includes(l.UNIQUE_QUERY_ID)));
+    if (failed === 0) addLog(`✅ Auto-imported all ${okIds.length} IndiaMart leads`, 'success');
+    else addLog(`⚠️ Imported ${okIds.length} of ${results.length}; ${failed} failed`, okIds.length > 0 ? 'info' : 'error');
   };
 
   const toggleSelect = (id) => setSelected(prev => {
@@ -438,7 +449,17 @@ export const IndiaMart = ({ /* leads — unused; preserved for parity */ createL
                       )}
                       <p style={{ color: T.muted, fontSize: 10, margin: '5px 0 0', fontFamily: 'Space Mono, monospace' }}>{im.UNIQUE_QUERY_ID}</p>
                     </div>
-                    <button onClick={() => { const c = convertLead(im); void createLead?.(c); setImported(p => [...p, im.UNIQUE_QUERY_ID]); setStaged(s => s.filter(x => x.UNIQUE_QUERY_ID !== im.UNIQUE_QUERY_ID)); addLog(`✅ Imported: ${im.SENDER_COMPANY || im.SENDER_NAME}`, 'success'); }}
+                    <button onClick={async () => {
+                      if (!createLead) return;
+                      try {
+                        await createLead(convertLead(im));
+                        setImported(p => [...p, im.UNIQUE_QUERY_ID]);
+                        setStaged(s => s.filter(x => x.UNIQUE_QUERY_ID !== im.UNIQUE_QUERY_ID));
+                        addLog(`✅ Imported: ${im.SENDER_COMPANY || im.SENDER_NAME}`, 'success');
+                      } catch (err) {
+                        addLog(`❌ Import failed for ${im.SENDER_COMPANY || im.SENDER_NAME}: ${err?.message || 'unknown error'}`, 'error');
+                      }
+                    }}
                       style={{ background: T.accentDim, border: `1px solid ${T.accent}40`, borderRadius: 7, padding: '6px 12px', cursor: 'pointer', color: T.accent, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 5 }}>
                       <UserPlus size={12} /> Import
                     </button>

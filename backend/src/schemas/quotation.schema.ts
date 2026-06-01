@@ -21,7 +21,10 @@ const quotationItemSchema = z.object({
   amount:  z.coerce.number().nonnegative().optional(),
 });
 
-const ALLOWED_STATUSES = ['Pending', 'Sent', 'Accepted', 'Rejected', 'Expired'] as const;
+// Frontend uses "Under Review" and "Negotiating" as workflow states between
+// Pending and Accepted/Rejected. Both are kept here so existing quotations
+// (and the Quotations.jsx status picker) round-trip without Zod rejecting them.
+const ALLOWED_STATUSES = ['Pending', 'Under Review', 'Negotiating', 'Sent', 'Accepted', 'Rejected', 'Expired'] as const;
 
 export const quotationUpsertSchema = z.object({
   id:              z.string().min(1).max(64).optional(),

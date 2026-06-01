@@ -23,6 +23,7 @@ import { T, S } from '../theme.js';
 import { MODAL_Z_INDEX } from '../constants.js';
 import { Card, Btn, Input, StageDot } from '../components/ui/primitives.jsx';
 import { useAuth } from '../contexts/AuthContext.js';
+import { useToast } from '../contexts/ToastContext.jsx';
 import { downloadCSV } from '../utils/csv.ts';
 import { PRODUCTS } from '../data/products-catalog.js';
 import {
@@ -32,6 +33,7 @@ import {
 
 export const DispatchTracking = ({ leads, dispatches, createDispatch, removeDispatch }) => {
   const { currentUser, auditLog, canEdit, canExport } = useAuth();
+  const toast = useToast();
   const [search, setSearch] = useState('');
   const [filterStage, setFilterStage] = useState('all');
   const [filterDProduct, setFilterDProduct] = useState('all');
@@ -76,25 +78,40 @@ export const DispatchTracking = ({ leads, dispatches, createDispatch, removeDisp
     setShowDispatchModal(true);
   };
 
-  const saveDispatch = () => {
-    if (!canEdit('dispatch')) return;
-    if (!dispatchForm.qty || !dispatchForm.transporter || !dispatchForm.vehicleNo) return;
+  const saveDispatch = async () => {
+    if (!canEdit('dispatch')) { toast?.showToast('You do not have permission to record dispatches', 'error'); return; }
+    if (!dispatchForm.qty) { toast?.showToast('Quantity is required', 'error'); return; }
+    if (!dispatchForm.transporter) { toast?.showToast('Transporter is required', 'error'); return; }
+    if (!dispatchForm.vehicleNo) { toast?.showToast('Vehicle number is required', 'error'); return; }
     const remaining = getRemaining(selectedOrder);
-    if (+dispatchForm.qty > remaining) return;
+    if (+dispatchForm.qty > remaining) {
+      toast?.showToast(`Quantity exceeds remaining (${remaining} ${getUnit(selectedOrder)})`, 'error');
+      return;
+    }
     // Client-generated UUID (Phase 3) — canonical id at creation, no
     // temp-id reconciliation dance. Optimistic UI shows the row before
     // the POST returns.
     const newId = crypto.randomUUID();
-    void createDispatch({ ...dispatchForm, id: newId, qty: +dispatchForm.qty });
-    auditLog(currentUser, 'create', 'dispatch', newId, { company: selectedOrder?.company, challanNo: dispatchForm.challanNo, qty: +dispatchForm.qty, transporter: dispatchForm.transporter, vehicleNo: dispatchForm.vehicleNo });
-    setShowDispatchModal(false);
+    try {
+      await createDispatch({ ...dispatchForm, id: newId, qty: +dispatchForm.qty });
+      auditLog(currentUser, 'create', 'dispatch', newId, { company: selectedOrder?.company, challanNo: dispatchForm.challanNo, qty: +dispatchForm.qty, transporter: dispatchForm.transporter, vehicleNo: dispatchForm.vehicleNo });
+      toast?.showToast('Dispatch recorded', 'success');
+      setShowDispatchModal(false);
+    } catch (err) {
+      toast?.showToast(err?.message || 'Failed to record dispatch', 'error');
+    }
   };
 
-  const deleteDispatch = (id) => {
+  const deleteDispatch = async (id) => {
     if (!canEdit('dispatch')) return;
     const disp = dispatches.find(d => d.id === id);
     auditLog(currentUser, 'delete', 'dispatch', id, { challanNo: disp?.challanNo, qty: disp?.qty });
-    void removeDispatch(id);
+    try {
+      await removeDispatch(id);
+      toast?.showToast('Dispatch deleted', 'success');
+    } catch (err) {
+      toast?.showToast(err?.message || 'Failed to delete dispatch', 'error');
+    }
   };
 
   const df = (k, v) => setDispatchForm(p => ({ ...p, [k]: v }));

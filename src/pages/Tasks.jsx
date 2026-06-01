@@ -26,9 +26,11 @@ import { T, S } from '../theme.js';
 import { MODAL_Z_INDEX } from '../constants.js';
 import { Card, Btn, Input, Select } from '../components/ui/primitives.jsx';
 import { useAuth } from '../contexts/AuthContext.js';
+import { useToast } from '../contexts/ToastContext.jsx';
 
 export const Tasks = ({ tasks, createTask, updateTask, removeTask }) => {
   const { currentUser, auditLog, canEdit } = useAuth();
+  const toast = useToast();
   const [showModal, setShowModal] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [form, setForm] = useState({});
@@ -60,19 +62,27 @@ export const Tasks = ({ tasks, createTask, updateTask, removeTask }) => {
   const openAddTask = () => { setEditingTask(null); setForm({ priority: 'medium' }); setShowModal(true); };
   const openEditTask = (t) => { setEditingTask(t); setForm({ title: t.title, company: t.company, dueDate: t.dueDate, priority: t.priority }); setShowModal(true); };
 
-  const saveTask = () => {
-    if (editingTask) {
-      const changes = {};
-      Object.keys(form).forEach(k => { if (form[k] !== editingTask[k]) changes[k] = { old: editingTask[k], new: form[k] }; });
-      void updateTask({ ...editingTask, ...form });
-      auditLog(currentUser, 'update', 'task', editingTask.id, { title: form.title, changes });
-    } else {
-      // Phase 3 — UUID id, same rationale as lead/dispatch creates.
-      const newId = crypto.randomUUID();
-      void createTask({ ...form, id: newId, done: false });
-      auditLog(currentUser, 'create', 'task', newId, { title: form.title, company: form.company });
+  const saveTask = async () => {
+    if (!editable) { toast?.showToast('You do not have permission to edit tasks', 'error'); return; }
+    if (!form.title?.trim()) { toast?.showToast('Task description is required', 'error'); return; }
+    if (!form.dueDate) { toast?.showToast('Due date is required', 'error'); return; }
+    try {
+      if (editingTask) {
+        const changes = {};
+        Object.keys(form).forEach(k => { if (form[k] !== editingTask[k]) changes[k] = { old: editingTask[k], new: form[k] }; });
+        await updateTask({ ...editingTask, ...form });
+        auditLog(currentUser, 'update', 'task', editingTask.id, { title: form.title, changes });
+        toast?.showToast(`Task updated`, 'success');
+      } else {
+        const newId = crypto.randomUUID();
+        await createTask({ ...form, id: newId, done: false });
+        auditLog(currentUser, 'create', 'task', newId, { title: form.title, company: form.company });
+        toast?.showToast(`Task created`, 'success');
+      }
+      setShowModal(false); setForm({}); setEditingTask(null);
+    } catch (err) {
+      toast?.showToast(err?.message || 'Failed to save task', 'error');
     }
-    setShowModal(false); setForm({}); setEditingTask(null);
   };
 
   return (

@@ -14,7 +14,7 @@ import { useState, useEffect, useCallback } from "react";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary.jsx";
 import { lsGet, lsSet } from "./utils/storage.js";
 import { hashPasswordSync, DEFAULT_USERS } from "./utils/auth.js";
-import { clearToken, getToken } from "./utils/api.js";
+import { apiChangePassword, clearToken, getToken } from "./utils/api.js";
 import {
   LS_KEYS, SESSION_TIMEOUT_MS, DEFAULT_PERMISSIONS,
 } from "./constants.js";
@@ -89,12 +89,27 @@ export default function App() {
     clearToken(); // Invalidate backend JWT
   }, [currentUser]);
 
-  const changePassword = useCallback((oldPw, newPw) => {
+  const changePassword = useCallback(async (oldPw, newPw) => {
+    // Local pre-flight checks first so we don't burn a backend call on a
+    // typo or a length violation. These mirror the backend's requirements.
     const users = lsGet(LS_KEYS.users, DEFAULT_USERS);
     const user = users.find((u) => u.username === currentUser.username);
     const oldHash = hashPasswordSync(oldPw);
     if (!user || user.passwordHash !== oldHash) return { error: "Current password is incorrect" };
     if (newPw.length < 8) return { error: "New password must be at least 8 characters" };
+
+    // Backend is the source of truth — push the change first. If the
+    // backend has a token and accepts the change, we mirror the new hash
+    // into local storage so offline login keeps working. If the backend
+    // rejects (e.g. JWT expired, rate-limited), we surface that error
+    // and leave the local hash untouched so the two stay in sync.
+    if (getToken()) {
+      const res = await apiChangePassword(oldPw, newPw);
+      if (!res.ok) {
+        return { error: res.error || "Failed to change password on server" };
+      }
+    }
+
     const newHash = hashPasswordSync(newPw);
     const updated = users.map((u) => u.username === currentUser.username ? { ...u, passwordHash: newHash, password: undefined } : u);
     lsSet(LS_KEYS.users, updated);

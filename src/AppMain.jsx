@@ -209,10 +209,18 @@ export function AppMain() {
         const [productsRes, salesTeamRes] = results;
 
         if (productsRes.status === "fulfilled" && productsRes.value.ok) {
-          lsSet(LS_KEYS.products, productsRes.value.data || []);
+          const next = productsRes.value.data || [];
+          lsSet(LS_KEYS.products, next);
+          // Update the in-memory runtime binding too — every page that
+          // renders `productList={PRODUCT_LIST}` reads the live ESM
+          // binding, so the setter is what makes other tabs' edits
+          // appear without a page reload.
+          setProductList(next.map(p => Array.isArray(p) ? { name: p[0], category: p[1], unit: p[2], id: p[3] } : p));
         }
         if (salesTeamRes.status === "fulfilled" && salesTeamRes.value.ok) {
-          lsSet(LS_KEYS.salesTeam, salesTeamRes.value.data || []);
+          const next = salesTeamRes.value.data || [];
+          lsSet(LS_KEYS.salesTeam, next);
+          setSalesTeam(next);
         }
 
         setLastSyncedAt(new Date().toISOString());
@@ -541,11 +549,27 @@ export function AppMain() {
         {page === "workflows" && <WorkflowsPage />}
         {page === "reportbuilder" && <ReportBuilderPage leads={visibleLeads} payments={initialPayments} />}
         {page === "webforms" && <WebformsPage salesTeam={SALES_TEAM} />}
-        {page === "recyclebin" && <RecycleBinPage onRestore={(item) => {
-          if (item.module === "Leads" && item.data) void createLead(item.data);
-          if (item.module === "Quotations" && item.data) { const q = lsGet(LS_KEYS.quotations, []); lsSet(LS_KEYS.quotations, [...q, item.data]); }
-          if (item.module === "Contacts" && item.data) { const c = lsGet(LS_KEYS.contacts, []); lsSet(LS_KEYS.contacts, [...c, item.data]); }
-          if (item.module === "Organizations" && item.data) { const o = lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS); lsSet(LS_KEYS.organizations, [...o, item.data]); }
+        {page === "recyclebin" && <RecycleBinPage onRestore={async (item) => {
+          // For React-Query-backed entities (Leads, Quotations) push through
+          // the mutation so the backend gets the restored row and the next
+          // 15s poll doesn't wipe it. For localStorage-only entities
+          // (Contacts, Organizations) append to the persisted array.
+          try {
+            if (item.module === "Leads" && item.data) {
+              await createLead(item.data);
+            } else if (item.module === "Quotations" && item.data) {
+              await createQuotation(item.data);
+            } else if (item.module === "Contacts" && item.data) {
+              const c = lsGet(LS_KEYS.contacts, []);
+              lsSet(LS_KEYS.contacts, [...c, item.data]);
+            } else if (item.module === "Organizations" && item.data) {
+              const o = lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS);
+              lsSet(LS_KEYS.organizations, [...o, item.data]);
+            }
+            toast?.showToast(`Restored ${item.module.toLowerCase().replace(/s$/, "")}`, "success");
+          } catch (err) {
+            toast?.showToast(err?.message || "Failed to restore item", "error");
+          }
         }} />}
         {page === "settings" && (
           <SettingsPage
@@ -599,11 +623,13 @@ export function AppMain() {
               {pwChangeMsg && <p style={{ color: pwChangeMsg.includes("success") ? T.green : T.hot, fontSize: 12, margin: 0, fontWeight: 600 }}>{pwChangeMsg}</p>}
               <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
                 <Btn variant="ghost" onClick={() => setShowPwModal(false)}>Cancel</Btn>
-                <Btn onClick={() => {
+                <Btn onClick={async () => {
                   if (!pwForm.oldPw || !pwForm.newPw || !pwForm.confirmPw) { setPwChangeMsg("All fields are required"); return; }
                   if (pwForm.newPw !== pwForm.confirmPw) { setPwChangeMsg("New passwords do not match"); return; }
                   if (pwForm.newPw.length < 8) { setPwChangeMsg("New password must be at least 8 characters"); return; }
-                  const result = changePassword(pwForm.oldPw, pwForm.newPw);
+                  // changePassword is async now — it calls apiChangePassword
+                  // on the backend before mirroring the new hash locally.
+                  const result = await changePassword(pwForm.oldPw, pwForm.newPw);
                   if (result.error) { setPwChangeMsg(result.error); return; }
                   setPwChangeMsg("Password changed successfully!");
                   setTimeout(() => { setShowPwModal(false); setPwChangeMsg(""); }, PW_SUCCESS_CLOSE_MS);

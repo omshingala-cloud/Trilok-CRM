@@ -6,11 +6,11 @@ import {
 import { T, S } from "../theme.js";
 import { Card } from "../components/ui/primitives.jsx";
 import { useToast } from "../contexts/ToastContext.jsx";
-import { lsGet, lsSet } from "../utils/storage.js";
+import { lsGet, lsSet, lsSetStrict } from "../utils/storage.js";
 import { fmtFull } from "../utils/format.js";
 import { exportCSV } from "../utils/csv.js";
 import { printDocument, generatePOHTML } from "../utils/print.js";
-import { validateFile, ALLOWED_DOC_TYPES, MAX_FILE_SIZE } from "../utils/file-validation.js";
+import { validateFile, ALLOWED_DOC_TYPES } from "../utils/file-validation.js";
 import { getLeadProducts, getTotalQty, getLeadUnit } from "../utils/lead-helpers.js";
 import {
   LS_KEYS, MODAL_Z_INDEX, DEFAULT_LEAD_STAGES, ORDER_STAGES,
@@ -85,13 +85,49 @@ export const Orders = ({ leads = [], payments = [], salesOrders: soList = [] }) 
     setSelected(null);
   };
 
+  // PO files are inlined as base64 into the same localStorage blob as the
+  // rest of the order meta. The 5-10MB origin quota fills quickly with
+  // even modest PDFs (base64 inflates by ~33%), so we cap PO uploads to
+  // 1MB here — below the global MAX_FILE_SIZE — and surface quota
+  // failures explicitly instead of letting `lsSet` swallow them.
+  const PO_MAX_SIZE = 1 * 1024 * 1024;
   const handlePoUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const err = validateFile(file, { allowedTypes: ALLOWED_DOC_TYPES, maxSize: MAX_FILE_SIZE, label: "PO document" });
+    const err = validateFile(file, { allowedTypes: ALLOWED_DOC_TYPES, maxSize: PO_MAX_SIZE, label: "PO document" });
     if (err) { toast?.showToast(err, "error"); e.target.value = ""; return; }
     const reader = new FileReader();
-    reader.onload = () => { updateMeta(selected.id, { poDocument: reader.result, poFileName: file.name }); addEvent(selected.id, "po", `PO uploaded: ${file.name}`); toast?.showToast("Purchase order uploaded", "success"); };
+    reader.onload = () => {
+      // Probe storage capacity by writing the proposed blob through
+      // `lsSetStrict` before committing to state. If localStorage rejects
+      // it with a quota error we keep the existing meta intact and tell
+      // the user to clear old POs.
+      const proposed = {
+        ...orderMeta,
+        [selected.id]: {
+          ...(orderMeta[selected.id] || {}),
+          poDocument: reader.result,
+          poFileName: file.name,
+        },
+      };
+      try {
+        lsSetStrict(LS_KEYS.orderData, proposed);
+      } catch (quotaErr) {
+        const isQuota = quotaErr?.name === "QuotaExceededError"
+          || /quota/i.test(quotaErr?.message || "");
+        toast?.showToast(
+          isQuota
+            ? "Browser storage is full — remove PO documents from older orders before uploading a new one."
+            : (quotaErr?.message || "Failed to save PO document"),
+          "error",
+        );
+        return;
+      }
+      // Storage accepted the new blob; mirror it into state.
+      setOrderMeta(proposed);
+      addEvent(selected.id, "po", `PO uploaded: ${file.name}`);
+      toast?.showToast("Purchase order uploaded", "success");
+    };
     reader.readAsDataURL(file);
     e.target.value = "";
   };

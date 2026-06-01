@@ -146,7 +146,16 @@ export function AppMain() {
     label: 'tasks',
   });
 
-  const [importedIndiamartIds, setImportedIndiamartIds] = useState(new Set());
+  // Persist the IndiaMart-import dedup set to localStorage so re-runs of
+  // "Fetch new leads" don't re-offer the same UNIQUE_QUERY_IDs after a
+  // page reload. We round-trip through an array because Set doesn't
+  // JSON.serialize cleanly.
+  const [importedIndiamartIds, setImportedIndiamartIds] = useState(
+    () => new Set(lsGet("trilok_imported_indiamart_ids", [])),
+  );
+  useEffect(() => {
+    lsSet("trilok_imported_indiamart_ids", [...importedIndiamartIds]);
+  }, [importedIndiamartIds]);
 
   const {
     items: dispatches,

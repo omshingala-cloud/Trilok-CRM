@@ -170,7 +170,7 @@ export const Quotations = ({
           <p style={{ color: T.muted, fontSize: 13, margin: "4px 0 0" }}>{quotations.length} quotations · Conversion: {totalQuoted > 0 ? Math.round(accepted / totalQuoted * 100) : 0}%</p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={() => { const rows = filteredQ.map(q => [q.id, q.company, q.items?.length || 1, q.subtotal, q.discount, q.gstAmount, q.grandTotal, q.status, q.date, q.validTill, getSp(q.assignedTo).name]); exportCSV("quotations.csv", ["Quote ID","Company","Items","Subtotal","Discount","GST","Grand Total","Status","Date","Valid Till","Salesperson"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
+          <button onClick={() => { const rows = filteredQ.map(q => [q.id, q.company, q.items?.length || 1, q.subtotal, q.gstAmount, q.grandTotal, q.status, q.date, q.validTill, getSp(q.assignedTo).name]); exportCSV("quotations.csv", ["Quote ID","Company","Items","Subtotal","GST","Grand Total","Status","Date","Valid Till","Salesperson"], rows); }} style={{ display: "flex", alignItems: "center", gap: 6, background: T.accentDim, border: `1px solid ${T.accent}30`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", color: T.accent, fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
             <Download size={14} /> Export CSV
           </button>
           <Btn onClick={openNew}><Plus size={14} /> New Quotation</Btn>

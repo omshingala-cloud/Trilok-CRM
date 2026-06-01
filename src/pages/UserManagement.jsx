@@ -68,13 +68,18 @@ export const UserManagement = ({ onTeamChange }) => {
   const [showAddUser, setShowAddUser] = useState(false);
   const [newUser, setNewUser] = useState({ displayName: "", username: "", password: "", phone: "", email: "", regions: "", states: "" });
   const [addMsg, setAddMsg] = useState("");
-  const [editRegions, setEditRegions] = useState("");
-  const [editStates, setEditStates] = useState("");
-  const [regionMsg, setRegionMsg] = useState("");
-  const [editPhone, setEditPhone] = useState("");
-  const [editEmail, setEditEmail] = useState("");
-  const [contactMsg, setContactMsg] = useState("");
-  const [editTarget, setEditTarget] = useState(() => lsGet(LS_KEYS.salesTargets, SEED_SALES_TARGETS)["prashant"] || "");
+  // Seed the per-user edit fields directly from the initial team snapshot
+  // so we don't have to schedule a setState during the first render. The
+  // legacy code abused `useState(() => { setXyz(...) })` as an on-mount
+  // side effect, which React warns about and produces flicker.
+  const initialTeam = team.find(s => s.id === "prashant");
+  const [editRegions, setEditRegions] = useState(() => initialTeam?.regions?.join(", ") || "");
+  const [editStates, setEditStates]   = useState(() => initialTeam?.states?.join(", ") || "");
+  const [regionMsg, setRegionMsg]     = useState("");
+  const [editPhone, setEditPhone]     = useState(() => initialTeam?.phone || "");
+  const [editEmail, setEditEmail]     = useState(() => initialTeam?.email || "");
+  const [contactMsg, setContactMsg]   = useState("");
+  const [editTarget, setEditTarget]   = useState(() => lsGet(LS_KEYS.salesTargets, SEED_SALES_TARGETS)["prashant"] || "");
 
   if (currentUser?.role !== "admin") return <div style={{ padding: 48, textAlign: "center", color: T.muted }}>Access denied. Admin only.</div>;
 
@@ -102,14 +107,6 @@ export const UserManagement = ({ onTeamChange }) => {
     setEditEmail(sp?.email || "");
     setEditTarget(lsGet(LS_KEYS.salesTargets, SEED_SALES_TARGETS)[uname] || "");
   };
-
-  // Initialize fields for first selected user. The legacy code used
-  // `useState(() => {...})` for the side-effect — keeping it as-is so
-  // behaviour matches the inline version exactly.
-  useState(() => {
-    const sp = team.find(s => s.id === selectedUser);
-    if (sp) { setEditRegions(sp.regions.join(", ")); setEditStates(sp.states.join(", ")); setEditPhone(sp.phone || ""); setEditEmail(sp.email || ""); }
-  });
 
   const togglePerm = (type, page) => {
     const current = perms[selectedUser] || { viewPages: [], editPages: [], canExport: false };

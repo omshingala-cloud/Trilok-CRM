@@ -210,8 +210,10 @@ export const Leads = ({
     setShowConvertModal(true);
   };
 
-  const executeConversion = () => {
-    if (!canEdit("leads")) return;
+  const executeConversion = async () => {
+    if (!canEdit("leads")) { toast?.showToast("You do not have permission to convert leads", "error"); return; }
+    if (!convertForm.orgCompany?.trim()) { toast?.showToast("Organization name is required", "error"); return; }
+    if (!convertForm.contactName?.trim()) { toast?.showToast("Contact name is required", "error"); return; }
     const today = new Date().toISOString().slice(0, 10);
     const existingOrgs = lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS);
     const existingContacts = lsGet(LS_KEYS.contacts, []);
@@ -219,15 +221,15 @@ export const Leads = ({
     if (convertForm.existingOrgId) {
       organizationId = convertForm.existingOrgId;
     } else {
-      organizationId = `org_${Date.now()}`;
+      organizationId = `org_${crypto.randomUUID()}`;
       const newOrg = { id: organizationId, company: convertForm.orgCompany, phone: convertForm.orgPhone, email: convertForm.orgEmail, location: convertForm.orgLocation, customerType: convertForm.orgCustomerType, gst: convertForm.orgGst, address: convertForm.orgAddress, createdDate: today, source: "conversion" };
       lsSet(LS_KEYS.organizations, [...existingOrgs, newOrg]);
     }
-    const contactId = `con_${Date.now()}`;
+    const contactId = `con_${crypto.randomUUID()}`;
     const newContact = { id: contactId, name: convertForm.contactName, phone: convertForm.contactPhone, email: convertForm.contactEmail, designation: convertForm.contactDesignation, organizationId, leadId: convertLead.id, createdDate: today };
     lsSet(LS_KEYS.contacts, [...existingContacts, newContact]);
     // Create Opportunity from lead
-    const oppId = `opp_${Date.now()}`;
+    const oppId = `opp_${crypto.randomUUID()}`;
     const oppStageInfo = OPP_STAGE_MAP["Qualification"];
     const newOpp = {
       id: oppId, name: `${convertLead.company} - ${getPrimaryProduct(convertLead)?.product || "Deal"}`,
@@ -240,11 +242,15 @@ export const Leads = ({
     };
     const existingOpps = lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES);
     lsSet(LS_KEYS.opportunities, [...existingOpps, newOpp]);
-    void updateLead({ ...convertLead, converted: true, convertedDate: today, organizationId, contactId, opportunityId: oppId });
-    auditLog(currentUser, "convert", "lead", convertLead.id, { company: convertLead.company, organizationId, contactId, opportunityId: oppId });
-    toast?.showToast(`Lead "${convertLead.company}" converted → Contact + Organization + Opportunity created`, "success");
-    setShowConvertModal(false);
-    setConvertLead(null);
+    try {
+      await updateLead({ ...convertLead, converted: true, convertedDate: today, organizationId, contactId, opportunityId: oppId });
+      auditLog(currentUser, "convert", "lead", convertLead.id, { company: convertLead.company, organizationId, contactId, opportunityId: oppId });
+      toast?.showToast(`Lead "${convertLead.company}" converted → Contact + Organization + Opportunity created`, "success");
+      setShowConvertModal(false);
+      setConvertLead(null);
+    } catch (err) {
+      toast?.showToast(err?.message || "Failed to mark lead as converted", "error");
+    }
   };
 
   const fc = (k, v) => setConvertForm(p => ({ ...p, [k]: v }));
@@ -341,31 +347,44 @@ export const Leads = ({
         <BulkBar
           count={selectedIds.size}
           onClearSelection={() => setSelectedIds(new Set())}
-          onDelete={() => {
+          onDelete={async () => {
             const bin = lsGet(LS_KEYS.recycleBin, []);
             const toDelete = leads.filter(l => selectedIds.has(l.id));
             toDelete.forEach(l => bin.unshift({ module: "Leads", label: l.company, data: l, deletedAt: new Date().toISOString(), deletedBy: currentUser.username }));
             lsSet(LS_KEYS.recycleBin, bin);
-            // Bulk delete: fire one removeLead per selected id. React Query
-            // dedups identical onMutate writes against the cache so the UI
-            // updates in a single pass even though N mutations are pending.
-            selectedIds.forEach(id => { void removeLead(id); });
+            const ids = [...selectedIds];
             setSelectedIds(new Set());
-            toast?.showToast(`Moved ${toDelete.length} leads to recycle bin`, "success");
+            // Bulk delete: fire one removeLead per selected id and tally
+            // outcomes. Failures (POST 4xx/5xx) get rolled back by useEntityQuery's
+            // onError and reported in the toast instead of silently disappearing.
+            const results = await Promise.allSettled(ids.map(id => removeLead(id)));
+            const failed = results.filter(r => r.status === "rejected").length;
+            if (failed > 0) {
+              toast?.showToast(`Moved ${toDelete.length - failed} leads to recycle bin · ${failed} failed`, "error");
+            } else {
+              toast?.showToast(`Moved ${toDelete.length} leads to recycle bin`, "success");
+            }
           }}
           onExport={() => {
             const sel = leads.filter(l => selectedIds.has(l.id));
             const rows = sel.map(l => [l.company, l.contact, l.phone, l.email, l.stage, l.type, l.value, l.location, l.assignedTo]);
             exportCSV("leads_selected.csv", ["Company","Contact","Phone","Email","Stage","Type","Value","Location","Assigned To"], rows);
           }}
-          onBulkEdit={(field, value) => {
+          onBulkEdit={async (field, value) => {
             const v = field === "value" ? Number(value) : value;
-            // Fire one updateLead per affected row; each call is optimistic
-            // so the table updates immediately, and the backend round-trips
-            // run in parallel.
-            leads.filter(l => selectedIds.has(l.id)).forEach(l => { void updateLead({ ...l, [field]: v }); });
+            const targets = leads.filter(l => selectedIds.has(l.id));
+            const targetCount = targets.length;
             setSelectedIds(new Set());
-            toast?.showToast(`Updated ${selectedIds.size} leads`, "success");
+            // Each call is optimistic; the table updates immediately and the
+            // backend round-trips run in parallel via Promise.allSettled so
+            // partial failures get surfaced rather than silently rolled back.
+            const results = await Promise.allSettled(targets.map(l => updateLead({ ...l, [field]: v })));
+            const failed = results.filter(r => r.status === "rejected").length;
+            if (failed > 0) {
+              toast?.showToast(`Updated ${targetCount - failed} leads · ${failed} failed`, "error");
+            } else {
+              toast?.showToast(`Updated ${targetCount} leads`, "success");
+            }
           }}
           editFields={[
             { key: "stage", label: "Stage", options: Object.keys(stageColors) },
@@ -529,7 +548,18 @@ export const Leads = ({
         </div>
       )}
 
-      {showImport && <CSVImportModal module="Leads" sampleFields={["company", "contact", "phone", "email", "location", "value", "stage", "type", "source", "assignedTo", "notes"]} onClose={() => setShowImport(false)} onImport={(records) => { const newLeads = records.map((r) => ({ id: crypto.randomUUID(), company: r.company || "Unknown", contact: r.contact || "", phone: r.phone || "", email: r.email || "", location: r.location || "", value: Number(r.value) || 0, stage: r.stage || "Inquiry", type: r.type || "warm", source: r.source || "direct", assignedTo: r.assignedTo || "prashant", notes: r.notes || "", products: [{ product: "", qty: 1 }], createdDate: new Date().toISOString().slice(0, 10), customerType: "Contractors & Builders" })); newLeads.forEach(l => { void createLead(l); }); }} />}
+      {showImport && <CSVImportModal module="Leads" sampleFields={["company", "contact", "phone", "email", "location", "value", "stage", "type", "source", "assignedTo", "notes"]} onClose={() => setShowImport(false)} onImport={async (records) => {
+        const newLeads = records.map((r) => ({ id: crypto.randomUUID(), company: r.company || "Unknown", contact: r.contact || "", phone: r.phone || "", email: r.email || "", location: r.location || "", value: Number(r.value) || 0, stage: r.stage || "Inquiry", type: r.type || "warm", source: r.source || "direct", assignedTo: r.assignedTo || "prashant", notes: r.notes || "", products: [{ product: "", qty: 1 }], createdDate: new Date().toISOString().slice(0, 10), customerType: "Contractors & Builders" }));
+        // Fire all creates in parallel, tally results so the user sees how
+        // many rows actually persisted vs. how many the backend rejected.
+        const results = await Promise.allSettled(newLeads.map(l => createLead(l)));
+        const failed = results.filter(r => r.status === "rejected").length;
+        if (failed > 0) {
+          toast?.showToast(`Imported ${newLeads.length - failed} leads · ${failed} failed`, "error");
+        } else {
+          toast?.showToast(`Imported ${newLeads.length} leads`, "success");
+        }
+      }} />}
 
       {showMerge && <DuplicateMergeModal leads={leads} updateLead={updateLead} removeLead={removeLead} onClose={() => setShowMerge(false)} />}
 

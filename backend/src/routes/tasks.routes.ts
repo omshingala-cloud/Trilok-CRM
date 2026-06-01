@@ -2,52 +2,78 @@ import { Router } from 'express';
 import { prisma } from '../index.js';
 import { authMiddleware } from '../middleware/auth.js';
 import { activityLogger } from '../middleware/activityLog.js';
+import { validateBody } from '../middleware/validate.js';
+import { asyncRoute, httpError } from '../middleware/errorHandler.js';
+import { taskUpsertSchema, type TaskUpsert } from '../schemas/task.schema.js';
+import { logger } from '../utils/logger.js';
+
+const param = (v: unknown): string => Array.isArray(v) ? String(v[0]) : String(v);
+const isPlausibleId = (id: string): boolean =>
+  id.length > 0 && id.length <= 64 && !/[\s/\\]/.test(id);
 
 const router = Router();
 router.use(authMiddleware, activityLogger);
 
-router.get('/', async (req, res) => {
-  try {
+router.get(
+  '/',
+  asyncRoute(async (req, res) => {
     const { done, priority } = req.query;
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (done !== undefined) where.done = done === 'true';
-    if (priority) where.priority = priority;
+    if (typeof priority === 'string') where.priority = priority;
     const tasks = await prisma.task.findMany({ where, orderBy: { dueDate: 'asc' } });
     res.json({ success: true, data: tasks });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
-router.post('/', async (req, res) => {
-  try {
-    // Phase 3 — Task.id is UUID string. If the client supplied one we
-    // honour it; otherwise Prisma's `@default(uuid())` fills it in.
-    const task = await prisma.task.create({ data: req.body });
+router.post(
+  '/',
+  validateBody(taskUpsertSchema),
+  asyncRoute(async (req, res) => {
+    const { id, ...data } = req.body as TaskUpsert;
+    const task = await prisma.task.create({
+      data: { ...data, ...(id ? { id } : {}) },
+    });
+    logger.info({ taskId: task.id, user: req.user!.username }, 'task created');
     res.json({ success: true, data: task });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
-router.put('/:id', async (req, res) => {
-  try {
-    // Phase 3 — req.params.id is now a UUID string, no parseInt needed.
-    const task = await prisma.task.update({ where: { id: req.params.id }, data: req.body });
+router.put(
+  '/:id',
+  validateBody(taskUpsertSchema),
+  asyncRoute(async (req, res) => {
+    const id = param(req.params.id);
+    if (!isPlausibleId(id)) throw httpError(400, 'Invalid task id');
+    const { id: _bodyId, ...data } = req.body as TaskUpsert;
+    const task = await prisma.task.update({ where: { id }, data });
     res.json({ success: true, data: task });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
-router.put('/:id/toggle', async (req, res) => {
-  try {
-    const task = await prisma.task.findUnique({ where: { id: req.params.id } });
-    if (!task) { res.status(404).json({ success: false, error: 'Task not found' }); return; }
-    const updated = await prisma.task.update({ where: { id: task.id }, data: { done: !task.done } });
+router.put(
+  '/:id/toggle',
+  asyncRoute(async (req, res) => {
+    const id = param(req.params.id);
+    if (!isPlausibleId(id)) throw httpError(400, 'Invalid task id');
+    const task = await prisma.task.findUnique({ where: { id } });
+    if (!task) throw httpError(404, 'Task not found');
+    const updated = await prisma.task.update({
+      where: { id: task.id },
+      data: { done: !task.done },
+    });
     res.json({ success: true, data: updated });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
-router.delete('/:id', async (req, res) => {
-  try {
-    await prisma.task.delete({ where: { id: req.params.id } });
+router.delete(
+  '/:id',
+  asyncRoute(async (req, res) => {
+    const id = param(req.params.id);
+    if (!isPlausibleId(id)) throw httpError(400, 'Invalid task id');
+    await prisma.task.delete({ where: { id } });
     res.json({ success: true, data: { message: 'Task deleted' } });
-  } catch { res.status(500).json({ success: false, error: 'Server error' }); }
-});
+  }),
+);
 
 export default router;

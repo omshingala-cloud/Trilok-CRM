@@ -328,7 +328,7 @@ export const DispatchTracking = ({ leads, dispatches, createDispatch, removeDisp
               <div>
                 <h3 style={{ color: T.text, margin: 0, fontSize: 17, fontWeight: 800 }}>Record Dispatch</h3>
                 <p style={{ color: T.muted, fontSize: 12, margin: '4px 0 0' }}>
-                  {selectedOrder.company} — {selectedOrder.product}
+                  {selectedOrder.company} — {getPrimaryProduct(selectedOrder)}
                 </p>
               </div>
               <button onClick={() => setShowDispatchModal(false)} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.muted }}><X size={20} /></button>
@@ -337,7 +337,7 @@ export const DispatchTracking = ({ leads, dispatches, createDispatch, removeDisp
             <div style={{ display: 'flex', gap: 12, marginBottom: 18 }}>
               <div style={{ flex: 1, background: T.surface, borderRadius: 8, padding: '10px 14px', border: `1px solid ${T.border}` }}>
                 <p style={{ color: T.muted, fontSize: 10, margin: '0 0 2px', fontWeight: 600 }}>TOTAL ORDER</p>
-                <p style={{ color: T.text, fontWeight: 800, fontSize: 16, margin: 0, fontFamily: 'Space Mono, monospace' }}>{selectedOrder.qty.toLocaleString()} {getUnit(selectedOrder)}</p>
+                <p style={{ color: T.text, fontWeight: 800, fontSize: 16, margin: 0, fontFamily: 'Space Mono, monospace' }}>{getTotalQty(selectedOrder).toLocaleString()} {getUnit(selectedOrder)}</p>
               </div>
               <div style={{ flex: 1, background: T.surface, borderRadius: 8, padding: '10px 14px', border: `1px solid ${T.border}` }}>
                 <p style={{ color: T.muted, fontSize: 10, margin: '0 0 2px', fontWeight: 600 }}>ALREADY DISPATCHED</p>

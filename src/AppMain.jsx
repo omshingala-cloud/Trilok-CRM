@@ -26,11 +26,12 @@ import { lsGet, lsSet } from "./utils/storage.js";
 import { fmtINR } from "./utils/format.js";
 import {
   apiGetLeads, apiGetProducts, apiGetTasks, apiGetQuotations,
-  apiGetDispatches, apiGetSalesTeam, getToken,
+  apiGetDispatches, apiGetSalesTeam, apiGetPayments, getToken,
   apiCreateLead, apiUpdateLead, apiDeleteLead,
   apiCreateTask, apiUpdateTask, apiDeleteTask,
   apiCreateQuotation, apiUpdateQuotation, apiDeleteQuotation,
   apiCreateDispatch, apiUpdateDispatch, apiDeleteDispatch,
+  apiCreatePayment, apiUpdatePayment, apiDeletePayment,
 } from "./utils/api.js";
 import { useEntityQuery } from "./hooks/useEntityQuery.js";
 import { useFocusTrap } from "./utils/useFocusTrap.js";
@@ -80,8 +81,8 @@ import { RecycleBinPage } from "./pages/RecycleBinPage.jsx";
 // inside notifications + render-sites still expect them to exist as []s.
 const initialLeads = [];
 const initialTasks = [];
-const initialPayments = [];
 const initialDispatches = [];
+const initialPayments = [];
 
 /**
  * @returns {JSX.Element}
@@ -171,6 +172,21 @@ export function AppMain() {
     label: 'quotations',
   });
   useEffect(() => { lsSet(LS_KEYS.quotations, quotations); }, [quotations]);
+
+  const {
+    items: payments,
+    create: createPayment,
+    update: updatePayment,
+    remove: removePayment,
+  } = useEntityQuery({
+    queryKey: ['payments'],
+    apiList: apiGetPayments,
+    apiCreate: apiCreatePayment,
+    apiUpdate: apiUpdatePayment,
+    apiDelete: apiDeletePayment,
+    initialData: () => initialPayments,
+    label: 'payments',
+  });
 
   const [calendarEvents, setCalendarEvents] = useState(() => lsGet(LS_KEYS.calendarEvents, []));
   useEffect(() => { lsSet(LS_KEYS.calendarEvents, calendarEvents); }, [calendarEvents]);
@@ -322,12 +338,12 @@ export function AppMain() {
     const results = [];
     visibleLeads.filter(l => l.company.toLowerCase().includes(q) || l.contact?.toLowerCase().includes(q) || l.product?.toLowerCase().includes(q)).slice(0, 5).forEach(l => results.push({ type: "Lead", label: l.company, sub: `${l.stage} · ${l.contact}`, page: "leads", id: l.id }));
     quotations.filter(qn => qn.company.toLowerCase().includes(q) || qn.items?.some(it => it.product?.toLowerCase().includes(q))).slice(0, 3).forEach(qn => results.push({ type: "Quotation", label: qn.company, sub: `${(qn.items?.[0]?.product || "—")} · ${qn.status}`, page: "quotations", id: qn.id }));
-    initialPayments.filter(p => p.company.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)).slice(0, 3).forEach(p => results.push({ type: "Payment", label: p.company, sub: `${p.id} · ${p.status}`, page: "payments", id: p.id }));
+    payments.filter(p => p.company.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)).slice(0, 3).forEach(p => results.push({ type: "Payment", label: p.company, sub: `${p.id} · ${p.status}`, page: "payments", id: p.id }));
     const orderStages = ["Order Confirmed", "Production", "Delivery", "Payment Collected"];
     visibleLeads.filter(l => orderStages.includes(l.stage) && (l.company.toLowerCase().includes(q) || l.contact?.toLowerCase().includes(q))).slice(0, 3).forEach(l => results.push({ type: "Order", label: l.company, sub: `${l.stage} · ${l.contact}`, page: "orders", id: l.id }));
     return results;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [globalSearch, visibleLeads]);
+  }, [globalSearch, visibleLeads, quotations, payments]);
 
   // Notification Center
   const [notifOpen, setNotifOpen] = useState(false);
@@ -336,9 +352,9 @@ export function AppMain() {
     const notifs = [];
     const today = new Date();
     tasks.filter(t => !t.done && new Date(t.dueDate) < today).forEach(t => notifs.push({ id: `task-${t.id}`, type: "overdue", icon: "⏰", title: "Overdue Follow-up", detail: `${t.company} — ${t.task}`, time: t.dueDate, color: T.hot }));
-    initialPayments.filter(p => p.status === "Pending" && p.dueDate).forEach(p => { const due = new Date(p.dueDate); const daysLeft = Math.ceil((due - today) / 86400000); if (daysLeft <= 7 && daysLeft >= 0) notifs.push({ id: `pay-${p.id}`, type: "payment", icon: "💰", title: "Payment Due Soon", detail: `${p.company} — ${fmtINR(p.amount)} in ${daysLeft} days`, time: p.dueDate, color: T.warm }); });
+    payments.filter(p => p.status === "Pending" && p.dueDate).forEach(p => { const due = new Date(p.dueDate); const daysLeft = Math.ceil((due - today) / 86400000); if (daysLeft <= 7 && daysLeft >= 0) notifs.push({ id: `pay-${p.id}`, type: "payment", icon: "💰", title: "Payment Due Soon", detail: `${p.company} — ${fmtINR(p.amount)} in ${daysLeft} days`, time: p.dueDate, color: T.warm }); });
     return notifs.filter(n => !dismissedNotifs.includes(n.id));
-  }, [tasks, dismissedNotifs]);
+  }, [tasks, payments, dismissedNotifs]);
   const dismissNotif = useCallback((id) => { const updated = [...dismissedNotifs, id]; setDismissedNotifs(updated); lsSet("trilok_dismissed_notifs", updated); }, [dismissedNotifs]);
 
   // Mobile sidebar
@@ -522,10 +538,10 @@ export function AppMain() {
         )}
 
         <div style={{ flex: 1, overflow: "auto" }}>
-        {page === "dashboard" && <Dashboard leads={visibleLeads} tasks={tasks} payments={initialPayments} setPage={setPage} />}
+        {page === "dashboard" && <Dashboard leads={visibleLeads} tasks={tasks} payments={payments} setPage={setPage} />}
         {page === "leads" && <Leads leads={visibleLeads} createLead={createLead} updateLead={updateLead} removeLead={removeLead} salesTeam={SALES_TEAM} productList={PRODUCT_LIST} />}
         {page === "opportunities" && <Opportunities leads={visibleLeads} salesTeam={SALES_TEAM} />}
-        {page === "organizations" && <Organizations leads={visibleLeads} quotations={quotations} payments={initialPayments} salesTeam={SALES_TEAM} />}
+        {page === "organizations" && <Organizations leads={visibleLeads} quotations={quotations} payments={payments} salesTeam={SALES_TEAM} />}
         {page === "contacts" && <ContactsPage />}
         {page === "tasks" && <Tasks tasks={tasks} createTask={createTask} updateTask={updateTask} removeTask={removeTask} />}
         {page === "calendar" && <CalendarPage calendarEvents={calendarEvents} setCalendarEvents={setCalendarEvents} leads={visibleLeads} salesTeam={SALES_TEAM} onTriggerWorkflow={(name, data) => executeWorkflows(name, data, toast?.showToast)} />}
@@ -540,14 +556,14 @@ export function AppMain() {
         )}
         {page === "quotations" && <Quotations quotations={quotations} createQuotation={createQuotation} updateQuotation={updateQuotation} removeQuotation={removeQuotation} leads={visibleLeads} salesTeam={SALES_TEAM} productList={PRODUCT_LIST} />}
         {page === "salesorders" && <SalesOrdersPage leads={visibleLeads} quotations={quotations} salesTeam={SALES_TEAM} productList={PRODUCT_LIST} />}
-        {page === "payments" && <Payments payments={initialPayments} />}
-        {page === "orders" && <Orders leads={visibleLeads} payments={initialPayments} salesOrders={lsGet(LS_KEYS.salesOrders, [])} />}
+        {page === "payments" && <Payments payments={payments} createPayment={createPayment} updatePayment={updatePayment} removePayment={removePayment} />}
+        {page === "orders" && <Orders leads={visibleLeads} payments={payments} salesOrders={lsGet(LS_KEYS.salesOrders, [])} />}
         {page === "dispatch" && <DispatchTracking leads={visibleLeads} dispatches={dispatches} createDispatch={createDispatch} removeDispatch={removeDispatch} />}
-        {page === "reports" && <Reports leads={visibleLeads} payments={initialPayments} />}
+        {page === "reports" && <Reports leads={visibleLeads} payments={payments} />}
         {page === "salesteam" && <SalesTeamPage leads={leads} salesTeam={SALES_TEAM} />}
         {page === "activity" && <ActivityLog salesTeam={SALES_TEAM} />}
         {page === "workflows" && <WorkflowsPage />}
-        {page === "reportbuilder" && <ReportBuilderPage leads={visibleLeads} payments={initialPayments} />}
+        {page === "reportbuilder" && <ReportBuilderPage leads={visibleLeads} payments={payments} />}
         {page === "webforms" && <WebformsPage salesTeam={SALES_TEAM} />}
         {page === "recyclebin" && <RecycleBinPage onRestore={async (item) => {
           // For React-Query-backed entities (Leads, Quotations) push through
@@ -577,7 +593,7 @@ export function AppMain() {
             aiProps={{
               leads: visibleLeads,
               createLead,
-              payments: initialPayments,
+              payments,
               importedIndiamartIds,
               setImportedIndiamartIds,
               salesTeam: SALES_TEAM,

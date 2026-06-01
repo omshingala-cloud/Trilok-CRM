@@ -98,15 +98,16 @@ export const MetaLeadsPage = ({ /* leads — unused; preserved for parity */ cre
     setSyncing(false);
   };
 
-  const importAll = () => {
+  const importAll = async () => {
+    if (!createLead) return;
     const conv = staged.map(convertMetaLead);
-    // Each createLead is optimistic and runs in parallel. Visual order
-    // shifts from "prepend" (legacy) to "append at the end of the cache,
-    // newest-last"; the Leads view will pick these up on the next render.
-    conv.forEach(l => { void createLead?.(l); });
-    setImported(prev => [...prev, ...staged.map(l => l.id)]);
-    setStaged([]);
-    addLog(`✅ Imported ${conv.length} Meta leads`, 'success');
+    const results = await Promise.allSettled(conv.map(l => createLead(l)));
+    const okIds = staged.filter((_, i) => results[i].status === 'fulfilled').map(l => l.id);
+    const failed = results.length - okIds.length;
+    setImported(prev => [...prev, ...okIds]);
+    setStaged(prev => prev.filter(l => !okIds.includes(l.id)));
+    if (failed === 0) addLog(`✅ Imported ${okIds.length} Meta leads`, 'success');
+    else addLog(`⚠️ Imported ${okIds.length} of ${results.length}; ${failed} failed`, okIds.length > 0 ? 'info' : 'error');
   };
 
   const parseFile = (file) => {
@@ -300,7 +301,17 @@ export const MetaLeadsPage = ({ /* leads — unused; preserved for parity */ cre
                       <p style={{ color: T.cyan, fontSize: 11, margin: 0 }}>→ {conv.product} · {ml.city}, {ml.state_name}</p>
                     </div>
                   </div>
-                  <button onClick={() => { void createLead?.(conv); setImported(p => [...p, ml.id]); setStaged(s => s.filter(x => (x.id || x) !== ml.id)); addLog(`✅ Imported: ${ml.company_name || ml.full_name}`, 'success'); }} style={{ display: 'flex', alignItems: 'center', gap: 5, background: '#1877f218', color: '#1877f2', border: '1px solid #1877f240', borderRadius: 7, padding: '6px 12px', cursor: 'pointer', fontSize: 12, fontWeight: 700, fontFamily: 'inherit' }}>
+                  <button onClick={async () => {
+                    if (!createLead) return;
+                    try {
+                      await createLead(conv);
+                      setImported(p => [...p, ml.id]);
+                      setStaged(s => s.filter(x => (x.id || x) !== ml.id));
+                      addLog(`✅ Imported: ${ml.company_name || ml.full_name}`, 'success');
+                    } catch (err) {
+                      addLog(`❌ Import failed: ${err?.message || 'unknown error'}`, 'error');
+                    }
+                  }} style={{ display: 'flex', alignItems: 'center', gap: 5, background: '#1877f218', color: '#1877f2', border: '1px solid #1877f240', borderRadius: 7, padding: '6px 12px', cursor: 'pointer', fontSize: 12, fontWeight: 700, fontFamily: 'inherit' }}>
                     <UserPlus size={12} />Import
                   </button>
                 </div>

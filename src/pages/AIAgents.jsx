@@ -70,15 +70,27 @@ export const AIAgents = ({ createLead, importedIndiamartIds, setImportedIndiamar
     }, PW_SUCCESS_CLOSE_MS);
   };
 
-  const handleImport = (newLeads) => {
-    // Each createLead is optimistic and runs in parallel — same effective
-    // behaviour as the legacy `setLeads(prev => [...newLeads, ...prev])`.
-    newLeads.forEach(l => { void createLead?.(l); });
+  const handleImport = async (newLeads) => {
+    // Optimistic + parallel — but await Promise.allSettled so we can
+    // tally how many imports the backend actually accepted and surface
+    // a clear toast. Without this the user only sees the optimistic
+    // insert, and a server-side rejection silently rolls the cache back.
+    if (!createLead) return;
+    const results = await Promise.allSettled(newLeads.map(l => createLead(l)));
+    const succeeded = results.filter(r => r.status === 'fulfilled').length;
+    const failed = results.length - succeeded;
     setImportedIndiamartIds?.(prev => {
       const next = new Set(prev);
-      newLeads.forEach(l => next.add(l.indiamartId));
+      newLeads.forEach((l, i) => {
+        if (results[i].status === 'fulfilled') next.add(l.indiamartId);
+      });
       return next;
     });
+    if (failed === 0) {
+      toast?.showToast(`Imported ${succeeded} IndiaMart lead${succeeded === 1 ? '' : 's'}`, 'success');
+    } else {
+      toast?.showToast(`Imported ${succeeded} of ${results.length} — ${failed} failed`, succeeded > 0 ? 'info' : 'error');
+    }
   };
 
   return (

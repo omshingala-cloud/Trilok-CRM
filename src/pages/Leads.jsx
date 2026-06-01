@@ -313,11 +313,16 @@ export const Leads = ({
       // Modal stays open so the user can correct + retry.
     }
   };
-  const del = (id) => {
-    if (!canEdit("leads")) return;
+  const del = async (id) => {
+    if (!canEdit("leads")) { toast?.showToast("You do not have permission to delete leads", "error"); return; }
     const lead = leads.find(l => l.id === id);
-    auditLog(currentUser, "delete", "lead", id, { company: lead?.company, product: lead?.product });
-    void removeLead(id);
+    try {
+      await removeLead(id);
+      auditLog(currentUser, "delete", "lead", id, { company: lead?.company, product: lead?.product });
+      toast?.showToast(`Lead "${lead?.company || ''}" deleted`, "success");
+    } catch (err) {
+      toast?.showToast(err?.message || "Failed to delete lead", "error");
+    }
   };
 
   const f = (k, v) => setForm(p => ({ ...p, [k]: v }));

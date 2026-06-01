@@ -30,15 +30,25 @@ import { Card, Btn, Input } from '../components/ui/primitives.jsx';
 
 // Keys that hold transactional data which should be wiped on a successful
 // backend login so the API result is the single source of truth.
+//
+// IMPORTANT: only list keys whose data the API will re-populate on the
+// next mount. Wiping a localStorage-only key (one with no backend table)
+// = permanent data loss for the user.
+//
+// Backend-backed (will be refetched, safe to wipe):
+//   - leads, quotations, tasks, dispatches, payments, audit_log,
+//     login_history (audit_log mirrors backend ActivityLog).
+//
+// localStorage-only (intentionally preserved across login):
+//   - opportunities, organizations, contacts, sales_orders, so_counter,
+//     calendar_events, recycle_bin, comments, follows,
+//     recurring_invoices, custom_reports, webforms, workflows,
+//     workflow_log, email_log, saved_views — none of these have a
+//     Prisma model yet. Until they do, leaving them in place means a
+//     user logging back in still sees their previous work.
 const STALE_KEYS_ON_LOGIN = [
   'trilok_leads', 'trilok_quotations', 'trilok_tasks', 'trilok_dispatches',
-  'trilok_calendar_events', 'trilok_audit_log', 'trilok_login_history',
-  'trilok_opportunities', 'trilok_organizations', 'trilok_contacts',
-  'trilok_sales_orders', 'trilok_so_counter', 'trilok_payments',
-  'trilok_recycle_bin', 'trilok_comments', 'trilok_follows',
-  'trilok_recurring_invoices', 'trilok_custom_reports', 'trilok_webforms',
-  'trilok_workflows', 'trilok_workflow_log', 'trilok_email_log',
-  'trilok_saved_views',
+  'trilok_payments', 'trilok_audit_log', 'trilok_login_history',
 ];
 
 export const LoginPage = ({ onLogin }) => {

@@ -13,7 +13,7 @@
  * they describe the buckets the org-detail tabs split leads into and
  * have no value to other modules.
  */
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   ChevronRight, Building, MapPin, Phone, Mail, Search, Download,
 } from 'lucide-react';
@@ -100,9 +100,19 @@ export const Organizations = ({
     );
   });
 
+  // Clear `selectedOrg` if the underlying record disappears (e.g. the
+  // last lead for it was deleted in another tab). Done via effect so
+  // we never call setState during render — the previous inline
+  // `setSelectedOrg(null)` triggered React's "Cannot update during
+  // render" warning when the row vanished.
+  const selectedOrgRecord = selectedOrg ? orgs.find(o => o.company === selectedOrg) : null;
+  useEffect(() => {
+    if (selectedOrg && !selectedOrgRecord) setSelectedOrg(null);
+  }, [selectedOrg, selectedOrgRecord]);
+
   if (selectedOrg) {
-    const org = orgs.find(o => o.company === selectedOrg);
-    if (!org) { setSelectedOrg(null); return null; }
+    const org = selectedOrgRecord;
+    if (!org) return null;
     const orgQuotations = quotations.filter(q => q.company === selectedOrg);
     const orgPayments   = payments.filter(p => p.company === selectedOrg);
     const tabLeads = org.leads.filter(l => {

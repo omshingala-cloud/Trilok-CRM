@@ -129,7 +129,7 @@ export const SalesOrdersPage = ({ leads, quotations, salesTeam = [], productList
       toast?.showToast(`Sales Order ${selected.soNumber} updated`, "success");
     } else {
       const soNumber = getNextSONumber();
-      const newSO = { ...normalized, id: `so_${Date.now()}`, soNumber, createdDate: new Date().toISOString().slice(0, 10), updatedDate: new Date().toISOString().slice(0, 10) };
+      const newSO = { ...normalized, id: `so_${crypto.randomUUID()}`, soNumber, createdDate: new Date().toISOString().slice(0, 10), updatedDate: new Date().toISOString().slice(0, 10) };
       setSalesOrders([...salesOrders, newSO]);
       toast?.showToast(`Sales Order ${soNumber} created`, "success");
     }

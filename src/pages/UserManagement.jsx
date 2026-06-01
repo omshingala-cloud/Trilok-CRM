@@ -266,7 +266,7 @@ export const UserManagement = ({ onTeamChange }) => {
           {/* Password Reset */}
           <div style={{ display: "flex", gap: 8, marginBottom: 16, alignItems: "flex-end" }}>
             <div style={{ flex: 1 }}>
-              <Input label="Reset Password" type="text" value={newPw} onChange={e => setNewPw(e.target.value)} placeholder="New password (min 4 chars)" />
+              <Input label="Reset Password" type="text" value={newPw} onChange={e => setNewPw(e.target.value)} placeholder="New password (min 8 chars)" />
             </div>
             <Btn variant="ghost" onClick={resetPassword} style={{ padding: "9px 14px" }}><Key size={13} /> Reset</Btn>
             {pwMsg && <span style={{ color: pwMsg.includes("updated") ? T.green : T.hot, fontSize: 11, fontWeight: 600 }}>{pwMsg}</span>}

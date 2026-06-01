@@ -85,7 +85,7 @@ export const Opportunities = ({ leads = [], salesTeam = [] }) => {
       setOpps(opps.map(o => o.id === selected.id ? { ...o, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) } : o));
       toast?.showToast(`Opportunity "${form.name}" updated`, 'success');
     } else {
-      const newOpp = { ...normalized, id: `opp_${Date.now()}`, createdDate: new Date().toISOString().slice(0, 10), updatedDate: new Date().toISOString().slice(0, 10) };
+      const newOpp = { ...normalized, id: `opp_${crypto.randomUUID()}`, createdDate: new Date().toISOString().slice(0, 10), updatedDate: new Date().toISOString().slice(0, 10) };
       setOpps([...opps, newOpp]);
       toast?.showToast(`Opportunity "${form.name}" created`, 'success');
     }

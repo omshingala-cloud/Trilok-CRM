@@ -173,6 +173,9 @@ export const initAuth = () => {
       }
       if (ep.includes("tasks") && !ep.includes("calendar")) { ep = [...ep, "calendar"]; m6 = true; }
       if (vp.includes("activity") && !vp.includes("workflows")) { vp = [...vp, "workflows"]; m6 = true; }
+      // Editing workflows requires its own grant — without this users got
+      // a Workflows page they could navigate to but not edit.
+      if (ep.includes("activity") && !ep.includes("workflows")) { ep = [...ep, "workflows"]; m6 = true; }
       return [uname, { ...p, viewPages: vp, editPages: ep }];
     }));
     if (m6) lsSet(LS_KEYS.permissions, updated6);

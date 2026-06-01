@@ -114,6 +114,7 @@ export function AppMain() {
     create: createLead,
     update: updateLead,
     remove: removeLead,
+    error: leadsError,
   } = useEntityQuery({
     queryKey: ['leads'],
     apiList: apiGetLeads,
@@ -123,7 +124,12 @@ export function AppMain() {
     initialData: () => lsGet("trilok_leads", initialLeads),
     label: 'leads',
   });
-  useEffect(() => { lsSet("trilok_leads", leads); }, [leads]);
+  // Persist to localStorage only when the last GET succeeded.
+  // If a transient network failure left `leads` at the seeded value (or
+  // worse, at `[]`), we don't want to overwrite a previously-good cache.
+  useEffect(() => {
+    if (!leadsError) lsSet("trilok_leads", leads);
+  }, [leads, leadsError]);
 
   const {
     items: tasks,
@@ -162,6 +168,7 @@ export function AppMain() {
     create: createQuotation,
     update: updateQuotation,
     remove: removeQuotation,
+    error: quotationsError,
   } = useEntityQuery({
     queryKey: ['quotations'],
     apiList: apiGetQuotations,
@@ -171,7 +178,9 @@ export function AppMain() {
     initialData: () => lsGet(LS_KEYS.quotations, SEED_QUOTATIONS),
     label: 'quotations',
   });
-  useEffect(() => { lsSet(LS_KEYS.quotations, quotations); }, [quotations]);
+  useEffect(() => {
+    if (!quotationsError) lsSet(LS_KEYS.quotations, quotations);
+  }, [quotations, quotationsError]);
 
   const {
     items: payments,

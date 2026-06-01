@@ -18,3 +18,13 @@ export const lsSet = (key: string, value: unknown): void => {
     localStorage.setItem(key, JSON.stringify(value));
   } catch { /* quota exceeded or private browsing */ }
 };
+
+/**
+ * Strict variant of {@link lsSet} that re-throws on failure. Use this when
+ * the caller needs to know that the write was rejected (typically because
+ * of a `QuotaExceededError`) so it can roll back in-memory state and
+ * surface a user-visible error.
+ */
+export const lsSetStrict = (key: string, value: unknown): void => {
+  localStorage.setItem(key, JSON.stringify(value));
+};

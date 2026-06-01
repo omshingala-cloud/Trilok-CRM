@@ -37,12 +37,15 @@ const EMPTY_FORM = {
   preferredContact: 'phone',
 };
 
+// Lightweight format checks matching the leads/quotations sanitizer
+// behaviour. Empty strings pass (these fields are optional in the model).
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^[+\d\s()-]{6,32}$/;
+
 export const ContactsPage = () => {
-  // `canEdit` from useAuth is unused in the legacy version but the hook
-  // is still called for symmetry with other pages — keeping that import
-  // in place so future permission gating can drop in without ceremony.
-  useAuth();
+  const { currentUser, canEdit, auditLog } = useAuth();
   const toast = useToast();
+  const canWrite = canEdit('contacts');
   const [contacts, setContacts] = useState(() => lsGet(LS_KEYS.contacts, SEED_CONTACTS));
   const [search, setSearch] = useState('');
   const [filterOrg, setFilterOrg] = useState('all');
@@ -75,28 +78,49 @@ export const ContactsPage = () => {
   const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
   const openNew = () => {
+    if (!canWrite) { toast?.showToast('You do not have permission to add contacts', 'error'); return; }
     setSelected(null);
     setForm({ ...EMPTY_FORM, createdDate: new Date().toISOString().slice(0, 10) });
     setShowModal(true);
   };
 
-  const openEdit = (c) => { setSelected(c); setForm({ ...c }); setShowModal(true); };
+  const openEdit = (c) => {
+    if (!canWrite) { toast?.showToast('You do not have permission to edit contacts', 'error'); return; }
+    setSelected(c);
+    setForm({ ...c });
+    setShowModal(true);
+  };
 
   const save = () => {
-    if (!form.name?.trim()) { toast?.showToast('Contact name is required', 'error'); return; }
+    if (!canWrite) { toast?.showToast('You do not have permission to save contacts', 'error'); return; }
+    const name = form.name?.trim();
+    const phone = form.phone?.trim() || '';
+    const email = form.email?.trim() || '';
+    if (!name) { toast?.showToast('Contact name is required', 'error'); return; }
+    if (email && !EMAIL_RE.test(email)) { toast?.showToast('Invalid email address', 'error'); return; }
+    if (phone && !PHONE_RE.test(phone)) { toast?.showToast('Invalid phone number', 'error'); return; }
+
+    const normalized = { ...form, name, phone, email };
+
     if (selected) {
-      setContacts(contacts.map(c => c.id === selected.id ? { ...c, ...form, updatedDate: new Date().toISOString().slice(0, 10) } : c));
-      toast?.showToast(`Contact "${form.name}" updated`, 'success');
+      const updated = { ...selected, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) };
+      setContacts(contacts.map(c => c.id === selected.id ? updated : c));
+      auditLog?.(currentUser, 'update', 'contact', selected.id, { name });
+      toast?.showToast(`Contact "${name}" updated`, 'success');
     } else {
-      const newC = { ...form, id: `ct_${Date.now()}`, createdDate: new Date().toISOString().slice(0, 10) };
+      const newC = { ...normalized, id: `ct_${crypto.randomUUID()}`, createdDate: new Date().toISOString().slice(0, 10) };
       setContacts([...contacts, newC]);
-      toast?.showToast(`Contact "${form.name}" created`, 'success');
+      auditLog?.(currentUser, 'create', 'contact', newC.id, { name });
+      toast?.showToast(`Contact "${name}" created`, 'success');
     }
     setShowModal(false);
   };
 
   const del = (id) => {
+    if (!canWrite) { toast?.showToast('You do not have permission to delete contacts', 'error'); return; }
+    const target = contacts.find(c => c.id === id);
     setContacts(contacts.filter(c => c.id !== id));
+    auditLog?.(currentUser, 'delete', 'contact', id, { name: target?.name });
     toast?.showToast('Contact deleted', 'success');
   };
 

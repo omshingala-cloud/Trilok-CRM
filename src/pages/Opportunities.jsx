@@ -25,7 +25,7 @@ import { useToast } from '../contexts/ToastContext.jsx';
 import { Card, Btn, Input } from '../components/ui/primitives.jsx';
 
 export const Opportunities = ({ leads = [], salesTeam = [] }) => {
-  const { currentUser, canEdit } = useAuth();
+  const { currentUser, canEdit, auditLog } = useAuth();
   const toast = useToast();
   const [opps, setOpps] = useState(() => lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES));
   const [search, setSearch] = useState('');
@@ -83,10 +83,12 @@ export const Opportunities = ({ leads = [], salesTeam = [] }) => {
     };
     if (selected) {
       setOpps(opps.map(o => o.id === selected.id ? { ...o, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) } : o));
+      auditLog?.(currentUser, 'update', 'opportunity', selected.id, { name: form.name, stage: form.stage });
       toast?.showToast(`Opportunity "${form.name}" updated`, 'success');
     } else {
       const newOpp = { ...normalized, id: `opp_${crypto.randomUUID()}`, createdDate: new Date().toISOString().slice(0, 10), updatedDate: new Date().toISOString().slice(0, 10) };
       setOpps([...opps, newOpp]);
+      auditLog?.(currentUser, 'create', 'opportunity', newOpp.id, { name: form.name, stage: form.stage });
       toast?.showToast(`Opportunity "${form.name}" created`, 'success');
     }
     setShowModal(false);
@@ -94,7 +96,9 @@ export const Opportunities = ({ leads = [], salesTeam = [] }) => {
 
   const del = (id) => {
     if (!canEdit?.('opportunities')) return;
+    const target = opps.find(o => o.id === id);
     setOpps(opps.filter(o => o.id !== id));
+    auditLog?.(currentUser, 'delete', 'opportunity', id, { name: target?.name });
     toast?.showToast('Opportunity deleted', 'success');
   };
 

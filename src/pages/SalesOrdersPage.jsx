@@ -38,7 +38,7 @@ const getNextSONumber = () => {
  * SALES_TEAM and PRODUCT_LIST.
  */
 export const SalesOrdersPage = ({ leads, quotations, salesTeam = [], productList = [] }) => {
-  const { currentUser, canEdit } = useAuth();
+  const { currentUser, canEdit, auditLog } = useAuth();
   const toast = useToast();
   const [salesOrders, setSalesOrders] = useState(() => lsGet(LS_KEYS.salesOrders, SEED_SALES_ORDERS));
   const [search, setSearch] = useState("");
@@ -126,11 +126,13 @@ export const SalesOrdersPage = ({ leads, quotations, salesTeam = [], productList
     const normalized = { ...form, ...calc };
     if (selected) {
       setSalesOrders(salesOrders.map(so => so.id === selected.id ? { ...so, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) } : so));
+      auditLog?.(currentUser, "update", "salesorder", selected.id, { soNumber: selected.soNumber, company: form.company });
       toast?.showToast(`Sales Order ${selected.soNumber} updated`, "success");
     } else {
       const soNumber = getNextSONumber();
       const newSO = { ...normalized, id: `so_${crypto.randomUUID()}`, soNumber, createdDate: new Date().toISOString().slice(0, 10), updatedDate: new Date().toISOString().slice(0, 10) };
       setSalesOrders([...salesOrders, newSO]);
+      auditLog?.(currentUser, "create", "salesorder", newSO.id, { soNumber, company: form.company });
       toast?.showToast(`Sales Order ${soNumber} created`, "success");
     }
     setShowModal(false);
@@ -138,7 +140,9 @@ export const SalesOrdersPage = ({ leads, quotations, salesTeam = [], productList
 
   const del = (id) => {
     if (!canEdit("salesorders")) return;
+    const target = salesOrders.find(so => so.id === id);
     setSalesOrders(salesOrders.filter(so => so.id !== id));
+    auditLog?.(currentUser, "delete", "salesorder", id, { soNumber: target?.soNumber, company: target?.company });
     toast?.showToast("Sales Order deleted", "success");
   };
 

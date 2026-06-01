@@ -63,7 +63,7 @@ export const CalendarPage = ({
   };
   const saveEvent = () => {
     if (!form.title?.trim()) { toast?.showToast('Title required', 'error'); return; }
-    const ev = { ...form, id: editingEvent?.id || Date.now(), linkedEntity: form.linkedType ? { type: form.linkedType, label: form.linkedLabel } : null, createdBy: currentUser?.username || '', createdAt: editingEvent?.createdAt || new Date().toISOString() };
+    const ev = { ...form, id: editingEvent?.id || crypto.randomUUID(), linkedEntity: form.linkedType ? { type: form.linkedType, label: form.linkedLabel } : null, createdBy: currentUser?.username || '', createdAt: editingEvent?.createdAt || new Date().toISOString() };
     delete ev.linkedType; delete ev.linkedLabel;
     if (editingEvent) {
       setCalendarEvents(prev => prev.map(e => e.id === editingEvent.id ? ev : e));

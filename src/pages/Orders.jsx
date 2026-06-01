@@ -89,7 +89,7 @@ export const Orders = ({ leads = [], payments = [], salesOrders: soList = [] }) 
     const file = e.target.files?.[0];
     if (!file) return;
     const err = validateFile(file, { allowedTypes: ALLOWED_DOC_TYPES, maxSize: MAX_FILE_SIZE, label: "PO document" });
-    if (err) { alert(err); e.target.value = ""; return; }
+    if (err) { toast?.showToast(err, "error"); e.target.value = ""; return; }
     const reader = new FileReader();
     reader.onload = () => { updateMeta(selected.id, { poDocument: reader.result, poFileName: file.name }); addEvent(selected.id, "po", `PO uploaded: ${file.name}`); toast?.showToast("Purchase order uploaded", "success"); };
     reader.readAsDataURL(file);

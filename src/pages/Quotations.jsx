@@ -125,27 +125,35 @@ export const Quotations = ({
     setShowModal(true);
   };
 
-  const save = () => {
-    if (!canEdit("quotations")) return;
+  const save = async () => {
+    if (!canEdit("quotations")) { toast?.showToast("You do not have permission to edit quotations", "error"); return; }
     if (!form.company?.trim()) { toast?.showToast("Company is required", "error"); return; }
     const calc = recalcQ(form.items, form.gstPercent);
     const normalized = { ...form, ...calc };
-    if (selected) {
-      void updateQuotation({ ...selected, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) });
-      toast?.showToast(`Quotation ${selected.id} updated`, "success");
-    } else {
-      const qId = getNextQNumber();
-      const newQ = { ...normalized, id: qId, createdDate: new Date().toISOString().slice(0, 10) };
-      void createQuotation(newQ);
-      toast?.showToast(`Quotation ${qId} created`, "success");
+    try {
+      if (selected) {
+        await updateQuotation({ ...selected, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) });
+        toast?.showToast(`Quotation ${selected.id} updated`, "success");
+      } else {
+        const qId = getNextQNumber();
+        const newQ = { ...normalized, id: qId, createdDate: new Date().toISOString().slice(0, 10) };
+        await createQuotation(newQ);
+        toast?.showToast(`Quotation ${qId} created`, "success");
+      }
+      setShowModal(false);
+    } catch (err) {
+      toast?.showToast(err?.message || "Failed to save quotation", "error");
     }
-    setShowModal(false);
   };
 
-  const del = (id) => {
+  const del = async (id) => {
     if (!canEdit("quotations")) return;
-    void removeQuotation(id);
-    toast?.showToast("Quotation deleted", "success");
+    try {
+      await removeQuotation(id);
+      toast?.showToast("Quotation deleted", "success");
+    } catch (err) {
+      toast?.showToast(err?.message || "Failed to delete quotation", "error");
+    }
   };
 
   const getSp = (id) => salesTeam.find(s => s.id === id) || { name: id || "—" };

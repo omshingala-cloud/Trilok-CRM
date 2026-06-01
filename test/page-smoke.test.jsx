@@ -931,10 +931,8 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       expect(container.textContent).toContain("Sign In");
     });
 
-    it("renders the Demo Accounts row (DEMO_ACCOUNTS pre-fills username)", () => {
-      const { container } = render(<LoginPage onLogin={vi.fn()} />);
-      expect(container.textContent).toContain("Demo Accounts");
-    });
+    // PR #27 removed the Demo Accounts row from the production login screen
+    // (was a username-enumeration hint). No replacement assertion is needed.
   });
 
   describe("ContactsPage (R10)", () => {

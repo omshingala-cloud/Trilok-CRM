@@ -130,6 +130,11 @@ export const Quotations = ({
     if (!form.company?.trim()) { toast?.showToast("Company is required", "error"); return; }
     const calc = recalcQ(form.items, form.gstPercent);
     const normalized = { ...form, ...calc };
+    // Instant close + background sync (user-chosen save behaviour): the
+    // optimistic cache write already shows the row, so close now instead of
+    // blocking on the round-trip. A failed push rolls the row back (hook
+    // onError) and the catch explains it.
+    setShowModal(false);
     try {
       if (selected) {
         await updateQuotation({ ...selected, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) });
@@ -140,9 +145,8 @@ export const Quotations = ({
         await createQuotation(newQ);
         toast?.showToast(`Quotation ${qId} created`, "success");
       }
-      setShowModal(false);
     } catch (err) {
-      toast?.showToast(err?.message || "Failed to save quotation", "error");
+      toast?.showToast(`Not saved — ${err?.message || "quotation sync failed"}`, "error");
     }
   };
 

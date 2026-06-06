@@ -93,22 +93,29 @@ export const Tasks = ({ tasks, createTask, updateTask, removeTask }) => {
     if (!editable) { toast?.showToast('You do not have permission to edit tasks', 'error'); return; }
     if (!form.title?.trim()) { toast?.showToast('Task description is required', 'error'); return; }
     if (!form.dueDate) { toast?.showToast('Due date is required', 'error'); return; }
+    // Snapshot form/editing state BEFORE resetting it, then close the modal
+    // immediately — the optimistic cache write already shows the row, so we
+    // don't block on the serverless round-trip. The mutation runs in the
+    // background against these locals; a failed push rolls the row back
+    // (hook onError) and the catch explains it.
+    const prevTask = editingTask;
+    const snap = { ...form };
+    const newId = prevTask ? null : crypto.randomUUID();
+    setShowModal(false); setForm({}); setEditingTask(null);
     try {
-      if (editingTask) {
+      if (prevTask) {
         const changes = {};
-        Object.keys(form).forEach(k => { if (form[k] !== editingTask[k]) changes[k] = { old: editingTask[k], new: form[k] }; });
-        await updateTask({ ...editingTask, ...form });
-        auditLog(currentUser, 'update', 'task', editingTask.id, { title: form.title, changes });
+        Object.keys(snap).forEach(k => { if (snap[k] !== prevTask[k]) changes[k] = { old: prevTask[k], new: snap[k] }; });
+        await updateTask({ ...prevTask, ...snap });
+        auditLog(currentUser, 'update', 'task', prevTask.id, { title: snap.title, changes });
         toast?.showToast(`Task updated`, 'success');
       } else {
-        const newId = crypto.randomUUID();
-        await createTask({ ...form, id: newId, done: false });
-        auditLog(currentUser, 'create', 'task', newId, { title: form.title, company: form.company });
+        await createTask({ ...snap, id: newId, done: false });
+        auditLog(currentUser, 'create', 'task', newId, { title: snap.title, company: snap.company });
         toast?.showToast(`Task created`, 'success');
       }
-      setShowModal(false); setForm({}); setEditingTask(null);
     } catch (err) {
-      toast?.showToast(err?.message || 'Failed to save task', 'error');
+      toast?.showToast(`Not saved — ${err?.message || 'task sync failed'}`, 'error');
     }
   };
 

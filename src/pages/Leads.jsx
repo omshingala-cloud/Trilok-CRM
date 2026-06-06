@@ -280,6 +280,12 @@ export const Leads = ({
     const primary = products[0] || { product: "", qty: 0 };
     const normalized = { ...form, assignedTo, products, product: primary.product, qty: getTotalQty({ products }) };
 
+    // Instant close + background sync (user-chosen save behaviour): the
+    // optimistic cache insert (useEntityQuery onMutate) already shows the row,
+    // so close the form now instead of blocking on the serverless round-trip.
+    // The POST/PUT resolves in the background; a failed push rolls the row
+    // back (hook onError) and the catch below explains why it vanished.
+    setShowModal(false);
     try {
       if (selected) {
         const changes = {};
@@ -303,14 +309,11 @@ export const Leads = ({
         auditLog(currentUser, "create", "lead", newId, { company: form.company, product: primary.product });
         toast?.showToast(`Lead "${form.company}" created`, "success");
       }
-      setShowModal(false);
     } catch (err) {
-      // The fire-and-forget save() used to swallow this entirely — a 400
-      // from the backend would silently roll back the optimistic insert
-      // and the user would never know why "leads aren't saving."
-      const message = err?.message || "Failed to save lead";
-      toast?.showToast(message, "error");
-      // Modal stays open so the user can correct + retry.
+      // Background sync failed — the hook has already rolled the optimistic
+      // row back out of the cache. Lead with "Not saved" so the user knows
+      // the row disappeared because the push failed, not at random.
+      toast?.showToast(`Not saved — ${err?.message || "lead sync failed"}`, "error");
     }
   };
   const del = async (id) => {

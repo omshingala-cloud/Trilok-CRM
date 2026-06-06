@@ -92,13 +92,17 @@ export const DispatchTracking = ({ leads, dispatches, createDispatch, removeDisp
     // temp-id reconciliation dance. Optimistic UI shows the row before
     // the POST returns.
     const newId = crypto.randomUUID();
+    // Instant close + background sync (user-chosen save behaviour): the
+    // optimistic cache insert already shows the dispatch row, so close now
+    // instead of blocking on the round-trip. A failed push rolls the row
+    // back (hook onError) and the catch explains it.
+    setShowDispatchModal(false);
     try {
       await createDispatch({ ...dispatchForm, id: newId, qty: +dispatchForm.qty });
       auditLog(currentUser, 'create', 'dispatch', newId, { company: selectedOrder?.company, challanNo: dispatchForm.challanNo, qty: +dispatchForm.qty, transporter: dispatchForm.transporter, vehicleNo: dispatchForm.vehicleNo });
       toast?.showToast('Dispatch recorded', 'success');
-      setShowDispatchModal(false);
     } catch (err) {
-      toast?.showToast(err?.message || 'Failed to record dispatch', 'error');
+      toast?.showToast(`Not recorded — ${err?.message || 'dispatch sync failed'}`, 'error');
     }
   };
 

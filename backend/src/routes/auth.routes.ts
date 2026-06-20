@@ -8,6 +8,7 @@ import { validateBody } from '../middleware/validate.js';
 import { asyncRoute, httpError } from '../middleware/errorHandler.js';
 import { loginSchema, changePasswordSchema } from '../schemas/auth.schema.js';
 import { logger } from '../utils/logger.js';
+import { isLocked, lockRemainingMin, nextFailureState } from '../utils/lockout.js';
 
 const router = Router();
 
@@ -27,19 +28,44 @@ router.post(
   validateBody(loginSchema),
   asyncRoute(async (req, res) => {
     const { username, password } = req.body;
+    const now = new Date();
 
     const user = await prisma.user.findUnique({ where: { username } });
+
+    // Durable per-account temporary lockout — checked before the password
+    // compare so a locked account can't be probed until the window elapses.
+    // State lives in Postgres so it survives serverless cold starts (the
+    // in-memory IP limiter does not). See utils/lockout.ts.
+    if (user && isLocked(user, now)) {
+      logger.warn({ username, ip: req.ip }, 'login attempt on temp-locked account');
+      throw httpError(429, `Too many failed attempts. Try again in ${lockRemainingMin(user, now)} min.`);
+    }
+
     // Always run bcrypt.compare — eliminates the timing side-channel that
     // distinguished "user not found" (<1 ms) from "wrong password" (~100 ms).
     const passwordValid = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
 
     if (!user || !passwordValid) {
+      // Count the failure (and maybe lock) for real accounts only — we can't
+      // persist a counter for usernames that don't exist; the IP+username
+      // limiter covers those.
+      if (user) {
+        await prisma.user.update({ where: { id: user.id }, data: nextFailureState(user, now) });
+      }
       logger.warn({ username, ip: req.ip }, 'login failed');
       throw httpError(401, 'Invalid credentials');
     }
     if (user.locked) {
       logger.warn({ username, ip: req.ip }, 'login attempt on locked account');
       throw httpError(403, 'Account locked. Contact admin.');
+    }
+
+    // Successful login — clear any failure streak / expired lock.
+    if (user.failedAttempts !== 0 || user.lockedUntil != null) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { failedAttempts: 0, lastFailedAt: null, lockedUntil: null },
+      });
     }
 
     const token = signToken({

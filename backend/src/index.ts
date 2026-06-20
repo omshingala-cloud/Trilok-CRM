@@ -69,9 +69,26 @@ app.use('/api/indiamart', indiamartRoutes);
 app.use('/api/meta', metaRoutes);
 app.use('/api/ai-agents', aiAgentsRoutes);
 
-// Health check
+// Health check — cheap liveness probe. Does NOT touch the database, so it
+// stays fast for uptime monitors.
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Readiness probe — verifies the database is actually reachable by running a
+// trivial `SELECT 1`. Doubles as the keep-alive target: Supabase free-tier
+// projects auto-pause after ~7 days without DB activity (taking the whole CRM
+// offline), and a real query through Prisma resets that timer. The daily
+// GitHub Action at .github/workflows/keep-alive.yml hits this endpoint.
+// Kept separate from /api/health so liveness checks don't hammer the DB.
+app.get('/api/health/db', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: 'ok', db: 'up', timestamp: new Date().toISOString() });
+  } catch (err) {
+    logger.error({ err }, 'DB readiness check failed');
+    res.status(503).json({ status: 'error', db: 'down', timestamp: new Date().toISOString() });
+  }
 });
 
 // Centralized error handler — MUST be mounted last so it catches errors

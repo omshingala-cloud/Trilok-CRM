@@ -1,0 +1,50 @@
+name: Keep Supabase awake
+
+# Supabase free-tier projects auto-pause after ~7 days without database
+# activity, which takes the whole CRM offline until someone manually resumes
+# it from the dashboard. This workflow pings a DB-touching endpoint on a
+# schedule so a real `SELECT 1` keeps the project active.
+#
+# It hits /api/health/db (NOT /api/health — that one never touches the DB and
+# so would not prevent the pause). Daily is 7x margin against the pause window,
+# and the curl retries cover a cold serverless start or a DB that is mid-resume.
+#
+# No secrets required: the endpoint is public and returns only { db: 'up' }.
+# Trigger manually any time from the Actions tab via "Run workflow".
+
+on:
+  schedule:
+    # 06:23 UTC daily (~11:53 IST). Off-the-hour minute to dodge GitHub's
+    # top-of-hour scheduler congestion (scheduled runs can be skipped under load).
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+# If a manual run overlaps a scheduled one, only the latest matters.
+concurrency:
+  group: keep-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the DB readiness endpoint
+        env:
+          PING_URL: https://trilok-crm-api.vercel.app/api/health/db
+        run: |
+          echo "Pinging $PING_URL"
+          # --retry covers a cold Vercel function or a Supabase project that is
+          # still resuming; fail the job if we never get a 200.
+          code=$(curl -sS -o /tmp/body.txt -w '%{http_code}' \
+            --max-time 60 --retry 4 --retry-delay 30 --retry-all-errors \
+            "$PING_URL" || true)
+          echo "HTTP status: $code"
+          echo "Response body:"
+          cat /tmp/body.txt || true
+          echo
+          if [ "$code" != "200" ]; then
+            echo "::error::Keep-alive ping did not return 200 (got '$code')."
+            exit 1
+          fi
+          echo "Keep-alive ping OK — Supabase project pinged."

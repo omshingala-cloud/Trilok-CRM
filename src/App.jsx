@@ -65,6 +65,19 @@ export default function App() {
 
   useEffect(() => { initAuth(); }, []);
 
+  // Keep the address bar honest when logged out. While AppMain is mounted it
+  // owns the hash router (`window.location.hash = page`); on logout it
+  // unmounts and would otherwise strand the previous page (e.g. `#dashboard`)
+  // in the URL while the login screen is showing. Strip the hash whenever
+  // there's no user — covers explicit logout, session timeout, and token
+  // expiry alike. AppMain re-derives the page from the (now empty) hash on the
+  // next login, falling back to the first visible page.
+  useEffect(() => {
+    if (!currentUser && window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, [currentUser]);
+
   const login = (user) => {
     // Check if user is locked out
     const latestUsers = lsGet(LS_KEYS.users, DEFAULT_USERS);

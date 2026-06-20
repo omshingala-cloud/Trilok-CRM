@@ -16,6 +16,14 @@ model User {
   salesId     String?
   displayName String
   locked      Boolean     @default(false)
+  // Temporary brute-force lockout (distinct from the manual `locked` admin
+  // flag above). `failedAttempts` counts consecutive failures within a rolling
+  // window; once it hits the threshold the account is locked until
+  // `lockedUntil`, then auto-unlocks. Enforced server-side in auth.routes.ts
+  // so it survives Vercel serverless cold starts (unlike in-memory limiters).
+  failedAttempts Int       @default(0)
+  lastFailedAt   DateTime?
+  lockedUntil    DateTime?
   permission  Permission?
 }
 

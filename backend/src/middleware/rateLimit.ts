@@ -1,20 +1,23 @@
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
 /**
- * Strict limit on authentication endpoints to defeat credential stuffing
- * and brute force. Tracks by IP (Vercel/X-Forwarded-For aware via Express
- * `trust proxy` setting).
+ * Strict limit on the login endpoint to blunt credential stuffing / brute
+ * force. Keyed on IP + username so one IP can't burn the budget across many
+ * accounts and a shared-NAT office isn't locked out wholesale; `ipKeyGenerator`
+ * normalises IPv6. IP is Vercel/X-Forwarded-For aware via Express `trust proxy`.
  *
- * Values are intentionally conservative for a 12-user internal CRM — bump
- * once the system has rate-limit headers in place and we have real traffic
- * baselines.
+ * NOTE: the default store is in-memory and RESETS on Vercel serverless cold
+ * starts (and isn't shared across instances), so treat this as a best-effort
+ * first layer. The durable, authoritative enforcement is the per-account
+ * temporary lockout in auth.routes.ts (see utils/lockout.ts).
  */
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10,                  // 10 attempts per IP per window
+  max: 5,                   // 5 attempts per IP+username per window
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, error: 'Too many authentication attempts. Try again in 15 minutes.' },
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}:${String(req.body?.username ?? '').toLowerCase()}`,
+  message: { success: false, error: 'Too many login attempts. Try again in 15 minutes.' },
 });
 
 /**

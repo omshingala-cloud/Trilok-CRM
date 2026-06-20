@@ -134,12 +134,24 @@ export const LoginPage = ({ onLogin }) => {
       }
     }
 
-    // Authentication failed — increment attempts, lock out if we hit the cap.
+    // The server is now the source of truth for lockout (durable, per-account —
+    // see backend utils/lockout.ts). If it rate-limited / locked us (429),
+    // surface its precise countdown and mirror the lock client-side rather than
+    // guessing a duration.
+    if (apiResult.status === 429) {
+      setLockoutUntil(Date.now() + LOCKOUT_DURATION_MS);
+      setLoginAttempts(0);
+      setError(apiResult.error || 'Too many failed attempts. Please wait and try again.');
+      return;
+    }
+
+    // Otherwise it's an invalid-credentials failure — bump the soft client-side
+    // counter so the form gives instant feedback before the server cap is hit.
     setLoginAttempts(prev => {
       const next = prev + 1;
       if (next >= MAX_LOGIN_ATTEMPTS) {
         setLockoutUntil(Date.now() + LOCKOUT_DURATION_MS);
-        setError('Too many failed attempts. Locked out for 60s');
+        setError(apiResult.error || 'Too many failed attempts. Please wait a few minutes and try again.');
         return 0;
       }
       setError(apiResult.error || `Invalid username or password (${MAX_LOGIN_ATTEMPTS - next} attempts left)`);

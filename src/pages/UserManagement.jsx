@@ -41,6 +41,7 @@ import {
 } from '../constants.js';
 import { lsGet, lsSet } from '../utils/storage.js';
 import { hashPasswordSync, DEFAULT_USERS } from '../utils/auth.ts';
+import { validatePassword } from '../utils/password-policy.js';
 import { fmtFull as fmt } from '../utils/format.ts';
 import { useAuth } from '../contexts/AuthContext.js';
 import { Card, Btn, Input } from '../components/ui/primitives.jsx';
@@ -145,7 +146,8 @@ export const UserManagement = ({ onTeamChange }) => {
   };
 
   const resetPassword = () => {
-    if (!newPw.trim() || newPw.length < 8) { setPwMsg("Min 8 characters"); return; }
+    const pwError = validatePassword(newPw);
+    if (pwError) { setPwMsg(pwError); return; }
     const updated = users.map(u => u.username === selectedUser ? { ...u, passwordHash: hashPasswordSync(newPw), password: undefined } : u);
     setUsers(updated);
     lsSet(LS_KEYS.users, updated);
@@ -175,7 +177,8 @@ export const UserManagement = ({ onTeamChange }) => {
   const addNewUser = () => {
     const { displayName, username, password, phone, email, regions, states } = newUser;
     if (!displayName.trim() || !username.trim() || !password.trim()) { setAddMsg("Name, username, and password are required"); return; }
-    if (password.length < 8) { setAddMsg("Password must be at least 8 characters"); return; }
+    const pwError = validatePassword(password);
+    if (pwError) { setAddMsg(pwError); return; }
     if (users.some(u => u.username === username)) { setAddMsg("Username already exists"); return; }
     const salesId = username.toLowerCase().replace(/[^a-z0-9]/g, "");
     const avatar = displayName.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
@@ -263,7 +266,7 @@ export const UserManagement = ({ onTeamChange }) => {
           {/* Password Reset */}
           <div style={{ display: "flex", gap: 8, marginBottom: 16, alignItems: "flex-end" }}>
             <div style={{ flex: 1 }}>
-              <Input label="Reset Password" type="text" value={newPw} onChange={e => setNewPw(e.target.value)} placeholder="New password (min 8 chars)" />
+              <Input label="Reset Password" type="text" value={newPw} onChange={e => setNewPw(e.target.value)} placeholder="Min 12 chars · mixed case · number · symbol" />
             </div>
             <Btn variant="ghost" onClick={resetPassword} style={{ padding: "9px 14px" }}><Key size={13} /> Reset</Btn>
             {pwMsg && <span style={{ color: pwMsg.includes("updated") ? T.green : T.hot, fontSize: 11, fontWeight: 600 }}>{pwMsg}</span>}
@@ -375,7 +378,7 @@ export const UserManagement = ({ onTeamChange }) => {
                 <Input label="Username *" value={newUser.username} onChange={e => setNewUser(p => ({ ...p, username: e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "") }))} placeholder="e.g. amit" />
               </div>
               <div style={S.grid2}>
-                <Input label="Password *" type="text" value={newUser.password} onChange={e => setNewUser(p => ({ ...p, password: e.target.value }))} placeholder="Min 8 characters" />
+                <Input label="Password *" type="text" value={newUser.password} onChange={e => setNewUser(p => ({ ...p, password: e.target.value }))} placeholder="Min 12 chars · mixed case · number · symbol" />
                 <Input label="Phone" value={newUser.phone} onChange={e => setNewUser(p => ({ ...p, phone: e.target.value }))} placeholder="+91 98765 XXXXX" />
               </div>
               <Input label="Email" value={newUser.email} onChange={e => setNewUser(p => ({ ...p, email: e.target.value }))} placeholder="name@trilokinfratech.com" />

@@ -2,6 +2,8 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../index.js';
 import { authMiddleware, adminOnly } from '../middleware/auth.js';
+import { validateBody } from '../middleware/validate.js';
+import { createUserSchema } from '../schemas/user.schema.js';
 
 const router = Router();
 router.use(authMiddleware, adminOnly);
@@ -17,10 +19,9 @@ router.get('/', async (_req, res) => {
   } catch { res.status(500).json({ success: false, error: 'Server error' }); }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', validateBody(createUserSchema), async (req, res) => {
   try {
     const { username, password, role, salesId, displayName } = req.body;
-    if (!username || !password) { res.status(400).json({ success: false, error: 'Username and password required' }); return; }
     const hashed = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({ data: { username, password: hashed, role: role || 'sales', salesId: salesId || null, displayName: displayName || username } });
     res.json({ success: true, data: { id: user.id, username: user.username, role: user.role, salesId: user.salesId, displayName: user.displayName } });

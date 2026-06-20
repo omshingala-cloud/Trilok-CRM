@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { lsGet, lsSet } from "./utils/storage.js";
 import { fmtINR } from "./utils/format.js";
+import { validatePassword, PASSWORD_RULE_TEXT } from "./utils/password-policy.js";
 import {
   apiGetLeads, apiGetProducts, apiGetTasks, apiGetQuotations,
   apiGetDispatches, apiGetSalesTeam, apiGetPayments, getToken,
@@ -652,7 +653,8 @@ export function AppMain() {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <Input label="Current Password" type="password" value={pwForm.oldPw} onChange={e => setPwForm(p => ({ ...p, oldPw: e.target.value }))} placeholder="Enter current password" />
-              <Input label="New Password" type="password" value={pwForm.newPw} onChange={e => setPwForm(p => ({ ...p, newPw: e.target.value }))} placeholder="Min 8 characters" />
+              <Input label="New Password" type="password" value={pwForm.newPw} onChange={e => setPwForm(p => ({ ...p, newPw: e.target.value }))} placeholder="Min 12 chars · mixed case · number · symbol" />
+              <p style={{ color: T.muted, fontSize: 11, margin: "-6px 0 0" }}>{PASSWORD_RULE_TEXT}</p>
               <Input label="Confirm New Password" type="password" value={pwForm.confirmPw} onChange={e => setPwForm(p => ({ ...p, confirmPw: e.target.value }))} placeholder="Re-enter new password" />
               {pwChangeMsg && <p style={{ color: pwChangeMsg.includes("success") ? T.green : T.hot, fontSize: 12, margin: 0, fontWeight: 600 }}>{pwChangeMsg}</p>}
               <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
@@ -660,7 +662,8 @@ export function AppMain() {
                 <Btn onClick={async () => {
                   if (!pwForm.oldPw || !pwForm.newPw || !pwForm.confirmPw) { setPwChangeMsg("All fields are required"); return; }
                   if (pwForm.newPw !== pwForm.confirmPw) { setPwChangeMsg("New passwords do not match"); return; }
-                  if (pwForm.newPw.length < 8) { setPwChangeMsg("New password must be at least 8 characters"); return; }
+                  const pwError = validatePassword(pwForm.newPw);
+                  if (pwError) { setPwChangeMsg(pwError); return; }
                   // changePassword is async now — it calls apiChangePassword
                   // on the backend before mirroring the new hash locally.
                   const result = await changePassword(pwForm.oldPw, pwForm.newPw);

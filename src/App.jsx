@@ -15,6 +15,7 @@ import { ErrorBoundary } from "./components/shared/ErrorBoundary.jsx";
 import { lsGet, lsSet } from "./utils/storage.js";
 import { hashPasswordSync, DEFAULT_USERS } from "./utils/auth.js";
 import { apiChangePassword, clearToken, getToken } from "./utils/api.js";
+import { validatePassword } from "./utils/password-policy.js";
 import {
   LS_KEYS, SESSION_TIMEOUT_MS, DEFAULT_PERMISSIONS,
 } from "./constants.js";
@@ -109,7 +110,8 @@ export default function App() {
     const user = users.find((u) => u.username === currentUser.username);
     const oldHash = hashPasswordSync(oldPw);
     if (!user || user.passwordHash !== oldHash) return { error: "Current password is incorrect" };
-    if (newPw.length < 8) return { error: "New password must be at least 8 characters" };
+    const pwError = validatePassword(newPw);
+    if (pwError) return { error: pwError };
 
     // Backend is the source of truth — push the change first. If the
     // backend has a token and accepts the change, we mirror the new hash

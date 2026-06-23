@@ -8,6 +8,7 @@ import { Card, Btn, Input, Select, Badge, StageDot } from "../components/ui/prim
 import { useAuth } from "../contexts/AuthContext.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { lsGet, lsSet } from "../utils/storage.js";
+import { apiCreateOpportunity } from "../utils/api.js";
 import { fmtINR } from "../utils/format.js";
 import { exportCSV } from "../utils/csv.js";
 import { assignSalesperson, getSalesperson } from "../utils/sales-team.js";
@@ -26,7 +27,7 @@ import {
 import { PRODUCTS } from "../data/products-catalog.js";
 import {
   LS_KEYS, MODAL_Z_INDEX, DROPDOWN_Z_INDEX, stageColors, SOURCES,
-  SEED_ORGANIZATIONS, SEED_OPPORTUNITIES, OPP_STAGE_MAP,
+  SEED_ORGANIZATIONS, OPP_STAGE_MAP,
 } from "../constants.js";
 
 // fmt is the short INR formatter (₹1.2L style) used across the page.
@@ -155,6 +156,7 @@ export const Leads = ({
   removeLead,
   salesTeam = [],
   productList = [],
+  refetchOpportunities,
 }) => {
   const { currentUser, auditLog, canEdit } = useAuth();
   const [search, setSearch] = useState("");
@@ -228,8 +230,11 @@ export const Leads = ({
     const contactId = `con_${crypto.randomUUID()}`;
     const newContact = { id: contactId, name: convertForm.contactName, phone: convertForm.contactPhone, email: convertForm.contactEmail, designation: convertForm.contactDesignation, organizationId, leadId: convertLead.id, createdDate: today };
     lsSet(LS_KEYS.contacts, [...existingContacts, newContact]);
-    // Create Opportunity from lead
-    const oppId = `opp_${crypto.randomUUID()}`;
+    // Create the Opportunity in the backend (durable). source "conversion" so
+    // the lead→opportunity sync never auto-removes it; the sync upserts by
+    // leadId, so a later stage advance just re-maps this same row (no dupe).
+    // Plain UUID — backend id/leadId are @db.Uuid (no "opp_" prefix).
+    const oppId = crypto.randomUUID();
     const oppStageInfo = OPP_STAGE_MAP["Qualification"];
     const newOpp = {
       id: oppId, name: `${convertLead.company} - ${getPrimaryProduct(convertLead)?.product || "Deal"}`,
@@ -240,10 +245,11 @@ export const Leads = ({
       notes: convertLead.notes || "", leadId: convertLead.id, organizationId, contactId,
       createdDate: today, updatedDate: today,
     };
-    const existingOpps = lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES);
-    lsSet(LS_KEYS.opportunities, [...existingOpps, newOpp]);
     try {
+      const oppRes = await apiCreateOpportunity(newOpp);
+      if (!oppRes.ok) throw new Error(oppRes.error || "Failed to create opportunity");
       await updateLead({ ...convertLead, converted: true, convertedDate: today, organizationId, contactId, opportunityId: oppId });
+      refetchOpportunities?.();
       auditLog(currentUser, "convert", "lead", convertLead.id, { company: convertLead.company, organizationId, contactId, opportunityId: oppId });
       toast?.showToast(`Lead "${convertLead.company}" converted → Contact + Organization + Opportunity created`, "success");
       setShowConvertModal(false);
@@ -309,6 +315,9 @@ export const Leads = ({
         auditLog(currentUser, "create", "lead", newId, { company: form.company, product: primary.product });
         toast?.showToast(`Lead "${form.company}" created`, "success");
       }
+      // A stage change may have created/updated/removed the linked opportunity
+      // backend-side; refresh the Opportunities pipeline so it reflects now.
+      refetchOpportunities?.();
     } catch (err) {
       // Background sync failed — the hook has already rolled the optimistic
       // row back out of the cache. Lead with "Not saved" so the user knows

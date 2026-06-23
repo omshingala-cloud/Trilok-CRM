@@ -33,6 +33,7 @@ import {
   apiCreateQuotation, apiUpdateQuotation, apiDeleteQuotation,
   apiCreateDispatch, apiUpdateDispatch, apiDeleteDispatch,
   apiCreatePayment, apiUpdatePayment, apiDeletePayment,
+  apiGetOpportunities, apiCreateOpportunity, apiUpdateOpportunity, apiDeleteOpportunity,
 } from "./utils/api.js";
 import { useEntityQuery } from "./hooks/useEntityQuery.js";
 import { useFocusTrap } from "./utils/useFocusTrap.js";
@@ -41,7 +42,7 @@ import {
   SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH, MOBILE_BREAKPOINT,
   MODAL_Z_INDEX, PW_SUCCESS_CLOSE_MS,
   LS_KEYS, DEFAULT_COMPANY_PROFILE,
-  SEED_ORGANIZATIONS, SEED_QUOTATIONS,
+  SEED_ORGANIZATIONS, SEED_QUOTATIONS, SEED_OPPORTUNITIES,
 } from "./constants.js";
 import { Card, Btn, Input, leadTypeConfig } from "./components/ui/primitives.jsx";
 import { useAuth } from "./contexts/AuthContext.js";
@@ -191,6 +192,30 @@ export function AppMain() {
   useEffect(() => {
     if (!quotationsError) lsSet(LS_KEYS.quotations, quotations);
   }, [quotations, quotationsError]);
+
+  // Opportunities — backend-backed (lead→opportunity sync). The page used to
+  // own localStorage state; it now reads from this query and mutates via the
+  // props below. Guarded lsSet keeps cold-start renders warm without wiping
+  // the cache on a transient fetch error (same pattern as quotations).
+  const {
+    items: opportunities,
+    create: createOpportunity,
+    update: updateOpportunity,
+    remove: removeOpportunity,
+    refetch: refetchOpportunities,
+    error: opportunitiesError,
+  } = useEntityQuery({
+    queryKey: ['opportunities'],
+    apiList: apiGetOpportunities,
+    apiCreate: apiCreateOpportunity,
+    apiUpdate: apiUpdateOpportunity,
+    apiDelete: apiDeleteOpportunity,
+    initialData: () => lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES),
+    label: 'opportunities',
+  });
+  useEffect(() => {
+    if (!opportunitiesError) lsSet(LS_KEYS.opportunities, opportunities);
+  }, [opportunities, opportunitiesError]);
 
   const {
     items: payments,
@@ -558,8 +583,8 @@ export function AppMain() {
 
         <div style={{ flex: 1, overflow: "auto" }}>
         {page === "dashboard" && <Dashboard leads={visibleLeads} tasks={tasks} payments={payments} setPage={setPage} />}
-        {page === "leads" && <Leads leads={visibleLeads} createLead={createLead} updateLead={updateLead} removeLead={removeLead} salesTeam={SALES_TEAM} productList={PRODUCT_LIST} />}
-        {page === "opportunities" && <Opportunities leads={visibleLeads} salesTeam={SALES_TEAM} />}
+        {page === "leads" && <Leads leads={visibleLeads} createLead={createLead} updateLead={updateLead} removeLead={removeLead} salesTeam={SALES_TEAM} productList={PRODUCT_LIST} refetchOpportunities={refetchOpportunities} />}
+        {page === "opportunities" && <Opportunities leads={visibleLeads} salesTeam={SALES_TEAM} opportunities={opportunities} createOpportunity={createOpportunity} updateOpportunity={updateOpportunity} removeOpportunity={removeOpportunity} />}
         {page === "organizations" && <Organizations leads={visibleLeads} quotations={quotations} payments={payments} salesTeam={SALES_TEAM} />}
         {page === "contacts" && <ContactsPage />}
         {page === "tasks" && <Tasks tasks={tasks} createTask={createTask} updateTask={updateTask} removeTask={removeTask} />}

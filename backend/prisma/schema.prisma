@@ -52,6 +52,7 @@ model Lead {
   quotationSentDate String?
   products          LeadProduct[]
   dispatches        Dispatch[]
+  opportunity       Opportunity?
 }
 
 model LeadProduct {
@@ -208,4 +209,34 @@ model AiAgentConfig {
   endpoint String  @default("")
   apiKey   String  @default("")
   triggers String  @default("[]")
+}
+
+model Opportunity {
+  // Backend-backed sales-pipeline entity. Created/updated automatically from a
+  // Lead once it reaches the "Under Discussion" stage (see
+  // backend/src/utils/pipeline.ts) and by the manual lead-conversion flow.
+  // One opportunity per lead, enforced by the unique `leadId`; deleting the
+  // lead cascades to delete the opportunity (full-mirror behaviour).
+  // `organizationId`/`contactId` are loose string refs — those records are
+  // still localStorage-only on the client, so no FK.
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String   @default("")
+  company        String   @default("")
+  contact        String   @default("")
+  phone          String   @default("")
+  email          String   @default("")
+  amount         Float    @default(0)
+  stage          String   @default("Qualification")
+  probability    Int      @default(0)
+  weightedAmount Float    @default(0)
+  assignedTo     String   @default("")
+  expectedClose  String   @default("")
+  source         String   @default("")
+  notes          String   @default("")
+  organizationId String?
+  contactId      String?
+  createdDate    String   @default("")
+  updatedDate    String   @default("")
+  leadId         String?  @unique @db.Uuid
+  lead           Lead?    @relation(fields: [leadId], references: [id], onDelete: Cascade)
 }

@@ -11,31 +11,30 @@
  * monolith Leads page (still inline) and this page read the same stage
  * catalogue without duplicating the data.
  */
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Plus, Search, Target, X } from 'lucide-react';
 import { T, S } from '../theme.js';
-import {
-  LS_KEYS, MODAL_Z_INDEX, SEED_OPPORTUNITIES,
-  OPP_STAGES, OPP_STAGE_MAP,
-} from '../constants.js';
-import { lsGet, lsSet } from '../utils/storage.js';
+import { MODAL_Z_INDEX, OPP_STAGES, OPP_STAGE_MAP } from '../constants.js';
 import { fmtFull as fmt } from '../utils/format.ts';
 import { useAuth } from '../contexts/AuthContext.js';
 import { useToast } from '../contexts/ToastContext.jsx';
 import { Card, Btn, Input } from '../components/ui/primitives.jsx';
 
-export const Opportunities = ({ leads = [], salesTeam = [] }) => {
+export const Opportunities = ({
+  leads = [], salesTeam = [],
+  opportunities = [], createOpportunity, updateOpportunity, removeOpportunity,
+}) => {
   const { currentUser, canEdit, auditLog } = useAuth();
   const toast = useToast();
-  const [opps, setOpps] = useState(() => lsGet(LS_KEYS.opportunities, SEED_OPPORTUNITIES));
+  // Backend-backed via React Query (passed from AppMain). `opps` is an alias
+  // so the render code below reads unchanged.
+  const opps = opportunities;
   const [search, setSearch] = useState('');
   const [filterStage, setFilterStage] = useState('all');
   const [filterSales, setFilterSales] = useState('all');
   const [selected, setSelected] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({});
-
-  useEffect(() => { lsSet(LS_KEYS.opportunities, opps); }, [opps]);
 
   const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
@@ -81,25 +80,30 @@ export const Opportunities = ({ leads = [], salesTeam = [] }) => {
       probability: stageInfo.prob,
       weightedAmount: Math.round((form.amount || 0) * stageInfo.prob / 100),
     };
-    if (selected) {
-      setOpps(opps.map(o => o.id === selected.id ? { ...o, ...normalized, updatedDate: new Date().toISOString().slice(0, 10) } : o));
-      auditLog?.(currentUser, 'update', 'opportunity', selected.id, { name: form.name, stage: form.stage });
-      toast?.showToast(`Opportunity "${form.name}" updated`, 'success');
-    } else {
-      const newOpp = { ...normalized, id: `opp_${crypto.randomUUID()}`, createdDate: new Date().toISOString().slice(0, 10), updatedDate: new Date().toISOString().slice(0, 10) };
-      setOpps([...opps, newOpp]);
-      auditLog?.(currentUser, 'create', 'opportunity', newOpp.id, { name: form.name, stage: form.stage });
-      toast?.showToast(`Opportunity "${form.name}" created`, 'success');
-    }
+    const today = new Date().toISOString().slice(0, 10);
+    // Instant close + background sync (matches the app-wide save pattern):
+    // the optimistic cache write shows the row immediately; the POST/PUT
+    // resolves in the background, rolling back + toasting on failure.
     setShowModal(false);
+    if (selected) {
+      updateOpportunity({ ...selected, ...normalized, updatedDate: today })
+        .then(() => { auditLog?.(currentUser, 'update', 'opportunity', selected.id, { name: form.name, stage: form.stage }); toast?.showToast(`Opportunity "${form.name}" updated`, 'success'); })
+        .catch((err) => toast?.showToast(`Not saved — ${err?.message || 'opportunity sync failed'}`, 'error'));
+    } else {
+      // Plain UUID — backend `id`/`leadId` are @db.Uuid (no `opp_` prefix).
+      const newOpp = { ...normalized, id: crypto.randomUUID(), createdDate: today, updatedDate: today };
+      createOpportunity(newOpp)
+        .then(() => { auditLog?.(currentUser, 'create', 'opportunity', newOpp.id, { name: form.name, stage: form.stage }); toast?.showToast(`Opportunity "${form.name}" created`, 'success'); })
+        .catch((err) => toast?.showToast(`Not saved — ${err?.message || 'opportunity sync failed'}`, 'error'));
+    }
   };
 
   const del = (id) => {
     if (!canEdit?.('opportunities')) return;
     const target = opps.find(o => o.id === id);
-    setOpps(opps.filter(o => o.id !== id));
-    auditLog?.(currentUser, 'delete', 'opportunity', id, { name: target?.name });
-    toast?.showToast('Opportunity deleted', 'success');
+    removeOpportunity(id)
+      .then(() => { auditLog?.(currentUser, 'delete', 'opportunity', id, { name: target?.name }); toast?.showToast('Opportunity deleted', 'success'); })
+      .catch((err) => toast?.showToast(`Delete failed — ${err?.message || 'sync error'}`, 'error'));
   };
 
   // Helper retained for parity with the legacy inline version; the legacy
@@ -109,14 +113,15 @@ export const Opportunities = ({ leads = [], salesTeam = [] }) => {
   const updateStage = (opp, newStage) => {
     if (!canEdit?.('opportunities')) return;
     const stageInfo = OPP_STAGE_MAP[newStage] || OPP_STAGES[0];
-    setOpps(opps.map(o => o.id === opp.id ? {
-      ...o,
+    updateOpportunity({
+      ...opp,
       stage: newStage,
       probability: stageInfo.prob,
-      weightedAmount: Math.round((o.amount || 0) * stageInfo.prob / 100),
+      weightedAmount: Math.round((opp.amount || 0) * stageInfo.prob / 100),
       updatedDate: new Date().toISOString().slice(0, 10),
-    } : o));
-    toast?.showToast(`Stage updated to "${newStage}"`, 'success');
+    })
+      .then(() => toast?.showToast(`Stage updated to "${newStage}"`, 'success'))
+      .catch((err) => toast?.showToast(`Not saved — ${err?.message || 'sync error'}`, 'error'));
   };
 
   const getSp = (id) => salesTeam.find(s => s.id === id) || { name: id || 'Unassigned' };

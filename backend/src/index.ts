@@ -16,6 +16,7 @@ import reportsRoutes from './routes/reports.routes.js';
 import indiamartRoutes from './routes/indiamart.routes.js';
 import metaRoutes from './routes/meta.routes.js';
 import aiAgentsRoutes from './routes/aiAgents.routes.js';
+import opportunitiesRoutes from './routes/opportunities.routes.js';
 import { startCronJobs } from './services/cron.service.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { logger } from './utils/logger.js';
@@ -68,6 +69,7 @@ app.use('/api/reports', reportsRoutes);
 app.use('/api/indiamart', indiamartRoutes);
 app.use('/api/meta', metaRoutes);
 app.use('/api/ai-agents', aiAgentsRoutes);
+app.use('/api/opportunities', opportunitiesRoutes);
 
 // Health check — cheap liveness probe. Does NOT touch the database, so it
 // stays fast for uptime monitors.

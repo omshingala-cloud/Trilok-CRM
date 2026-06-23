@@ -999,15 +999,17 @@ describe("Page render smoke tests (Phase 4 R4)", () => {
       expect(container.textContent).toContain("No opportunities yet");
     });
 
-    it("renders a seeded opportunity row", () => {
-      lsStore["trilok_opportunities"] = JSON.stringify([{
+    it("renders an opportunity row from the opportunities prop", () => {
+      // Opportunities are now backend-backed and passed in as a prop (was
+      // localStorage). Seed via the prop the page actually reads.
+      const opportunities = [{
         id: "opp_1", name: "NHAI Box Culvert", company: "NHAI", contact: "Mr. Verma",
         amount: 5000000, stage: "Qualification", probability: 10, weightedAmount: 500000,
         assignedTo: "prashant", expectedClose: "2026-06-30", source: "direct",
         createdDate: "2026-05-01", updatedDate: "2026-05-01",
-      }]);
+      }];
       const { container } = render(
-        <ToastProvider>{withAuth(<Opportunities leads={[]} salesTeam={team} />)}</ToastProvider>,
+        <ToastProvider>{withAuth(<Opportunities leads={[]} salesTeam={team} opportunities={opportunities} />)}</ToastProvider>,
       );
       expect(container.textContent).toContain("NHAI Box Culvert");
       expect(container.textContent).toContain("Qualification");

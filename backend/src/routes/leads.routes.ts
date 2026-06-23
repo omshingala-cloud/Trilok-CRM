@@ -6,9 +6,51 @@ import { validateBody } from '../middleware/validate.js';
 import { asyncRoute, httpError } from '../middleware/errorHandler.js';
 import { leadUpsertSchema, type LeadUpsert } from '../schemas/lead.schema.js';
 import { logger } from '../utils/logger.js';
+import type { Prisma } from '@prisma/client';
+import { isAtOrAfterSync, mapLeadStageToOpp } from '../utils/pipeline.js';
 
 /** Helper — Express params can be string | string[]; we always want string. */
 const param = (v: unknown): string => Array.isArray(v) ? String(v[0]) : String(v);
+
+/**
+ * Mirror a lead into its linked Opportunity (lead→opportunity pipeline sync).
+ * At/after the "Under Discussion" stage we upsert the opp with the mapped
+ * stage; below it we remove only an AUTO-created opp (manual/conversion opps
+ * are user-owned and preserved). A manually-closed deal is never reopened.
+ * Runs inside the same transaction as the lead write so the two stay atomic.
+ */
+async function syncOpportunityForLead(
+  tx: Prisma.TransactionClient,
+  lead: { id: string; stage: string; company: string; contact: string; phone: string; email: string; value: number; assignedTo: string; notes: string },
+): Promise<void> {
+  const today = new Date().toISOString().slice(0, 10);
+  const existing = await tx.opportunity.findUnique({ where: { leadId: lead.id } });
+
+  if (isAtOrAfterSync(lead.stage)) {
+    const { stage, prob } = mapLeadStageToOpp(lead.stage);
+    const amount = lead.value || 0;
+    const weightedAmount = Math.round((amount * prob) / 100);
+    if (existing) {
+      if (existing.stage === 'Closed Won' || existing.stage === 'Closed Lost') return;
+      await tx.opportunity.update({
+        where: { leadId: lead.id },
+        data: { stage, probability: prob, weightedAmount, amount, updatedDate: today },
+      });
+    } else {
+      await tx.opportunity.create({
+        data: {
+          name: `${lead.company} — Opportunity`,
+          company: lead.company, contact: lead.contact, phone: lead.phone, email: lead.email,
+          amount, stage, probability: prob, weightedAmount,
+          assignedTo: lead.assignedTo || '', source: 'auto', notes: lead.notes || '',
+          leadId: lead.id, createdDate: today, updatedDate: today,
+        },
+      });
+    }
+  } else if (existing && existing.source === 'auto') {
+    await tx.opportunity.delete({ where: { leadId: lead.id } });
+  }
+}
 
 const router = Router();
 router.use(authMiddleware, activityLogger);
@@ -82,19 +124,24 @@ router.post(
       leadData.assignedTo = req.user!.salesId;
     }
 
-    const lead = await prisma.lead.create({
-      data: {
-        ...leadData,
-        // If the client supplied a UUID we honour it (Phase 3 — client
-        // generates the canonical id). If not, Prisma's `@default(uuid())`
-        // fills one in. Either way the response carries the same id back.
-        ...(id ? { id } : {}),
-        createdDate: leadData.createdDate || new Date().toISOString().slice(0, 10),
-        products: products.length
-          ? { create: products.map((p) => ({ product: p.product, qty: p.qty || 0 })) }
-          : undefined,
-      },
-      include: { products: true },
+    const lead = await prisma.$transaction(async (tx) => {
+      const created = await tx.lead.create({
+        data: {
+          ...leadData,
+          // If the client supplied a UUID we honour it (Phase 3 — client
+          // generates the canonical id). If not, Prisma's `@default(uuid())`
+          // fills one in. Either way the response carries the same id back.
+          ...(id ? { id } : {}),
+          createdDate: leadData.createdDate || new Date().toISOString().slice(0, 10),
+          products: products.length
+            ? { create: products.map((p) => ({ product: p.product, qty: p.qty || 0 })) }
+            : undefined,
+        },
+        include: { products: true },
+      });
+      // A lead created directly at "Under Discussion"+ gets an opportunity now.
+      await syncOpportunityForLead(tx, created);
+      return created;
     });
     logger.info({ leadId: lead.id, user: req.user!.username }, 'lead created');
     res.json({ success: true, data: lead });
@@ -118,7 +165,7 @@ router.put(
     // failure doesn't leave a lead with no product rows.
     const lead = await prisma.$transaction(async (tx) => {
       await tx.leadProduct.deleteMany({ where: { leadId: id } });
-      return tx.lead.update({
+      const updated = await tx.lead.update({
         where: { id },
         data: {
           ...leadData,
@@ -126,6 +173,9 @@ router.put(
         },
         include: { products: true },
       });
+      // Mirror the (possibly changed) stage into the linked opportunity.
+      await syncOpportunityForLead(tx, updated);
+      return updated;
     });
     res.json({ success: true, data: lead });
   }),

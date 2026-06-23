@@ -253,6 +253,7 @@ export const apiGetDispatches = () => unwrap(apiGet('/api/dispatches'), []);
 export const apiGetSalesTeam = () => unwrap(apiGet('/api/sales-team'), []);
 export const apiGetUsers = () => unwrap(apiGet('/api/users'), []);
 export const apiGetActivityLog = () => unwrap(apiGet('/api/activity-log'), []);
+export const apiGetOpportunities = () => unwrap(apiGet('/api/opportunities'), []);
 
 // ── Request-body sanitizers ─────────────────────────────────────────────────
 // The frontend lead/task/quotation objects carry several local-only fields
@@ -367,10 +368,29 @@ const sanitizePayment = (p) => {
   return out;
 };
 
+// Backend Opportunity model columns. `leadId` is a UUID string (or null for
+// manually-created opps); numeric fields are coerced.
+const OPPORTUNITY_FIELDS = [
+  'id', 'name', 'company', 'contact', 'phone', 'email', 'amount', 'stage',
+  'probability', 'weightedAmount', 'assignedTo', 'expectedClose', 'source',
+  'notes', 'organizationId', 'contactId', 'createdDate', 'updatedDate', 'leadId',
+];
+const sanitizeOpportunity = (o) => {
+  const out = trimStrings(pick(o, OPPORTUNITY_FIELDS));
+  if (out.amount !== undefined) out.amount = Number(out.amount) || 0;
+  if (out.probability !== undefined) out.probability = Number(out.probability) || 0;
+  if (out.weightedAmount !== undefined) out.weightedAmount = Number(out.weightedAmount) || 0;
+  return out;
+};
+
 // Writes (called fire-and-forget from UI handlers so failures don't block UX)
 export const apiCreateLead = (lead) => unwrap(apiPost('/api/leads', sanitizeLead(lead)), null);
 export const apiUpdateLead = (id, lead) => unwrap(apiPut(`/api/leads/${id}`, sanitizeLead(lead)), null);
 export const apiDeleteLead = (id) => unwrap(apiDelete(`/api/leads/${id}`), null);
+
+export const apiCreateOpportunity = (o) => unwrap(apiPost('/api/opportunities', sanitizeOpportunity(o)), null);
+export const apiUpdateOpportunity = (id, o) => unwrap(apiPut(`/api/opportunities/${id}`, sanitizeOpportunity(o)), null);
+export const apiDeleteOpportunity = (id) => unwrap(apiDelete(`/api/opportunities/${id}`), null);
 
 export const apiCreateTask = (task) => unwrap(apiPost('/api/tasks', sanitizeTask(task)), null);
 export const apiUpdateTask = (id, task) => unwrap(apiPut(`/api/tasks/${id}`, sanitizeTask(task)), null);

@@ -50,6 +50,8 @@ model Lead {
   assignedTo        String        @default("")
   createdDate       String        @default("")
   quotationSentDate String?
+  converted         Boolean       @default(false)
+  convertedDate     String?
   products          LeadProduct[]
   dispatches        Dispatch[]
   opportunity       Opportunity?

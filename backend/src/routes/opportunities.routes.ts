@@ -28,15 +28,22 @@ router.post(
   '/',
   validateBody(opportunityUpsertSchema),
   asyncRoute(async (req, res) => {
-    const { id, ...data } = req.body as OpportunityUpsert;
-    const opp = await prisma.opportunity.create({
-      data: {
-        ...data,
-        ...(id ? { id } : {}),
-        createdDate: data.createdDate || new Date().toISOString().slice(0, 10),
-      },
-    });
-    logger.info({ oppId: opp.id, user: req.user!.username }, 'opportunity created');
+    const { id, leadId, createdDate, ...data } = req.body as OpportunityUpsert;
+    const today = new Date().toISOString().slice(0, 10);
+    // When a leadId is supplied, converge with any opportunity the lead→opp
+    // auto-sync (or a previous conversion) already created for that lead —
+    // `leadId` is unique, so a plain create would 500 on a constraint
+    // violation when converting a lead that's already past "Under Discussion".
+    const opp = leadId
+      ? await prisma.opportunity.upsert({
+          where: { leadId },
+          create: { ...data, ...(id ? { id } : {}), leadId, createdDate: createdDate || today, updatedDate: today },
+          update: { ...data, updatedDate: today },
+        })
+      : await prisma.opportunity.create({
+          data: { ...data, ...(id ? { id } : {}), createdDate: createdDate || today, updatedDate: today },
+        });
+    logger.info({ oppId: opp.id, user: req.user!.username }, 'opportunity upserted');
     res.json({ success: true, data: opp });
   }),
 );

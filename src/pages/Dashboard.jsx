@@ -22,12 +22,13 @@ import {
 } from 'recharts';
 import {
   AlertCircle, Plus, FileText, CheckSquare, ClipboardList,
-  TrendingUp, IndianRupee, CreditCard, Flame, ArrowUpRight,
+  TrendingUp, IndianRupee, CreditCard, Flame, ArrowUpRight, ArrowDownRight,
 } from 'lucide-react';
 import { T, S } from '../theme.js';
 import { Card, Badge } from '../components/ui/primitives.jsx';
 import { fmtFull as fmt } from '../utils/format.ts';
 import { formatProductsSummary } from '../utils/lead-helpers.js';
+import { monthOverMonthDelta } from '../utils/dashboard-metrics.js';
 
 // ── Placeholder chart data (see file header) ──────────────────────────────
 const revenueData = [];
@@ -40,6 +41,12 @@ export const Dashboard = ({ leads, tasks, payments, setPage }) => {
   const totalPending = payments.filter(p => p.status === 'Pending').reduce((s, p) => s + p.amount, 0);
   const overdueTasks = tasks.filter(t => !t.done && new Date(t.dueDate) < new Date()).length;
   const recentLeads = [...leads].sort((a, b) => new Date(b.lastContact) - new Date(a.lastContact)).slice(0, 6);
+  // Real month-over-month deltas (replaces the old hardcoded +24% / +38%).
+  // null = no prior-month baseline yet → the card hides the delta line.
+  const pipelineDelta = monthOverMonthDelta(leads, l => l.createdDate, l => l.value);
+  const revenueDelta = monthOverMonthDelta(
+    payments.filter(p => p.status === 'Received'), p => p.date, p => p.amount,
+  );
 
   return (
     <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -74,8 +81,8 @@ export const Dashboard = ({ leads, tasks, payments, setPage }) => {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
         {[
-          { label: 'Total Pipeline', value: fmt(totalPipeline), sub: `${leads.length} active deals`, icon: TrendingUp, color: T.accent, delta: 24 },
-          { label: 'Revenue Received', value: fmt(totalReceived), sub: 'FY 2025-26', icon: IndianRupee, color: T.green, delta: 38 },
+          { label: 'Total Pipeline', value: fmt(totalPipeline), sub: `${leads.length} active deals`, icon: TrendingUp, color: T.accent, delta: pipelineDelta },
+          { label: 'Revenue Received', value: fmt(totalReceived), sub: 'FY 2025-26', icon: IndianRupee, color: T.green, delta: revenueDelta },
           { label: 'Pending Collection', value: fmt(totalPending), sub: 'Outstanding invoices', icon: CreditCard, color: T.warm },
           { label: 'Hot Leads', value: leads.filter(l => l.type === 'hot').length, sub: `${leads.filter(l => l.type === 'warm').length} warm, ${leads.filter(l => l.type === 'cold').length} cold`, icon: Flame, color: T.hot },
         ].map(s => (
@@ -90,12 +97,17 @@ export const Dashboard = ({ leads, tasks, payments, setPage }) => {
                 <s.icon size={18} color={s.color} />
               </div>
             </div>
-            {s.delta && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${T.border}` }}>
-                <ArrowUpRight size={13} color={T.green} />
-                <span style={{ color: T.green, fontSize: 11, fontWeight: 700 }}>+{s.delta}% vs last month</span>
-              </div>
-            )}
+            {s.delta != null && (() => {
+              const up = s.delta >= 0;
+              const c = up ? T.green : T.hot;
+              const Arrow = up ? ArrowUpRight : ArrowDownRight;
+              return (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${T.border}` }}>
+                  <Arrow size={13} color={c} />
+                  <span style={{ color: c, fontSize: 11, fontWeight: 700 }}>{up ? '+' : ''}{s.delta}% vs last month</span>
+                </div>
+              );
+            })()}
           </Card>
         ))}
       </div>

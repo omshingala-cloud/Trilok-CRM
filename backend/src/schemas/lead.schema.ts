@@ -39,6 +39,8 @@ export const leadUpsertSchema = z.object({
   assignedTo:        z.string().max(64).default(''),
   createdDate:       z.string().max(32).default(''),
   quotationSentDate: z.string().max(32).nullable().optional(),
+  converted:         z.boolean().default(false),
+  convertedDate:     z.string().max(32).nullable().optional(),
   products:          z.array(leadProductSchema).default([]),
 });
 export type LeadUpsert = z.infer<typeof leadUpsertSchema>;

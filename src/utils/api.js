@@ -298,6 +298,7 @@ const LEAD_FIELDS = [
   'company', 'contact', 'phone', 'email', 'type', 'stage', 'value',
   'location', 'lastContact', 'nextFollowUp', 'notes', 'customerType',
   'source', 'assignedTo', 'createdDate', 'quotationSentDate',
+  'converted', 'convertedDate',
 ];
 const sanitizeLead = (lead) => {
   const out = trimStrings(pick(lead, LEAD_FIELDS));

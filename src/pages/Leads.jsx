@@ -9,6 +9,7 @@ import { useAuth } from "../contexts/AuthContext.js";
 import { useToast } from "../contexts/ToastContext.jsx";
 import { lsGet, lsSet } from "../utils/storage.js";
 import { apiCreateOpportunity } from "../utils/api.js";
+import { isAtOrAfterOrgStage } from "../utils/org-sync.js";
 import { fmtINR } from "../utils/format.js";
 import { exportCSV } from "../utils/csv.js";
 import { assignSalesperson, getSalesperson } from "../utils/sales-team.js";
@@ -222,7 +223,10 @@ export const Leads = ({
     let organizationId;
     if (convertForm.existingOrgId) {
       organizationId = convertForm.existingOrgId;
-    } else {
+    } else if (isAtOrAfterOrgStage(convertLead.stage)) {
+      // A NEW company only enters Organizations at "Purchase Order" or later.
+      // Before that the contact is created org-less; the company is auto-added
+      // to Organizations once the lead reaches PO+ (see the effect in AppMain).
       organizationId = `org_${crypto.randomUUID()}`;
       const newOrg = { id: organizationId, company: convertForm.orgCompany, phone: convertForm.orgPhone, email: convertForm.orgEmail, location: convertForm.orgLocation, customerType: convertForm.orgCustomerType, gst: convertForm.orgGst, address: convertForm.orgAddress, createdDate: today, source: "conversion" };
       lsSet(LS_KEYS.organizations, [...existingOrgs, newOrg]);
@@ -251,7 +255,7 @@ export const Leads = ({
       await updateLead({ ...convertLead, converted: true, convertedDate: today, organizationId, contactId, opportunityId: oppId });
       refetchOpportunities?.();
       auditLog(currentUser, "convert", "lead", convertLead.id, { company: convertLead.company, organizationId, contactId, opportunityId: oppId });
-      toast?.showToast(`Lead "${convertLead.company}" converted → Contact + Organization + Opportunity created`, "success");
+      toast?.showToast(`Lead "${convertLead.company}" converted → Contact${organizationId ? " + Organization" : ""} + Opportunity created`, "success");
       setShowConvertModal(false);
       setConvertLead(null);
     } catch (err) {

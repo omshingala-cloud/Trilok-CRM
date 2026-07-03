@@ -49,6 +49,7 @@ import { useAuth } from "./contexts/AuthContext.js";
 import { useToast } from "./contexts/ToastContext.jsx";
 import { SpAvatar } from "./components/shared/SpAvatar.jsx";
 import { executeWorkflows } from "./utils/workflow-engine.js";
+import { isAtOrAfterOrgStage, orgFromLead } from "./utils/org-sync.js";
 import {
   SALES_TEAM, PRODUCT_LIST, setSalesTeam, setProductList,
 } from "./runtime-globals.js";
@@ -131,6 +132,26 @@ export function AppMain() {
   // worse, at `[]`), we don't want to overwrite a previously-good cache.
   useEffect(() => {
     if (!leadsError) lsSet("trilok_leads", leads);
+  }, [leads, leadsError]);
+
+  // Auto-promote PO+ lead companies into Organizations (localStorage-only).
+  // Once a lead reaches "Purchase Order" or later it's a real customer, so its
+  // company lands in Organizations — nothing before that stage. Deduped by
+  // company (case-insensitive); only writes when there's something new. Gated
+  // on a good fetch so a transient-empty `leads` never adds bogus orgs.
+  useEffect(() => {
+    if (leadsError) return;
+    const orgs = lsGet(LS_KEYS.organizations, SEED_ORGANIZATIONS);
+    const known = new Set(orgs.map(o => (o.company || "").trim().toLowerCase()));
+    const additions = [];
+    for (const l of leads) {
+      if (!isAtOrAfterOrgStage(l.stage)) continue;
+      const c = (l.company || "").trim().toLowerCase();
+      if (!c || known.has(c)) continue;
+      known.add(c);
+      additions.push(orgFromLead(l));
+    }
+    if (additions.length) lsSet(LS_KEYS.organizations, [...orgs, ...additions]);
   }, [leads, leadsError]);
 
   const {

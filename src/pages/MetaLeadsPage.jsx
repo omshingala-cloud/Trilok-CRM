@@ -19,12 +19,11 @@ import {
 } from 'lucide-react';
 import { T } from '../theme.js';
 import { API_SIMULATE_DELAY_MS } from '../constants.js';
-import { parseCSVLine } from '../utils/csv.ts';
 import {
   validateFile, ALLOWED_CSV_TYPES, MAX_FILE_SIZE,
 } from '../utils/file-validation.js';
 import { getSalesperson, assignSalesperson } from '../utils/sales-team.js';
-import { guessProduct } from '../utils/indiamart.js';
+import { decodeUploadedBuffer, parseMetaText, normalizeMetaRow } from '../utils/meta-leads.js';
 import { Card } from '../components/ui/primitives.jsx';
 
 const META_MOCK = [
@@ -49,27 +48,32 @@ export const MetaLeadsPage = ({ /* leads — unused; preserved for parity */ cre
   const addLog = (msg, type = 'info') =>
     setLogs(l => [{ time: new Date().toLocaleTimeString(), msg, type }, ...l.slice(0, 49)]);
 
-  const convertMetaLead = (ml) => ({
-    // Phase 3 — UUID instead of `Date.now() + Math.random()` (which was a
-    // float and would never survive a Postgres INT4 round-trip).
-    id: crypto.randomUUID(),
-    company: ml.company_name || ml.full_name,
-    contact: ml.full_name,
-    phone: ml.phone_number,
-    email: ml.email,
-    location: `${ml.city || ''}, ${ml.state_name || ''}`.replace(/^,\s*|,\s*$/g, ''),
-    product: guessProduct('', (ml.ad_name || '') + ' ' + (ml.form_name || '')),
-    products: [{ product: guessProduct('', (ml.ad_name || '') + ' ' + (ml.form_name || '')), qty: 0 }],
-    qty: 0, value: 0,
-    type: 'warm', stage: 'Inquiry',
-    customerType: 'Contractors & Builders',
-    lastContact: (ml.created_time || new Date().toISOString()).slice(0, 10),
-    nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-    notes: `[Meta Lead · ${ml.form_name || 'Lead Form'}]\nAd: ${ml.ad_name || '—'}`,
-    source: 'meta',
-    assignedTo: assignSalesperson(salesTeam, `${ml.city || ''} ${ml.state_name || ''}`),
-    metaLeadId: ml.id,
-  });
+  // Single raw-Meta-row → CRM-lead mapper, shared by the API/demo pull and the
+  // file upload. `normalizeMetaRow` handles both the Graph API shape
+  // (full_name / state_name) and the download-export shape (first name / city /
+  // snake_case custom answers, prefixed phone).
+  const convertMetaLead = (ml) => {
+    const n = normalizeMetaRow(ml);
+    return {
+      id: crypto.randomUUID(),
+      company: n.company || n.contact || 'Meta Lead',
+      contact: n.contact,
+      phone: n.phone,
+      email: n.email,
+      location: n.location,
+      product: n.product,
+      products: [{ product: n.product, qty: 0 }],
+      qty: 0, value: 0,
+      type: 'warm', stage: 'Inquiry',
+      customerType: 'Contractors & Builders',
+      lastContact: n.created || new Date().toISOString().slice(0, 10),
+      nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+      notes: n.notes,
+      source: 'meta',
+      assignedTo: assignSalesperson(salesTeam, n.location),
+      metaLeadId: n.metaId,
+    };
+  };
 
   const syncMeta = async (demo = false) => {
     setSyncing(true);
@@ -117,48 +121,17 @@ export const MetaLeadsPage = ({ /* leads — unused; preserved for parity */ cre
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
-        const headers = parseCSVLine(lines[0]).map(h => h.toLowerCase());
-        const findCol = (aliases) => {
-          for (const a of aliases) {
-            const i = headers.findIndex(h => h.includes(a));
-            if (i >= 0) return i;
-          }
-          return -1;
-        };
-        const cols = {
-          company:  findCol(['company', 'organization', 'firm']),
-          contact:  findCol(['name', 'full name', 'contact']),
-          phone:    findCol(['phone', 'mobile', 'contact no']),
-          email:    findCol(['email']),
-          location: findCol(['city', 'location', 'place']),
-          product:  findCol(['product', 'requirement', 'interested']),
-          notes:    findCol(['message', 'query', 'remarks']),
-        };
-        const rows = lines.slice(1).map(line => {
-          const v = parseCSVLine(line);
-          const g = k => cols[k] >= 0 ? v[cols[k]] || '' : '';
-          const loc = g('location');
-          const prod = guessProduct('', g('product') + ' ' + g('notes'));
-          return {
-            id: crypto.randomUUID(),
-            company: g('company') || g('contact'),
-            contact: g('contact'),
-            phone: g('phone'),
-            email: g('email'),
-            location: loc,
-            product: prod,
-            products: [{ product: prod, qty: 0 }],
-            qty: 0, value: 0,
-            type: 'warm', stage: 'Inquiry',
-            customerType: 'Contractors & Builders',
-            lastContact: new Date().toISOString().slice(0, 10),
-            nextFollowUp: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-            notes: `[Meta Excel]\n${g('notes')}`.trim(),
-            source: 'meta',
-            assignedTo: assignSalesperson(salesTeam, loc),
-          };
-        }).filter(r => r.company);
+        // Meta exports are UTF-16LE + tab-separated — decode by BOM, then parse.
+        const text = decodeUploadedBuffer(e.target.result);
+        // Stage the RAW rows; convertMetaLead maps them (same path as the API
+        // pull), so the preview + import stay consistent for both sources.
+        const rows = parseMetaText(text).filter(r => {
+          const n = normalizeMetaRow(r);
+          return n.company || n.contact;
+        });
+        if (!rows.length) {
+          throw new Error('No leads found. In Meta Ads Manager open the form → Download → CSV, then upload that file.');
+        }
         setParseStatus({ status: 'done', count: rows.length });
         setStaged(rows);
         addLog(`✅ Parsed ${rows.length} leads from file`, 'success');
@@ -167,7 +140,8 @@ export const MetaLeadsPage = ({ /* leads — unused; preserved for parity */ cre
         setParseStatus({ status: 'error', msg: err.message });
       }
     };
-    reader.readAsText(file);
+    // ArrayBuffer (not readAsText) so we control the decode — Meta is UTF-16.
+    reader.readAsArrayBuffer(file);
   };
 
   const isConfigured = cfg.accessToken.length > 10;
@@ -294,11 +268,11 @@ export const MetaLeadsPage = ({ /* leads — unused; preserved for parity */ cre
                     <span style={{ fontSize: 24 }}>📘</span>
                     <div>
                       <div style={{ display: 'flex', gap: 8, marginBottom: 3 }}>
-                        <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{ml.company_name || ml.full_name}</p>
+                        <p style={{ color: T.text, fontWeight: 700, fontSize: 13, margin: 0 }}>{conv.company}</p>
                         {sp && <span style={{ color: sp.color, background: sp.color + '18', padding: '2px 8px', borderRadius: 20, fontSize: 10, fontWeight: 700 }}>{sp.name}</span>}
                       </div>
-                      <p style={{ color: T.muted, fontSize: 12, margin: '0 0 2px' }}>{ml.full_name} · {ml.phone_number}</p>
-                      <p style={{ color: T.cyan, fontSize: 11, margin: 0 }}>→ {conv.product} · {ml.city}, {ml.state_name}</p>
+                      <p style={{ color: T.muted, fontSize: 12, margin: '0 0 2px' }}>{conv.contact} · {conv.phone}</p>
+                      <p style={{ color: T.cyan, fontSize: 11, margin: 0 }}>→ {conv.product}{conv.location ? ` · ${conv.location}` : ''}</p>
                     </div>
                   </div>
                   <button onClick={async () => {
@@ -307,7 +281,7 @@ export const MetaLeadsPage = ({ /* leads — unused; preserved for parity */ cre
                       await createLead(conv);
                       setImported(p => [...p, ml.id]);
                       setStaged(s => s.filter(x => (x.id || x) !== ml.id));
-                      addLog(`✅ Imported: ${ml.company_name || ml.full_name}`, 'success');
+                      addLog(`✅ Imported: ${conv.company}`, 'success');
                     } catch (err) {
                       addLog(`❌ Import failed: ${err?.message || 'unknown error'}`, 'error');
                     }

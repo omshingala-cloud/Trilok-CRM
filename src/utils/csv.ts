@@ -24,6 +24,26 @@ export const parseCSVLine = (line: string, delimiter = ","): string[] => {
 };
 
 /**
+ * Decode an uploaded file's bytes into text, honouring a UTF-16/UTF-8 BOM.
+ * Meta Lead Ads exports are UTF-16LE; a naive `readAsText` (UTF-8) turns them
+ * to mojibake, so callers should `readAsArrayBuffer` and decode here instead.
+ */
+export const decodeUploadedBuffer = (buf: ArrayBuffer): string => {
+  const b = new Uint8Array(buf);
+  let label = "utf-8";
+  if (b.length >= 2 && b[0] === 0xff && b[1] === 0xfe) label = "utf-16le";
+  else if (b.length >= 2 && b[0] === 0xfe && b[1] === 0xff) label = "utf-16be";
+  return new TextDecoder(label).decode(buf); // TextDecoder strips the BOM
+};
+
+/** Sniff the delimiter from a header line: tab (Meta / TSV) vs comma (CSV). */
+export const detectDelimiter = (headerLine: string): string => {
+  const tabs = (headerLine.match(/\t/g) || []).length;
+  const commas = (headerLine.match(/,/g) || []).length;
+  return tabs > commas ? "\t" : ",";
+};
+
+/**
  * Generates and triggers a CSV file download.
  *
  * Uses conditional escaping (only quotes fields containing comma, quote, or

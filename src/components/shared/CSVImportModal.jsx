@@ -12,12 +12,43 @@ import { memo, useState } from 'react';
 import { Upload, X } from 'lucide-react';
 import { T } from '../../theme.js';
 import { MODAL_Z_INDEX } from '../../constants.js';
-import { parseCSVLine } from '../../utils/csv.ts';
+import { parseCSVLine, decodeUploadedBuffer, detectDelimiter } from '../../utils/csv.ts';
 import { useToast } from '../../contexts/ToastContext.jsx';
 import { Card } from '../ui/primitives.jsx';
 import {
   validateFile, ALLOWED_CSV_TYPES, MAX_FILE_SIZE,
 } from '../../utils/file-validation.js';
+
+// Alias table for auto-mapping CSV headers → CRM fields. Matching is EXACT
+// after normalising (lowercase; strip _ / spaces / ?), so "company_name" maps
+// to company and "first name" to contact, while "ad_name" never matches
+// "name" (the old `includes()` mapping mis-mapped the contact to the ad name).
+const FIELD_ALIASES = {
+  company:    ['company', 'companyname', 'organization', 'organisation', 'firm', 'firmname'],
+  contact:    ['contact', 'contactname', 'contactperson', 'fullname', 'firstname', 'name'],
+  phone:      ['phone', 'phonenumber', 'mobile', 'mobilenumber', 'contactnumber', 'whatsapp'],
+  email:      ['email', 'emailaddress', 'emailid'],
+  location:   ['location', 'city', 'address', 'place', 'projectlocation'],
+  value:      ['value', 'amount', 'dealvalue', 'budget'],
+  stage:      ['stage', 'status'],
+  type:       ['type', 'leadtype', 'temperature'],
+  source:     ['source', 'leadsource', 'channel'],
+  assignedto: ['assignedto', 'owner', 'salesperson', 'assigned'],
+  notes:      ['notes', 'note', 'message', 'remarks', 'comments', 'query'],
+};
+
+const normKey = (s) => String(s || '').toLowerCase().replace(/[_\s?]/g, '');
+
+/** Best-effort header → field mapping using the alias table (exact-normalised). */
+export const autoMapHeaders = (headers, fields) => {
+  const map = {};
+  fields.forEach((f) => {
+    const aliases = FIELD_ALIASES[normKey(f)] || [normKey(f)];
+    const match = headers.find((h) => aliases.includes(normKey(h)));
+    if (match) map[f] = match;
+  });
+  return map;
+};
 
 export const CSVImportModal = memo(({ module, onImport, onClose, sampleFields }) => {
   const [csvText, setCsvText] = useState('');
@@ -31,22 +62,26 @@ export const CSVImportModal = memo(({ module, onImport, onClose, sampleFields })
     const err = validateFile(file, { allowedTypes: ALLOWED_CSV_TYPES, maxSize: MAX_FILE_SIZE, label: 'CSV file' });
     if (err) { alert(err); e.target.value = ''; return; }
     const reader = new FileReader();
-    reader.onload = () => { setCsvText(reader.result); parseCSV(reader.result); };
-    reader.readAsText(file);
+    reader.onload = () => {
+      // Decode ourselves (ArrayBuffer) so Meta's UTF-16 exports don't arrive
+      // as mojibake the way readAsText (UTF-8) delivered them.
+      const text = decodeUploadedBuffer(reader.result);
+      setCsvText(text);
+      parseCSV(text);
+    };
+    reader.readAsArrayBuffer(file);
   };
   const parseCSV = (text) => {
-    const lines = text.trim().split('\n').map(l => parseCSVLine(l));
-    if (lines.length < 2) return;
+    const rawLines = text.replace(/\r\n/g, '\n').trim().split('\n').filter(l => l.trim());
+    if (rawLines.length < 2) return;
+    // Detect tab vs comma so a Meta TSV export splits into real columns
+    // instead of collapsing the whole row into one "column".
+    const delim = detectDelimiter(rawLines[0]);
+    const lines = rawLines.map(l => parseCSVLine(l, delim));
     const headers = lines[0];
     const rows = lines.slice(1).map(r => Object.fromEntries(headers.map((h, i) => [h, r[i] || ''])));
     setParsed({ headers, rows });
-    // Auto-map matching fields
-    const auto = {};
-    sampleFields.forEach(f => {
-      const match = headers.find(h => h.toLowerCase().replace(/[_\s]/g, '') === f.toLowerCase().replace(/[_\s]/g, ''));
-      if (match) auto[f] = match;
-    });
-    setMapping(auto);
+    setMapping(autoMapHeaders(headers, sampleFields));
     setStep(2);
   };
   const doImport = () => {

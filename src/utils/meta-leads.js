@@ -13,8 +13,12 @@
  * They also handle the Graph API / demo shape (full_name, state_name) so the
  * whole page can share one mapper.
  */
-import { parseCSVLine } from './csv.ts';
+import { parseCSVLine, decodeUploadedBuffer, detectDelimiter } from './csv.ts';
 import { guessProduct } from './indiamart.js';
+
+// Generic CSV helpers live in csv.ts; re-exported here so existing Meta
+// importers/tests can keep importing them from this module.
+export { decodeUploadedBuffer, detectDelimiter };
 
 // Meta metadata columns we never surface as lead data.
 const META_SYSTEM = new Set([
@@ -24,26 +28,6 @@ const META_SYSTEM = new Set([
 ]);
 
 const stripQuotes = (s) => String(s ?? '').replace(/^"|"$/g, '').trim();
-
-/**
- * Decode an uploaded file's bytes into text, honouring a UTF-16/UTF-8 BOM.
- * @param {ArrayBuffer} buf
- * @returns {string}
- */
-export function decodeUploadedBuffer(buf) {
-  const b = new Uint8Array(buf);
-  let label = 'utf-8';
-  if (b.length >= 2 && b[0] === 0xff && b[1] === 0xfe) label = 'utf-16le';
-  else if (b.length >= 2 && b[0] === 0xfe && b[1] === 0xff) label = 'utf-16be';
-  return new TextDecoder(label).decode(buf); // TextDecoder strips the BOM
-}
-
-/** Sniff the delimiter from the header line (Meta export = tab; plain CSV = comma). */
-export function detectDelimiter(headerLine) {
-  const tabs = (headerLine.match(/\t/g) || []).length;
-  const commas = (headerLine.match(/,/g) || []).length;
-  return tabs > commas ? '\t' : ',';
-}
 
 /** Strip Meta's short value prefix ("p:+91…", "l:123…") → clean value. */
 export function stripMetaPrefix(v) {

@@ -1,8 +1,9 @@
 /**
- * Parses a single CSV line into an array of field values, handling quoted fields
- * that may contain commas and escaped double-quotes.
+ * Parses a single delimited line into an array of field values, handling
+ * quoted fields that may contain the delimiter and escaped double-quotes.
+ * Defaults to comma; pass "\t" for Meta / tab-separated exports.
  */
-export const parseCSVLine = (line: string): string[] => {
+export const parseCSVLine = (line: string, delimiter = ","): string[] => {
   const fields: string[] = [];
   let current = "";
   let inQuotes = false;
@@ -11,7 +12,7 @@ export const parseCSVLine = (line: string): string[] => {
     if (ch === '"') {
       if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
       else inQuotes = !inQuotes;
-    } else if (ch === ',' && !inQuotes) {
+    } else if (ch === delimiter && !inQuotes) {
       fields.push(current.trim());
       current = "";
     } else {
